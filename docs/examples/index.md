@@ -1,45 +1,20 @@
 ---
-kind: use-case-index
-title: Use Cases
-status: current
-date: 2026-11-20
-source: maintainers
+kind: examples-index
+title: Examples
 ---
 
-# Use Cases
+# Examples
 
-These pages describe how Conky bridges the outside world with the harness.
-Each use case traces the full path from stimulus to action:
+These pages describe how Conky bridges the outside world - a game, a program, a physical sensor - so that characters in the vault perceive the outside and act on it. Each example traces the same path: stimulus through a connector, perception through reflexes or model calls, action back through the connector.
 
-**Outside → Connector → Raw Surface → Codec → Page → Character → Intention → Codec → Hands → Connector → Outside**
-
-Every use case is a design, not a demo. What is built is stated; what is designed but not built
-is called out.
-
-| Use case | Connector | Raw surface | Characters | State |
-|---|---|---|---|---|
-| [The Sims 1](sims) | House host (JSON lines) | Structured JSON tree | Resident, Caretaker, House Rules | Designed; host built |
-| [Oregon Trail](oregon) | Terminal (PTY) | Text screen (60 lines) | Ma, Jed, Doc, Tully | Simplified trail built |
-| [GTA III](gta) | Memory reader (API shim) | Structured JSON tree | Claude, Lookout, Fence, Conscience | Designed only |
-
-
-> **See also:** The [primitives](../primitives) page explains the architecture. The [reference docs](../reference/) have the full specification for connectors, providers, rules and every mechanism.
+| Example | What it bridges | Status |
+|---|---|---|
+| [The Sims 1](sims) | A life simulation engine, through an open reimplementation of the game (FreeSims, MPL 2.0) | Host built, inward connector built, character not yet autonomous |
+| [Oregon Trail](oregon) | A text-based trail game through the terminal connector | Simplified trail playable by reflex; full game and model-driven party not yet built |
+| [GTA III](gta) | A real-time 3D open-world game, through a memory reader (designed) | Nothing built; architecture designed for layered reflexes |
 
 ## The bridging path
 
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="../assets/figures/fig-bridge.dark.svg">
-<img src="../assets/figures/fig-bridge.light.svg" alt="Bridge path." width="800">
-</picture>
+Every example follows the same architecture. A connector beside the vault reads the outside surface and writes it as pages. Characters in the vault perceive the outside through these pages - first by reflex (a watch entry with set, no model call), then by faculty (a small model on a budget), then by character (the pages own provider). What the character decides is written to a hands page, and the connector reads it and acts on the outside.
 
-
-1. **Connector** — A process beside the vault that reads the outside surface and writes to pages.
-2. **Raw surface** — What the connector sees: text, JSON, pixels, written to a page as it arrives.
-3. **Codec** (planned, [codec.md](../ideas/codec.md)) — Bindings from raw tree to character tree.
-4. **Perception** — What a character sees, filtered through spaces, rules and codec.
-5. **Character** — A page with watch entries and asks. It reads, judges and decides.
-6. **Intention** — The character writes its answer: a field, a page, a hands entry.
-7. **Outward codec** (planned) — Page fields become connector commands.
-8. **Acting** — The connector sends keystrokes or commands to the outside program.
-
-See [connectors reference](../reference/connectors.md) and [playing a program](../guide/playing-a-program.md).
+The bridge flows: Game or program to Connector to Raw surface to Codec (planned) to Page to Character to Intention to Hands to Connector to Game or program. Connectors hold no state. Every screen, every decision, every action is a signed commit in the history.
