@@ -1,8 +1,4 @@
 title: Conky
 description: The unharnessed harness
-url: https://drksci.github.io/conky
-markdown: kramdown
-theme: jekyll-theme-hacker
-show_downloads: false
 include:
   - README.md
