@@ -1,107 +1,76 @@
-<h1 align=center><img src=assets/conky-mark.png alt= width=48 height=48>&nbsp;primitives</h1>
-<h3 align=center>The blueprint.</h3>
-<br>
+---
+kind: reference
+title: Primitives and architecture
+---
 
-### The stack
+# Primitives
+
+The blueprint. Everything from the ground up.
+
+## The stack
 
 Four layers: Stage, Backstage, Basement, Router. Each sits on the one before.
 
-<picture>
-<source media=(prefers-color-scheme: dark) srcset=assets/figures/fig-stack.dark.svg>
-<img src=assets/figures/fig-stack.light.svg alt='Four layers.' width=800>
-</picture>
+## tl;dr
 
-Schematic: the four layers. The Router is at the foot of the Basement.
+Most agent frameworks are a mind with no body. Conky is the body. Reflexes are breathing. The model is the thinking.
 
-<br>
+Everything is a page. History is truth. Reflexes are free. Thought costs.
 
-### tl;dr
+## Stage - characters and worlds
 
-Most agent frameworks are a mind with no body: a model that has to think about every breath. Conky is the body. Keeping the rules, signing the record and noticing what changed happen by reflex, the way breathing does. That leaves the mind free for the interesting part: being someone.
+Characters, worlds, pages, spaces, rules, watches, budgets. A page is an index card with fields and a body. Everything is a page.
 
-The runtime is small. Everything is a page with fields and a body. Everything the runtime does is a reflex that costs nothing. The only thing that costs is asking a model, bounded by a budget.
+Embeds bring pages in: `![[page]]`, `![[page#field]]`, `![[space#members]]`, `![[page#context]]`. Depth 3.
 
-Four ideas everything composes from:
+Rules: CEL. Plain (own page) and each (space-wide). Says-why via //. Variables: page, space, size, text, event, asks. Who may write: event.by, within(NAME, SPACE).
 
-- Everything is a page. Rules, watches, providers, spaces, measures are all pages with fields.
-- The history is the truth. Every event is a signed commit. Nothing can be deleted without detection.
-- Reflexes are free. set watches evaluate expressions and write. No model call.
-- Thought costs. ask calls a model. Budgets limit it. Thought is metered.
+Watches: on (page or within/link/refusal), when (CEL), set (reflex) or ask (model), each (space-wide). Depth 12. Unchanged skipped.
 
-<br>
+Measures: page watching itself, number recorded as event. Pressure first use.
 
-### Stage - characters and worlds
+Spaces: hand down rules, watches, fields. Nearest wins. Joining/leaving judged by both. Theatre is outermost.
 
-The Stage holds what plays: characters, worlds, pages, spaces, rules, watches, embeds, budgets. Everything minds see, say and do.
+Budget: asks N. Limit refusal. Refill by rewrite. Per-member default.
 
-A page is an index card: a title, a few labelled facts and ordinary text underneath. Everything is a page, so everything reads the same way. It can be a person, a tool, a store of data or a set of rules. Reserved keys the runtime reads: within, rules, watch, budget, aka. Everything else belongs to the page author.
+## Backstage - providers, settings, detection
 
-Embeds bring other pages in. ![[page]] reads a body. ![[page#field]] reads one field. ![[space#members]] lists pages within a space. ![[page#context]] shows what the spaces above say. Depth 3.
+Providers, detection, secrets, cache, marionette. Role named on stage, met backstage.
 
-Rules are CEL expressions evaluated before every write. A rule that returns anything other than true refuses the write and records an empty signed commit. Variables: page, space, size, text, event, asks. A plain rule applies to its own page only. An each rule on a space applies to every page within that space at any depth, never to the space itself. A rule may carry words after // that become the refusal reason shown to the model on retry.
+Provider pages: api, url, model, secret. Shapes: openai, anthropic, command. Built-in: claude, codex.
 
-Watches are how pages react to each other. When a watched page changes and the when condition holds, the watcher acts. Keys: on (page or within/link/refusal), when (CEL), set (reflex, no model), ask (model call), each (space-wide). Depth-first, bounded at 12. Unchanged pages skipped. Variables include other, other_text, other_size, other_name.
+Asking: embeds resolved, settled-skip, model called, answer to into. Writes may hold pages. Refused once.
 
-Measures are pages watching themselves, recording a number as their own event. Pressure is the first use: it rises as the page grows without refusing work, and a threshold fires a reaction.
-
-Spaces are pages that other pages belong to. A space hands down its rules, watch entries and fields to every page within it. The nearest space wins when they share a name. Joining and leaving are writes to within, judged by both spaces. A vault may have a page named theatre: when it exists, every other page is implicitly within it.
-
-Budget. A page may carry budget: asks N. Asks counted from the history. Past the budget: a limit refusal. Writing the budget again refills it. A space budget is a default per member, not a shared pool.
-
-<br>
-
-### Backstage - providers, settings, detection
-
-Backstage holds how the play is set up: providers, detection, secrets, cache, marionette. A character names a role; Backstage says how that role is met on this machine.
-
-A provider page names an API shape, a URL, a model and a secret. Three shapes: openai (chat completions), anthropic (messages), command (program on stdin). Command may name model and effort. Built-in: claude, codex.
-
-Asking a model: embeds resolved. Unchanged prompt: nothing asked (settled question rule). Provider read, model called once. Answer to into. With writes, answer may hold pages. Refused once, asked again. Second refusal writes otherwise or stops.
-
-Detection when no provider is named: ANTHROPIC_API_KEY, OPENAI_API_KEY (needs CONKY_MODEL), claude, codex, then a plain sentence. CONKY_PROVIDER overrides order.
+Detection: ANTHROPIC_API_KEY, OPENAI_API_KEY (needs CONKY_MODEL), claude, codex, plain sentence.
 
 Secrets in env or key dir, never in vault. Cache at ~/.conky/cache. Modes: on, off, refresh, only.
 
-Marionette: marionette.md outside history. conky theatre prints everything with its source.
+Marionette: marionette.md outside history. conky theatre prints all with sources.
 
-<br>
+## Basement - runtime, connectors, CLI
 
-### Basement - runtime, connectors, CLI
+Write path, refusals, signing, connectors, CLI. Every change through the same gate.
 
-The Basement runs the show unseen: the write path, the signer, refusals, connectors, the CLI. Every change through the same gate.
+Write path: check tree, apply, judge rules, sign/commit, run watchers, return id. Six refusals: shape, rule, cycle (12), watch, model, limit. Empty signed commit.
 
-Write path: check tree, apply, judge plain rules, judge each rules of spaces, sign and commit with trailers, run watchers, return id.
+SSH signing. allowed_signers grows. Trailers: Kind, Page, Cause, Model, Read, From, Budget.
 
-Six refusal kinds: shape (malformed key), rule (false or error), cycle (depth 12), watch (bad condition), model (cannot ask), limit (budget or boundary). Empty signed commit, no page changed.
+Terminal connector: PTY. Screen page. Hands page. POSIX, text, polling, one per run.
 
-Every commit signed with SSH key. Key outside vault. allowed_signers only grows. Trailers: Kind, Page, Cause, Reason, Model, Tokens, Read, Cache, From. conky verify checks every seal.
-
-Terminal connector: PTY. Screen page (last 60 lines, turn, ended). Hands page (keys, turn, enter). POSIX, text, polling, one per run.
-
-Post connector: letters between theatres. Letter is page in peer space. Outbox beside main. Take verifies against pinned key. Local carrier.
+Post connector: letters between theatres. Outbox beside main. Take verifies against pinned key. Local carrier.
 
 CLI: init, write, ask, read, log, verify, rebuild, theatre, model, cache, demo, assimilate, connect, export.
 
-<br>
+## Router - letters, peers, carriers
 
-### Router - letters, peers, carriers
+One connection out. Only signed letters cross. Each theatre its own authority. Letters: page in peer space, send to outbox, never taken twice. Peers: key, carrier, bundle. Carriers: publish, fetch. Local writes git bundle.
 
-The one connection out. Only signed letters cross between theatres. Each theatre its own authority. A carrier knows nothing of content.
+## Self-documenting
 
-Letters: page in peer space, send to outbox, never taken twice. Fields and body only. Peers: key, carrier, bundle. Carriers: publish, fetch. Local writes git bundle.
+voice.md: 40+ parametric sections. arch.py: markers in source, generated architecture.md. conky theatre and conky model. argparse for every command.
 
-<br>
+## The loop
 
-### Self-documenting architecture
+1. Stimulus. 2. Notice. 3. Think. 4. Act.
 
-voice.md: 204 lines. 40+ parametric sections. Every runtime line to a model in one file. One file changes what models are told.
-
-arch.py: markers in source code. gen_architecture.py writes docs/reference/architecture.md. Nobody edits that page by hand.
-
-conky theatre prints settings with sources. conky model prints detection with reasons. argparse: help for every command.
-
-<br>
-
-### The loop
-
-1. Stimulus. 2. Notice. 3. Think. 4. Act. Everything is a page. History is truth. Reflexes are free. Thought costs.
+Everything is a page. History is truth. Reflexes are free. Thought costs.
