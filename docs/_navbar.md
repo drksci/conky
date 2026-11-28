@@ -1,0 +1,3 @@
+- [Reference](reference/vocabulary)
+- [Examples](examples/)
+- [GitHub](https://github.com/drksci/conky)

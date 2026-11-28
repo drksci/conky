@@ -1,10 +1,17 @@
 - [Home](/)
-- [Primitives](primitives)
-- Examples
-  - [Sims](examples/sims)
+- **[The Complete Reference](primitives)**
+  - [Part I: Foundations](primitives#part-i-foundations)
+  - [Part II: Layer 1 - Git](primitives#part-ii-layer-1---git-the-store)
+  - [Part III: Layer 2 - Pages and History](primitives#part-iii-layer-2---pages-and-history)
+  - [Part IV: Layer 3 - Reflexes](primitives#part-iv-layer-3---reflexes)
+  - [Part V: Layer 4 - Spaces](primitives#part-v-layer-4---spaces)
+  - [Part VI: Layer 5 - Characters](primitives#part-vi-layer-5---characters)
+  - [Part VII: Layer 6 - The Edge](primitives#part-vii-layer-6---the-edge)
+- **Examples**
+  - [Sims 1](examples/sims)
   - [Oregon Trail](examples/oregon)
   - [GTA III](examples/gta)
-- Reference
+- **Reference**
   - [Vocabulary](reference/vocabulary)
   - [Rules and Reactions](reference/rules-and-reactions)
   - [Connectors](reference/connectors)
@@ -13,6 +20,11 @@
   - [CLI Reference](reference/cli)
   - [Design](reference/design)
   - [Architecture Index](reference/architecture)
+- **Guides**
+  - [Concepts](guide/concepts)
+  - [Getting Started](guide/getting-started)
+  - [Playing a Program](guide/playing-a-program)
+  - [Topology](guide/topology)
 - [Design](design)
 - [Decisions](decisions/0001-objective)
 - [Research](research/harnesses)
