@@ -44,7 +44,7 @@ A missing page or a malformed field is recorded as a refusal with a reason that 
 
 ## The wire formats
 
-The `openai` and `anthropic` shapes send a request is a single POST with a JSON body. The prompt is sent as one user message, with no system prompt or tools, and nothing streams. The call times out after 60 seconds of silence and is not retried.
+The `openai` and `anthropic` shapes send a single POST with a JSON body. The prompt is sent as one user message, with no system prompt or tools, and nothing streams. The call times out after 60 seconds of silence. A timeout is not retried, because it has already cost its whole wait; a failure that is the provider's own and may pass — unreachable, 408, 429 or 5xx — is asked again up to three times before the next provider is tried (see [when a provider fails](#when-a-provider-fails)).
 
 ### openai
 
@@ -82,7 +82,7 @@ command: claude
 - `model` is optional. For the built-in `claude` it is passed as `--model`, and `ANTHROPIC_DEFAULT_MODEL` is passed when none is named. For any other program it is used only as the name recorded in the commit. `max_tokens` is ignored.
 - `effort` is optional and names how hard the model is to try. Each built-in names its own options: `claude` takes `--effort` with `low`, `medium`, `high`, `xhigh` or `max`, and `codex` takes none, so an `effort` on a `codex` page is a `model:` failure whose reason says to remove it or to give the program through `CONKY_COMMAND_CODEX`. A program given through the environment variable or the file takes any one plain word. Without an `effort` nothing about effort is told or recorded.
 - Every command provider is started with two variables set for that one process and no other change to its environment: `CONKY_ASK_MODEL`, the page's `model`, and `CONKY_ASK_EFFORT`, the page's `effort`, each only when the page names one. A program or a wrapper run as written, which is given no option for either, reads them. Two pages that name two models or two efforts are answered by two different runs, so a cheap page and a dear one answer in one vault in one run. Nothing else is passed to the program.
-- The call times out after 120 seconds and is not retried. A non-zero exit, an empty answer, a timeout and a program that cannot be started are failures. A name that cannot be resolved is a failure whose message says which variable to set.
+- The call times out after 120 seconds. A timeout is not retried, because it has already cost its whole wait; a non-zero exit and an empty answer are passing failures and are asked again up to three times before the next provider is tried (see [when a provider fails](#when-a-provider-fails)). A program that cannot be started, and a name that cannot be resolved, are permanent failures and are not retried.
 - Token counts are not known, so `Tokens-In` and `Tokens-Out` are left out.
 
 An answer is its text, trimmed. A reply that is not JSON, or has no answer text or empty text, is a failure.
@@ -114,6 +114,16 @@ The commit of a detected answer records `Model` as `detected:<kind>`, for exampl
 
 After that order, `conky model` prints what this machine offers, one finding to a line with where it was seen: `ANTHROPIC_API_KEY is set (the environment, by name)`, `claude is on the PATH (PATH)`. The look is read-only. It asks whether `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` is set (by name, never the value), whether `claude`, `codex`, `llm`, `ollama`, `bwrap`, `docker` or `podman` is on the PATH, whether `CLAUDECODE` is set, and whether `127.0.0.1:11434`, the default address of `ollama`, answers within 0.3 seconds. It installs nothing, starts nothing, sends nothing off the machine and writes no file. The list is the constant `PROBE` in `src/conky/model.py`. Findings are shown as found: `llm`, `ollama` and the sandbox programs are not used, and the order above does not change. With nothing found it says so.
 
+## When a provider fails
+
+A provider that fails for a passing reason is asked again. A passing reason is one that is the provider's own and may succeed later: for a command, a non-zero exit or empty output; for HTTP, unreachable, 408, 429 and 5xx. A timeout is not passing, because the wait has already been spent and three of them would hold a character for minutes. A page missing or malformed, a secret not found, a program that cannot start (not found, not executable), a command not set up, a reply that is not valid JSON, and HTTP 4xx other than 408 and 429 are not passing: asking again cannot help.
+
+Each provider is asked up to `TRIES` (3) times. The waits between retries are `WAITS` (2 seconds before the second try, 8 seconds before the third). The moment of the question is taken once, so a successful try is cached under the key of the first: the same question asked again by a replay of the same event is answered from the cache, not sent again. A failed try is never cached.
+
+For a named provider page, one `model:` refusal is recorded after its last failed try, carrying the reason of the last failure. A failed try of a detected choice is not recorded. A try that fails is not counted as an ask under a budget, because it records no answer.
+
+The worst case for a command that times out three times is about six minutes. The waits are the constants `TRIES` and `WAITS` in `src/conky/model.py`; a test sets both to zero so no test ever sleeps.
+
 ## When no model answers
 
 Asking never blocks work. These are the cases:
@@ -121,7 +131,7 @@ Asking never blocks work. These are the cases:
 | Case | What happens |
 |---|---|
 | A provider page is named and answers | Its answer is written. Detection is not used. |
-| A provider page is named and fails: page missing, malformed, secret or command not found, network error, timeout, non-zero exit, empty answer | A refusal with reason `model: ...` is recorded against the asking page, as before. Then the detected models are tried in order. |
+| A provider page is named and fails: page missing, malformed, secret or command not found, network error, timeout, non-zero exit, empty answer | A `model:` refusal is recorded after the named page's last failed try; a passing failure is retried up to `TRIES` times. Then the detected models are tried in order. |
 | No provider is named, and a detected model fails | The next detected model is tried. Nothing is recorded for the failed one. |
 | Every model failed, or none is available (nothing configured, no key, no client on the PATH, or `CONKY_PROVIDER=none`) | A plain sentence is written to the `into` field. The watch entry's `otherwise` text is used when it has one, with embeds resolved. Otherwise the built-in sentence is used. |
 

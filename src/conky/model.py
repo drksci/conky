@@ -98,6 +98,22 @@ CHOICES = arch.constant(
     "The models detection can choose, and none.",
     doc="providers.md#detection",
 )
+TRIES = arch.constant(
+    3,
+    "provider tries",
+    "conky.model.TRIES",
+    "slot.tries",
+    "How many times a provider is tried for a passing failure before the next is tried.",
+    doc="providers.md#when-a-provider-fails",
+)
+WAITS = arch.constant(
+    (2, 8),
+    "provider wait",
+    "conky.model.WAITS",
+    "slot.tries",
+    "Seconds to wait before each later try; the first extra wait is WAITS[0], the second WAITS[1].",
+    doc="providers.md#when-a-provider-fails",
+)
 WAYS = (
     "set ANTHROPIC_API_KEY, set OPENAI_API_KEY with CONKY_MODEL, "
     "put claude or codex on the PATH, or write a provider page and name it"
@@ -128,7 +144,17 @@ class Finding:
 
 
 class ModelError(Exception):
-    """A model could not be asked or did not answer; the message says what to do next."""
+    """A model could not be asked or did not answer; the message says what to do next.
+
+    `passing` is true when the failure is the provider's own and may pass on retry:
+    for a command, a non-zero exit or empty output; for HTTP, unreachable, 408, 429 or
+    5xx. Everything else (a missing page, a bad secret, a program that cannot start) is
+    not passing and is not retried.
+    """
+
+    def __init__(self, message: str, *, passing: bool = False) -> None:
+        super().__init__(message)
+        self.passing = passing
 
 
 @dataclass(frozen=True)
@@ -380,13 +406,15 @@ def _run(found: Provider, argv: list[str], prompt: str, told: str | None) -> Ans
         raise ModelError(
             f"{where} exited with status {done.returncode}"
             f"{': ' + detail if detail else ''}: run {argv[0]!r} by hand to see why, "
-            "then ask again"
+            "then ask again",
+            passing=True,
         )
     text = done.stdout.rstrip()
     if not text.strip():
         raise ModelError(
             f"{where} printed no answer: check that {argv[0]!r} writes its answer to "
-            "standard output"
+            "standard output",
+            passing=True,
         )
     return Answer(text, None, None, model=told, effort=found.effort)
 
@@ -544,10 +572,10 @@ def _parse(found: Provider, data: Any) -> Answer:
     9,
     "lane.runtime",
     "lane.provider",
-    "one call, no retry: an HTTP post or a local program",
+    "one call, with up to TRIES retries for a passing failure",
 )
 def ask(found: Provider, secret: str | None, prompt: str, keys_dir: Path) -> Answer:
-    """Send prompt to the provider once, with no retry, and return its answer."""
+    """Send prompt to the provider; for a passing failure it is retried up to TRIES times."""
     where = f"provider {found.page!r}"
     if found.command is not None:
         argv, told = find_command(found.command, keys_dir, found.model, found.effort)
@@ -556,14 +584,17 @@ def ask(found: Provider, secret: str | None, prompt: str, keys_dir: Path) -> Ans
         with urllib.request.urlopen(_request(found, secret, prompt), timeout=TIMEOUT) as reply:
             data = json.loads(reply.read())
     except urllib.error.HTTPError as exc:
+        passing = exc.code in (408, 429) or 500 <= exc.code < 600
         raise ModelError(
-            f"{where} answered HTTP {exc.code}: check its url, model and secret, then ask again"
+            f"{where} answered HTTP {exc.code}: check its url, model and secret, then ask again",
+            passing=passing,
         ) from exc
     except (OSError, http.client.HTTPException) as exc:
         reason = getattr(exc, "reason", exc)
         raise ModelError(
             f"cannot reach {where} ({type(reason).__name__}): check its url and the network, "
-            "then ask again"
+            "then ask again",
+            passing=True,
         ) from exc
     except ValueError as exc:
         raise ModelError(

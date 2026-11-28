@@ -1,139 +1,32 @@
 ---
 kind: use-case
 title: Oregon Trail
-status: current
-date: 2026-11-20
-source: maintainers
 ---
 
-# Oregon Trail
+# Oregon Trail: the party that has to reach Oregon alive
 
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="../assets/figures/fig-layers.dark.svg">
-<img src="../assets/figures/fig-layers.light.svg" alt="Seven layers." width="800">
-</picture>
+May 1848. Independence, Missouri. A wagon stands at the edge of town with four people, thirty sacks of supplies, and five stretches of road ahead. The trail runs two thousand miles through dry hills, wide rivers, salt flats and a high pass. Not everyone makes it.
 
-: agents that have to reach Oregon alive
+In the vault, the party has four pages: Ma (the quartermaster, who watches supplies), Jed (the hunter, who watches for game), Doc (the medic, who watches for illness) and Tully (the scout, who watches for landmarks). They share a space named party with rules. No hunting when supplies are above sixty. No fording a swollen river. Rest when health is low.
 
-The Oregon Trail (MECC, 1992) is an educational game about 19th-century
-westward expansion. A party of settlers travels from Missouri to Oregon,
-managing food, health, supplies and navigating hazards. This use case
-describes how Conky bridges the game so that characters in the vault
-are the party.
+The game - a simplified trail of five stretches - runs in a terminal. The connector watches the screen page. When the screen changes, the party members react. Ma checks supplies. Jed checks for hunting opportunities. The cheapest layer that can handle each situation does: a reflex for routine choices, a model call for the hard ones.
 
-Part of this is built: a simplified trail game runs through the terminal
-connector, and a reflex page plays it by typing 1 at every choice. The
-full Oregon Trail Deluxe running in DOSBox is designed but not built.
+## What the screen looks like
 
-## The bridge
+The connector writes the program output to a screen page. Every screen is a signed commit. The party members watch the screen and write to the hands page. The connector types whatever hands says back to the program.
 
-The terminal connector starts the game in a pseudo-terminal, writes the
-screen text to a page and types whatever the hands page says. Screens
-are written at settle intervals, keys are sent when the hands page
-changes.
+The screen shows the game text: stretch number, day count, supplies remaining, choices. The party members parse it through reflexes (captures expressions for numbers) and through model calls (when the situation is ambiguous: a river crossing, an illness, a broken axle).
 
-Game -> Terminal Connector (PTY) -> Vault -> Terminal Connector -> Game
+A reflex run of the party - all reflexes, no model calls - plays through all five stretches in a few seconds. Ma always picks option 1 (push on). Jed never hunts. The party arrives on time and fed. Every screen and every key press is a signed change in the history.
 
-## Connector: terminal
+A model-driven run is not built yet. The parties watch entries for model calls are written; the providers and budgets are not set up. When they are, the same connector and the same pages will drive the party through the game with a small model deciding each choice.
 
-The terminal connector creates two pages:
+## What is built and what is not
 
-- Screen: The last 60 lines of output, with control sequences removed.
-  Field turn counts screens. Field ended says why the run stopped.
-- Hands: keys holds text to send. turn says which screen the keys
-  answer. The connector sends the keys when both match.
+Built: the terminal connector, the screen and hands pages, the reflex-only party that plays through the entire trail by typing 1 at every choice. The full walkthrough is in the playing-a-program guide. The simplified trail game is at tests/games/trail.py.
 
-For the real Oregon Trail Deluxe, DOSBox is the terminal program.
-For the simplified trail game (at tests/games/trail.py), it runs directly.
-
-The simplified game has five stretches of road, numbered choices at
-each, no randomness. See the full walkthrough in playing-a-program.md.
-
-## Layers of perception
-
-### Raw surface
-
-The screen page body holds the game's text:
-
-THE LONG ROAD WEST
-A wagon, four people, thirty sacks of supplies and five stretches.
-
-Stretch 1 of 5: The farm road.
-Day 0, supplies 30. The party is comfortable.
-  1. Push on
-  2. Rest a day
-  3. Hunt
-
-### Codec (planned)
-
-A codec would extract structured fields from the screen text:
-
-bindings:
-  - from: text matching Day (d+), supplies (d+)
-    to: trail.day, trail.supplies
-
-Without a codec, the character sees the full screen text and a model
-parses it.
-
-### Perception layers
-
-1. Reflex: A watch on screen computes supplies from the body text
-   using captures, at no model call.
-2. Faculty: A small model checks whether supplies are critically low.
-3. Character: The party member is asked only when their domain is
-   relevant.
-
-## Who lives in the vault
-
-### Ma - the quartermaster
-
-Ma watches supplies. Her reflex chooses Rest when supplies drop below 20.
-
-### Jed - the hunter
-
-Jed watches for hunting opportunities. His reflex chooses Hunt when
-supplies are below 15 and the screen mentions hunting.
-
-### Doc - the medic
-
-Doc is a faculty: a small model asked when someone is ill or hurt.
-Prompt: The party is sick or hurt. Which action should we take?
-
-### Tully - the scout
-
-Tully watches for river crossings or landmarks. A small model is asked
-when the river appears.
-
-### Party rules space
-
-Rules say: Jed may not hunt when supplies are above 60 (no waste).
-The party must rest when health is low.
-
-## Outward action
-
-The hands page is written by whatever party member is reacting:
-
-keys: "2"
-turn: 5
-
-The connector types the key followed by enter when the turn matches
-the current screen.
-
-## The history it leaves
-
-Every screen and every key press is a signed change. The full history
-of the run can be read with conky log.
+Not built: the full Oregon Trail Deluxe running in DOSBox, the model-driven party, the codec that extracts structured fields from the screen text.
 
 ## What this shows
 
-This use case shows the terminal connector bridging a text-based game.
-Multiple characters each react to different parts of the screen: Ma
-watches supplies, Jed watches for hunting, Tully watches for rivers.
-Each reacts at the cheapest layer: a reflex for routine decisions, a
-faculty for familiar situations, the character for novel ones.
-
-## See also
-
-- Playing a program (guide)
-- Connectors reference
-- Oregon Trail figure (assets/figures/)
+The terminal connector bridging a text-based game. Multiple characters reacting to different parts of the screen at different cost layers: a reflex for routine decisions, a model call for the hard ones. The same architecture that plays a simplified trail will play the real Oregon Trail Deluxe through DOSBox with no changes to the Conky runtime.

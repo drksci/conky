@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -1372,6 +1373,34 @@ class Vault:
 
         return left
 
+    def _try_provider(
+        self,
+        provider_page: str,
+        provider_: model.Provider,
+        secret: Callable[[], str | None],
+        ask: Ask,
+        pages: dict[str, Page],
+        prompt: str,
+        sent: str,
+        where: tuple[str, str, str, str | None, int],
+        moment: str,
+    ) -> tuple[tuple[str, list[tuple[str, str]]] | None, Result | None]:
+        """Try provider_ up to TRIES times for a passing failure.
+
+        Returns (None, result) when one try answers, or (exc_info, None) with the failure
+        details for the named provider case.
+        """
+        for try_no in range(1, model.TRIES + 1):
+            try:
+                reply = model.ask_once(self.cache, provider_, secret, sent, self.keys_dir, moment)
+                if reply is not None:
+                    return None, self._answered(provider_, reply, ask, pages, prompt, sent, where)
+            except model.ModelError as exc:
+                if not exc.passing or try_no == model.TRIES:
+                    return (provider_page, [(Trailer.ATTEMPT, str(exc))]), None
+                time.sleep(model.WAITS[min(try_no - 1, len(model.WAITS) - 1)])
+        return (provider_page, [(Trailer.ATTEMPT, "all tries failed")]), None
+
     def _think(
         self,
         ask: Ask,
@@ -1385,6 +1414,11 @@ class Vault:
 
         The question is settled by prompt, the digest of what the entry asked, so a retry that
         adds a note to sent still settles the entry's own prompt.
+
+        A named provider page is tried first, with up to TRIES retries for a passing failure
+        and one model refusal recorded after its last try if all fail. Then each detected
+        provider is tried in order, also with retries but with no refusal recorded. When none
+        answers a plain sentence is written.
         """
         page, actor, at, cause, depth = where
         spent = self._spent(page)
@@ -1399,26 +1433,40 @@ class Vault:
                 def secret(found: model.Provider = found) -> str | None:
                     return model.find_secret(found.secret, self.keys_dir) if found.secret else None
 
-                reply = model.ask_once(self.cache, found, secret, sent, self.keys_dir, moment)
-                if reply is not None:
-                    return self._answered(found, reply, ask, pages, prompt, sent, where)
+                failed, result = self._try_provider(
+                    ask.provider, found, secret, ask, pages, prompt, sent, where, moment
+                )
+                if result is not None:
+                    return result
+                if failed is not None:
+                    self._refuse(
+                        page,
+                        {},
+                        None,
+                        actor,
+                        at,
+                        cause,
+                        f"{Refusal.MODEL}: no model from {failed[0]} answered: "
+                        f"{failed[1][0][1] if failed[1] else 'all tries failed'}",
+                        depth,
+                    )
             except model.ModelError as exc:
                 failed = f"{Refusal.MODEL}: {exc}"
-                self._refuse(page, {}, None, actor, at, cause, failed, where[4])
+                self._refuse(page, {}, None, actor, at, cause, failed, depth)
         for choice in model.detect().choices:
-            try:
-                reply = model.ask_once(
-                    self.cache,
-                    choice.provider,
-                    lambda choice=choice: choice.secret,
-                    sent,
-                    self.keys_dir,
-                    moment,
-                )
-            except model.ModelError:
-                continue
-            if reply is not None:
-                return self._answered(choice.provider, reply, ask, pages, prompt, sent, where)
+            _, result = self._try_provider(
+                choice.provider.page,
+                choice.provider,
+                lambda choice=choice: choice.secret,
+                ask,
+                pages,
+                prompt,
+                sent,
+                where,
+                moment,
+            )
+            if result is not None:
+                return result
         return self._plain(where, ask, pages, prompt, skip_settled)
 
     @arch.stage(
