@@ -1,4 +1,6 @@
----
+--
+> **See also:** The [reference docs](reference/) have the full specification for every mechanism. The [vocabulary](reference/vocabulary) is the authoritative name list, checked against the code both ways.
+-
 kind: reference
 title: Primitives and architecture
 

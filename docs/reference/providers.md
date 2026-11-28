@@ -5,6 +5,12 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
+> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
+
+See the [primitives Backstage section](../primitives#backstage--providers-settings-detection) for the philosophy and [vocabulary](vocabulary) for every name.
+
+---
+
 
 # Providers
 

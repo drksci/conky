@@ -22,6 +22,9 @@ is called out.
 | [Oregon Trail](oregon) | Terminal (PTY) | Text screen (60 lines) | Ma, Jed, Doc, Tully | Simplified trail built |
 | [GTA III](gta) | Memory reader (API shim) | Structured JSON tree | Claude, Lookout, Fence, Conscience | Designed only |
 
+
+> **See also:** The [primitives](../primitives) page explains the architecture. The [reference docs](../reference/) have the full specification for connectors, providers, rules and every mechanism.
+
 ## The bridging path
 
 <picture>

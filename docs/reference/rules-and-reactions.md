@@ -5,6 +5,12 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
+> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
+
+See the [primitives Stage section](../primitives#stage) for the philosophy and the [vocabulary](vocabulary) for every name. The four-layer stack: Stage, Backstage, Basement, Router - this page describes Stage (rules, watches) and parts of Basement (refusals, write path).
+
+---
+
 
 # Rules and reactions
 
@@ -197,7 +203,7 @@ watch:
 - A page reacts by its own entries first, in the order written, then by those handed down, from the nearest space outward in the order of the spaces above it (see [context from spaces](#context-from-spaces)), the theatre last. Each reaction is written by the member, signed by the member, with `Cause` the commit it answered, and the reactions to it finish before the next begins.
 - `on` means what it means for the member: a page name, or `within`, `link` or `refusal` relative to the member. A handed-down entry cannot say "when this page itself is written": no word names the member, and a space cannot name a page it does not know.
 - Like an `each` rule, the entry speaks only of members that have the fields it reads off `page`. For a member without one, the entry does nothing and nothing is refused.
-- Only `set` is handed down. An entry with `ask` is refused for `limit`, because nothing meters an ask yet, and a character that gives its space reflexes may add `each` entries with `set` only.
+- An entry with `ask` is handed down only when the member has a budget (its own or a space's). A member without a budget does not receive the entry, because it has no limit on what it could spend. A space that carries an `each` entry with `ask` must itself have a budget; otherwise the write is refused for `limit`.
 - The cost is one evaluation of each entry per member per event, and one write for each member whose `when` holds. The depth limit of 12 applies to the whole chain, so a handed-down entry that feeds itself ends in a refusal for `cycle`.
 - To find which entry fired for a write in the history, read the commit's `Cause` and the `watch` of the spaces the page lies within; the commit is the member's, and the entry is the space's.
 
@@ -276,7 +282,7 @@ watch:
 
 **The limits.** The runtime enforces each, and none depends on the prompt.
 
-1. A page must be within the named space, directly or through spaces inside it, after the write. A page that already exists must be within it before the write too, so an answer cannot take hold of a page outside the space by naming it. The space page itself is outside, with one exception: a block that names it is allowed when it holds `rules`, `watch` or both and nothing else, no other field and no body. Its entries are added to what the space has, one that is already there is ignored, and nothing the space has is removed or changed ([decision 0035](../decisions/0035-a-character-binds-its-own-space.md)). An added watch entry must be a reflex, a `set`: one that carries `ask` is refused with reason `limit`, because nothing meters an ask yet ([decision 0041](../decisions/0041-a-character-gives-its-space-reflexes.md)). Any other block that names the space is refused. Otherwise the write is refused with reason `limit`. A character may create spaces inside the named space, and a page written after one may lie within it.
+1. A page must be within the named space, directly or through spaces inside it, after the write. A page that already exists must be within it before the write too, so an answer cannot take hold of a page outside the space by naming it. The space page itself is outside, with one exception: a block that names it is allowed when it holds `rules`, `watch` or both and nothing else, no other field and no body. Its entries are added to what the space has, one that is already there is ignored, and nothing the space has is removed or changed ([decision 0035](../decisions/0035-a-character-binds-its-own-space.md)). An added watch entry that carries `ask` is refused with reason `limit` when the space has no budget of its own to hand down (see [a space that watches](#a-space-that-watches)). Any other block that names the space is refused. Otherwise the write is refused with reason `limit`. A character may create spaces inside the named space, and a page written after one may lie within it.
 2. Every write is judged by the rules of every space involved, exactly as any write is, including the spaces a page leaves ([Rules and spaces](#rules-and-spaces)). A rule a character adds to a space it made binds the writes that follow.
 3. A page written by an answer may not carry a field `secret` or `command`, which are the fields a provider page uses to name a secret and a program ([providers](providers.md)). Those stay with the person who sets the provider up, and a provider page that has them cannot be changed by an answer. Page names are checked as any page name is, so a name cannot reach outside the vault.
 4. A watch entry of a page written by an answer may not write into a space outside the named space, so a character cannot widen its own reach, or the reach of what it makes, by rewriting a `writes` value. Such a page is refused with reason `limit`.

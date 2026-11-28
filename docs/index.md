@@ -19,7 +19,19 @@ enforced rules, and things that simply happen.
 - [Concepts](guide/concepts) — how it works, plainly
 - [Getting started](guide/getting-started) — one command to start
 - [Examples](examples/) — how Conky bridges real games and programs
-- [Reference](reference/vocabulary) — every name the runtime exposes
+### Reference docs
+
+The full specification documents, authoritative for every mechanism:
+
+- [primitives](primitives) — Philosophy, paradigms, ontology, four-layer stack
+- [vocabulary](reference/vocabulary) — Every name the runtime exposes
+- [rules and reactions](reference/rules-and-reactions) — CEL, rules, watches, measures, budgets
+- [connectors](reference/connectors) — Terminal connector, post connector, exports
+- [providers](reference/providers) — Provider pages, detection, secrets, cache
+- [vault format](reference/vault-format) — Pages, commits, signing, verify
+- [CLI](reference/cli) — All commands, options, flags
+- [design](reference/design) — Design tokens, colours, figure rules
+- [architecture index](reference/architecture) — Generated from code: laws, parts, flows — every name the runtime exposes
 - [Design](design) — the model in short
 - [Decisions](decisions/0001-objective) — why each choice was made
 - [Research](research/harnesses) — how Conky compares
