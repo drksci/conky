@@ -46,10 +46,10 @@ scripts/check_docs.py checks it and every link.
 
 ### Use Cases
 
-- [use-cases/README.md](use-cases/README.md): Use case index
-- [use-cases/sims.md](use-cases/sims.md): The Sims 1
-- [use-cases/oregon.md](use-cases/oregon.md): Oregon Trail
-- [use-cases/gta.md](use-cases/gta.md): GTA III
+- [examples/README.md](examples/README.md): Use case index
+- [examples/sims.md](examples/sims.md): The Sims 1
+- [examples/oregon.md](examples/oregon.md): Oregon Trail
+- [examples/gta.md](examples/gta.md): GTA III
 
 ### Design
 
