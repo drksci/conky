@@ -5,6 +5,11 @@ title: Conky
 
 # Conky
 
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="assets/figures/fig-layers.dark.svg">
+<img src="assets/figures/fig-layers.light.svg" alt="Seven layers." width="800">
+</picture>
+
 The unharnessed harness.
 
 A folder of plain documents that behaves like a living system: signed history,

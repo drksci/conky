@@ -6,7 +6,14 @@ date: 2026-11-20
 source: maintainers
 ---
 
-# The Sims 1: a household seen from inside
+# The Sims 1
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="../assets/figures/fig-layers.dark.svg">
+<img src="../assets/figures/fig-layers.light.svg" alt="Seven layers." width="800">
+</picture>
+
+: a household seen from inside
 
 The Sims 1 (Maxis, 2000) is a life simulation viewed from an isometric
 2.5D camera. A player controls Sims whose needs, skills, relationships

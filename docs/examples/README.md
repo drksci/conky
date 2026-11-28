@@ -24,6 +24,12 @@ is called out.
 
 ## The bridging path
 
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="../assets/figures/fig-bridge.dark.svg">
+<img src="../assets/figures/fig-bridge.light.svg" alt="Bridge path." width="800">
+</picture>
+
+
 1. **Connector** — A process beside the vault that reads the outside surface and writes to pages.
 2. **Raw surface** — What the connector sees: text, JSON, pixels, written to a page as it arrives.
 3. **Codec** (planned, [codec.md](../ideas/codec.md)) — Bindings from raw tree to character tree.

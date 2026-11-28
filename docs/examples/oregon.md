@@ -6,7 +6,14 @@ date: 2026-11-20
 source: maintainers
 ---
 
-# Oregon Trail: agents that have to reach Oregon alive
+# Oregon Trail
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="../assets/figures/fig-layers.dark.svg">
+<img src="../assets/figures/fig-layers.light.svg" alt="Seven layers." width="800">
+</picture>
+
+: agents that have to reach Oregon alive
 
 The Oregon Trail (MECC, 1992) is an educational game about 19th-century
 westward expansion. A party of settlers travels from Missouri to Oregon,

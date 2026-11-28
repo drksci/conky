@@ -6,7 +6,14 @@ date: 2026-11-20
 source: maintainers
 ---
 
-# GTA III: an agent in Liberty City
+# GTA III
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="../assets/figures/fig-layers.dark.svg">
+<img src="../assets/figures/fig-layers.light.svg" alt="Seven layers." width="800">
+</picture>
+
+: an agent in Liberty City
 
 Grand Theft Auto III (Rockstar, 2001) is an open-world action game set
 in Liberty City. The player controls Claude, a criminal navigating the
