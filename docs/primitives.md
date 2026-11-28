@@ -84,6 +84,34 @@ The one connection out. Letters: page within peer space, carried by send, taken 
 
 <br>
 
+
+<br>
+
+## Self-documenting architecture
+
+Conky documents itself in several ways:
+
+### voice.md (model-facing docs)
+
+Every line the runtime says to a model lives in src/conky/voice.md. There are 40+ sections covering: how to write pages and rules, what each refusal type means, how budgets and spaces work, how embeds are followed. The runtime reads a section by name, fills in page and space names, and never hard-codes a prompt line. This means changing what a model is told changes exactly one file.
+
+### arch.py (code markers)
+
+Each built part, law, flow, layer, archetype, slot and stage is annotated in the source code where it is defined. scripts/gen_architecture.py reads these markers and writes docs/reference/architecture.md. Nobody edits that page by hand. A planned or idea-level element is marked in its document frontmatter.
+
+### conky theatre (self-documenting config)
+
+conky theatre prints every setting and where it came from: flag, environment variable, marionette.md file, the theatre page itself, or a built-in default. No config file needs a separate doc page.
+
+### conky model (self-documenting detection)
+
+conky model prints which model an ask would use, what was found in the environment and on the PATH, and why other choices were skipped. No separate installation guide is needed for provider setup.
+
+### argparse CLI help
+
+Every command has a help string. conky --help and conky SUBCOMMAND --h list all options. The CLI reference (docs/reference/cli.md) is kept in sync with the code by the docs check.
+
+
 ## The loop through all layers
 
 1. Stimulus - connector writes or you type conky write
