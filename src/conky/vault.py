@@ -1112,8 +1112,86 @@ class Vault:
         if "ask" in entry:
             ask = Ask(**entry["ask"])
             self._ask(watcher, ask, watcher, at, event["id"], depth + 1, skip_settled=True)
+        elif "codec" in entry:
+            codec = entry["codec"]
+            self._apply_codec(
+                codec["from"], codec.get("to", watcher), codec.get("by"), watcher, at, depth + 1
+            )
         elif not unchanged:
             self._write(watcher, changes, None, watcher, at, event["id"], depth + 1)
+
+    @arch.stage(
+        "act",
+        "stage.act.codec",
+        "A codec reflex reads fields from a source page and writes them to a target page.",
+        doc="../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md",
+    )
+    def _apply_codec(
+        self,
+        source: str,
+        target: str,
+        codec_page: str | None,
+        actor: str,
+        at: str,
+        depth: int,
+    ) -> None:
+        """Read bindings from the codec page and source, write fields to target.
+
+        The codec page is either named by `codec_page` or by the `kind: codec` page
+        that is closest to the source in the spaces above it. Each binding's `from`
+        pointer is read from the source page, and the value is written to the target
+        page under the field named by `to`. Only bindings whose `from` value differs
+        from what the target already has are written.
+        """
+        source_page = self._load(source)
+        target_page = self._load(target) or Page()
+        if source_page is None:
+            return
+        lookup: dict[str, Page] = {source: source_page, target: target_page}
+        # Find the codec page: either named directly, or look for kind: codec above source
+        codec_name = codec_page
+        if codec_name is None:
+            for owner, space, _ in self._above(source, source_page.within):
+                if space is not None and space.fields.get("kind") == "codec":
+                    codec_name = owner
+                    break
+        if codec_name is None:
+            return
+        codec_page_ = lookup.get(codec_name) or self._load(codec_name)
+        if codec_page_ is None:
+            return
+        bindings = codec_page_.fields.get("bindings", [])
+        if not isinstance(bindings, list):
+            return
+        changes: dict[str, object] = {}
+        for binding in bindings:
+            if not isinstance(binding, dict):
+                continue
+            from_ptr = binding.get("from", "")
+            to_field = binding.get("to", "")
+            if not isinstance(from_ptr, str) or not isinstance(to_field, str):
+                continue
+            # Walk the JSON Pointer into the source page's fields
+            # A JSON Pointer like /a/b/c walks fields['a']['b']['c']
+            source_val: object = source_page.fields
+            try:
+                for segment in from_ptr.split("/")[1:]:
+                    if isinstance(source_val, dict):
+                        source_val = source_val[segment]
+                    elif isinstance(source_val, list):
+                        source_val = source_val[int(segment)]
+                    else:
+                        source_val = None
+                        break
+            except (KeyError, IndexError, ValueError, TypeError):
+                continue
+            # Only write when the value differs
+            if target_page.fields.get(to_field) != source_val:
+                changes[to_field] = source_val
+        if not changes:
+            return
+        cause = None
+        self._write(target, changes, None, actor, at, cause, depth + 1)
 
     @arch.stage(
         "notice",

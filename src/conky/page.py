@@ -32,7 +32,7 @@ RESERVED = arch.constant(
     doc="vocabulary.md#reserved-keys",
 )
 WATCH_KEYS = arch.constant(
-    ("on", "when", "set", "ask", "each"),
+    ("on", "when", "set", "ask", "each", "codec"),
     "watch key",
     "conky.page.WATCH_KEYS",
     "slot.watch",
@@ -162,15 +162,26 @@ def _check_watch(entry: Any) -> None:
         if set(entry) != {"each"} or not isinstance(inner, dict) or "each" in inner:
             raise ShapeError(voice.line("each-watch-shape"))
         entry = inner
+    has_codec = "codec" in entry
     ok = (
         isinstance(entry, dict)
         and {"on", "when"} <= set(entry)
-        and len(set(entry) & {"set", "ask"}) == 1
+        and (
+            len(set(entry) & {"set", "ask"}) == 1
+            if not has_codec
+            else "codec" in entry and "set" not in entry and "ask" not in entry
+        )
         and set(entry) <= set(WATCH_KEYS)
         and isinstance(entry["on"], str)
         and (entry["on"] in RELATIONS or NAME.match(entry["on"]))
         and isinstance(entry["when"], str)
-        and (_set_ok(entry["set"]) if "set" in entry else _ask_ok(entry["ask"]))
+        and (
+            _set_ok(entry["set"])
+            if "set" in entry
+            else _codec_ok(entry["codec"])
+            if "codec" in entry
+            else _ask_ok(entry["ask"])
+        )
     )
     if not ok:
         raise ShapeError(voice.line("watch-shape"))
@@ -259,6 +270,22 @@ def _check_aka(value: Any) -> None:
         raise ShapeError(voice.line("aka-shape", least=AKA_MIN))
 
 
+def _check_bindings(value: Any) -> None:
+    """Refuse a `bindings` that is not a list of from/to maps."""
+    if not isinstance(value, list):
+        raise ShapeError(
+            "bindings must be a list of from/to maps: each has from (a JSON Pointer) and "
+            "to (a field name)"
+        )
+    for entry in value:
+        if not isinstance(entry, dict) or "from" not in entry or "to" not in entry:
+            raise ShapeError("each binding must have from (a JSON Pointer) and to (a field name)")
+        if not isinstance(entry["from"], str) or not entry["from"].startswith("/"):
+            raise ShapeError("from must be a JSON Pointer: a string starting with '/'")
+        if not isinstance(entry["to"], str) or not entry["to"]:
+            raise ShapeError("to must be a non-empty field name")
+
+
 def _set_ok(value: Any) -> bool:
     return isinstance(value, dict) and all(
         isinstance(k, str) and isinstance(v, str) for k, v in value.items()
@@ -275,6 +302,18 @@ def _ask_ok(value: Any) -> bool:
         and bool(NAME.match(value.get("provider", "x")))
         and bool(NAME.match(value.get("writes", "x")))
         and bool(value.get("into", "x"))
+    )
+
+
+def _codec_ok(value: Any) -> bool:
+    """Check a codec reflex value: from (source page), to (target page), by (codec page name)."""
+    return (
+        isinstance(value, dict)
+        and isinstance(value.get("from"), str)
+        and bool(NAME.match(value["from"]))
+        and isinstance(value.get("to"), str)
+        and bool(NAME.match(value["to"]))
+        and ("by" not in value or (isinstance(value["by"], str) and NAME.match(value["by"])))
     )
 
 
@@ -326,6 +365,13 @@ def apply(page: Page, changes: dict[str, Any], body: str | None) -> Page:
             if value is not None:
                 _check_aka(value)
             fields[key] = value
+        elif key == "kind":
+            if value is not None and value != "codec":
+                raise ShapeError("kind must be 'codec' or absent")
+            fields[key] = value
+        elif key == "bindings":
+            _check_bindings(value)
+            fields[key] = value
         else:
             fields[key] = value
     result = Page(within, rules, watch, fields, page.body if body is None else body)
@@ -350,9 +396,12 @@ def _watch_head(entry: dict[str, Any]) -> dict[str, Any]:
     if "each" in entry:
         return {"each": _watch_head(entry["each"])}
     head = {"on": entry["on"], "when": entry["when"]}
-    for part in ("set", "ask"):
+    for part in ("set", "ask", "codec"):
         if part in entry:
-            head[part] = dict(sorted(entry[part].items()))
+            if isinstance(entry[part], dict):
+                head[part] = dict(sorted(entry[part].items()))
+            else:
+                head[part] = entry[part]
     return head
 
 
