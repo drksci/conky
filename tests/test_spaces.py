@@ -111,9 +111,13 @@ def test_a_missing_space_in_a_list_is_refused_as_a_single_one_is(vault: Vault) -
 def test_a_write_by_an_answer_cannot_join_a_page_to_several_spaces(vault: Vault) -> None:
     w(vault, "den", {})
     w(vault, "choir", {})
-    other = vault._breach("kid", None, Page(["den", "choir"]), "den")
-    assert other is not None and "not a list" in other
+    # A page already in several spaces, one of which is den, is NOT a breach
+    assert vault._breach("kid", None, Page(["den", "choir"]), "den") is None
     assert vault._breach("kid", None, Page("den"), "den") is None
+    # A page in several spaces, none of which is inside den, IS a breach
+    other = vault._breach("kid", None, Page(["choir", "hall"]), "den")
+    assert other is not None and "within" in other
+    # Leaving a space mid-change IS a breach
     assert vault._breach("kid", Page(["den", "choir"]), Page("den"), "den") is not None
 
 

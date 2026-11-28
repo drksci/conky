@@ -702,9 +702,14 @@ class Vault:
 
         The page must lie within the space before the write, when it exists, and after it.
         The space page itself is judged by `_bind`.
+
+        When the page is in several spaces, it must lie within the target space through
+        at least one of them.
         """
-        if isinstance(page.within, list):
-            return voice.line("breach-several", name=name, space=space)
+        if isinstance(page.within, list) and not any(
+            self._inside(one, space, name, False) for one in page.within
+        ):
+            return voice.line("breach-several", name=name, space=space, within=repr(page.within))
         if not self._inside(page.within, space, name, False):
             return f"page {name} is not within space {space}: set within to it or a space inside it"
         if before is not None and not self._all_inside(before.within, space):

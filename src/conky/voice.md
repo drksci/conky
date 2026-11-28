@@ -109,7 +109,7 @@ A space is named once in within. Write each space of the list one time, the firs
 
 ## breach-several
 
-Page {name} is written by an answer into {space}, so within is the name {space} or a space inside it, and not a list: an answer cannot join a page to further spaces.
+Page {name} is written by an answer into {space}, but its spaces are {within}, and none of them lies inside {space}: set within to {space} or a space inside it.
 
 ## theatre-within
 
