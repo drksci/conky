@@ -588,7 +588,10 @@ class Vault:
             unscored = unshown(page, {**self._all(), page: result})
             if unscored:
                 return refuse(f"{Refusal.SHAPE}: {unscored}")
-        if any("ask" in entry.get("each", {}) for entry in result.watch):
+        if (
+            any("ask" in entry.get("each", {}) for entry in result.watch)
+            and self._budget(page, result) is None
+        ):
             asked_down = voice.line("each-watch-ask", space=page)
             return refuse(f"{Refusal.LIMIT}: {asked_down}")
         if bound is not None and page != bound:
@@ -752,10 +755,14 @@ class Vault:
             if not isinstance(value, list):
                 return f"{key} for {name} must be a list of entries to add"
         for entry in changes.get("watch", []):
-            if isinstance(entry, dict) and "ask" in entry:
+            if (
+                isinstance(entry, dict)
+                and "ask" in entry
+                and self._budget(name, self._load(name) or Page()) is None
+            ):
                 return (
-                    f"a space can be given reflexes this way, but not asks: a watch entry added "
-                    f"to {name} must use set, because nothing meters an ask yet"
+                    f"a space can be given reflexes that ask only when the space has a "
+                    f"budget to hand down: give {name} a budget, or use set instead of ask"
                 )
         return None
 
@@ -989,14 +996,23 @@ class Vault:
         The page's own entries come first, in the order written. The entries its spaces hand
         down follow, nearest space first, as `page.above` orders them, each space once however
         many paths lead to it. A space is not given its own entries, even through a loop.
+
+        An `ask` entry from a space is handed down only to a page that has a budget, its own
+        or the nearest space's above it, because nothing on the page would stop an unbudgeted
+        ask from running.
         """
         current = self._load(watcher) or Page()
+        has_budget = self._budget(watcher, current) is not None
         found: list[tuple[dict[str, Any], str | None]] = [
             (entry, None) for entry in current.watch if "each" not in entry
         ]
         for owner, space, _ in self._above(watcher, current.within):
             if space is not None and owner != watcher:
-                found += [(e["each"], owner) for e in space.watch if "each" in e]
+                found += [
+                    (e["each"], owner)
+                    for e in space.watch
+                    if "each" in e and ("ask" not in e["each"] or has_budget)
+                ]
         return found
 
     @arch.law(

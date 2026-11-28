@@ -93,7 +93,7 @@ A watch entry for the pages within a space is a mapping with the one key each, w
 
 ## each-watch-ask
 
-A space hands down reactions that set fields, not asks, because nothing meters an ask yet. Replace the ask in the each entry on {space} with a set, or put the ask on the page that should ask.
+A space cannot hand down an ask until it has a budget to share. Give {space} a budget, or put the ask on the page that should ask.
 
 ## within-shape
 
