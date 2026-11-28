@@ -320,3 +320,180 @@ html, body {
 .cover {
   position: relative;
 }
+
+/* ===== GitHub README-style layout components ===== */
+
+/* Hero header - centered mark + tagline + badge */
+.conky-hero {
+  text-align: center;
+  padding: 16px 0 8px;
+}
+.conky-hero h1 {
+  font-size: 32px;
+  font-weight: 600;
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+  margin-top: 0;
+  letter-spacing: -0.5px;
+}
+.conky-hero img.mark {
+  vertical-align: middle;
+  margin-right: 8px;
+  width: 48px;
+  height: 48px;
+}
+.conky-hero .tagline {
+  color: var(--color-fg-muted);
+  font-size: 20px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.conky-hero .badge-row {
+  margin-top: 12px;
+}
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: default;
+  background-color: var(--color-canvas-subtle);
+  border: 1px solid var(--color-border-muted);
+  border-radius: 2em;
+  color: var(--color-fg-default);
+  margin-right: 6px;
+}
+.badge a { color: var(--color-fg-default) !important; text-decoration: none; }
+.badge.purple { background-color: #8250df22; color: #8250df; border-color: #8250df55; }
+.badge.blue { background-color: #0969da18; color: #0969da; border-color: #0969da44; }
+.badge.green { background-color: #1a7f3722; color: #1a7f37; border-color: #1a7f3744; }
+.badge.dark { background-color: #24292f22; color: #24292f; border-color: #24292f44; }
+
+/* Hero image panel */
+.conky-hero-img {
+  margin: 16px auto;
+  max-width: 800px;
+  text-align: center;
+}
+.conky-hero-img img {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-muted);
+}
+
+/* Card grid for the four ideas */
+.conky-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+.conky-card {
+  border: 1px solid var(--color-border-muted);
+  border-radius: 6px;
+  padding: 16px 20px 12px;
+  background: var(--color-canvas-subtle);
+}
+.conky-card:hover { border-color: var(--color-accent-fg); }
+.conky-card h3 {
+  margin: 0 0 8px 0 !important;
+  font-size: 16px !important;
+  color: var(--color-fg-default) !important;
+  border-bottom: none !important;
+  padding: 0 !important;
+}
+.conky-card h3 .emoji { margin-right: 8px; }
+.conky-card p {
+  margin: 0 !important;
+  font-size: 14px;
+  color: var(--color-fg-muted);
+}
+
+/* Status callout - like GitHub's info/warn boxes */
+.conky-callout {
+  padding: 8px 16px;
+  margin: 16px 0;
+  border-radius: 6px;
+  border-left: 4px solid var(--color-accent-fg);
+  background: var(--color-accent-subtle);
+}
+.conky-callout.warn {
+  border-left-color: var(--color-attention-fg);
+  background: color-mix(in srgb, var(--color-attention-fg) 8%, transparent);
+}
+.conky-callout.success {
+  border-left-color: var(--color-success-fg);
+  background: color-mix(in srgb, var(--color-success-fg) 8%, transparent);
+}
+
+/* Command / terminal block */
+.conky-terminal {
+  background: var(--color-canvas-inset);
+  border: 1px solid var(--color-border-muted);
+  border-radius: 6px;
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-x: auto;
+}
+.conky-terminal .prompt { color: var(--color-success-fg); }
+.conky-terminal .comment { color: var(--color-fg-muted); }
+
+/* Section wrapper for a full-width block */
+.conky-section {
+  margin: 32px 0;
+  padding: 24px 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.conky-section:first-of-type { border-top: none; }
+
+/* Emoji list */
+.conky-emoji-list {
+  list-style: none;
+  padding-left: 0 !important;
+}
+.conky-emoji-list li {
+  padding: 6px 0;
+  font-size: 15px;
+}
+.conky-emoji-list li .emoji {
+  margin-right: 8px;
+  display: inline-block;
+  width: 24px;
+  text-align: center;
+}
+
+/* Responsive: cards stack on mobile */
+@media screen and (max-width: 600px) {
+  .conky-grid { grid-template-columns: 1fr; }
+  .conky-hero h1 { font-size: 24px; }
+  .markdown-section { padding: 0 16px 40px; }
+}
+
+/* Call-to-action button row */
+.conky-cta {
+  display: flex;
+  gap: 10px;
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.conky-cta a {
+  display: inline-block;
+  padding: 6px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-default);
+  color: var(--color-fg-default) !important;
+  text-decoration: none !important;
+  background: var(--color-canvas-subtle);
+}
+.conky-cta a.primary {
+  background: var(--color-accent-emphasis);
+  border-color: var(--color-accent-emphasis);
+  color: #fff !important;
+}
+.conky-cta a:hover { text-decoration: none !important; border-color: var(--color-fg-muted); }
