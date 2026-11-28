@@ -1121,7 +1121,13 @@ class Vault:
         elif "codec" in entry:
             codec = entry["codec"]
             self._apply_codec(
-                codec["from"], codec.get("to", watcher), codec.get("by"), watcher, at, depth + 1
+                codec["from"],
+                codec.get("to", watcher),
+                codec.get("by"),
+                watcher,
+                at,
+                depth + 1,
+                cause=event["id"],
             )
         elif not unchanged:
             self._write(watcher, changes, None, watcher, at, event["id"], depth + 1)
@@ -1140,6 +1146,7 @@ class Vault:
         actor: str,
         at: str,
         depth: int,
+        cause: str | None = None,
     ) -> None:
         """Read bindings from the codec page and source, write fields to target.
 
@@ -1148,6 +1155,9 @@ class Vault:
         pointer is read from the source page, and the value is written to the target
         page under the field named by `to`. Only bindings whose `from` value differs
         from what the target already has are written.
+
+        The target write is caused by `cause`, the commit that triggered the codec
+        reflex, so the history shows which source change drove each codec write.
         """
         source_page = self._load(source)
         target_page = self._load(target) or Page()
@@ -1196,7 +1206,6 @@ class Vault:
                 changes[to_field] = source_val
         if not changes:
             return
-        cause = None
         self._write(target, changes, None, actor, at, cause, depth + 1)
 
     @arch.stage(

@@ -6,6 +6,9 @@ No test reaches a live model: the programs are small scripts written by the test
 from __future__ import annotations
 
 from conky import Vault
+from conky.git import trailers
+
+from .conftest import git
 
 
 def test_codec_page_is_written(vault: Vault) -> None:
@@ -163,3 +166,40 @@ def test_empty_source_does_not_write(vault: Vault) -> None:
         actor="alice",
         at="2026-12-06T12:00:02Z",
     )
+
+
+def test_codec_write_carries_the_cause_of_the_source_change(vault: Vault, tmp_path) -> None:
+    """The target write caused by the codec reflex records the source commit as its Cause."""
+
+    vault.write("senses", {"temp": 1}, actor="alice", at="2026-12-06T12:00:00Z")
+    vault.write(
+        "my-codec",
+        {
+            "kind": "codec",
+            "bindings": [{"from": "/temp", "to": "temperature"}],
+        },
+        actor="alice",
+        at="2026-12-06T12:00:01Z",
+    )
+    vault.write(
+        "senses",
+        {
+            "watch": [
+                {
+                    "on": "senses",
+                    "when": "true",
+                    "codec": {"from": "senses", "to": "resident", "by": "my-codec"},
+                }
+            ]
+        },
+        actor="alice",
+        at="2026-12-06T12:00:02Z",
+    )
+    # The write that triggers the codec reflex
+    vault.write("senses", {"temp": 2}, actor="alice", at="2026-12-06T12:00:03Z")
+    # The resident write caused by the reflex is the current HEAD
+    log = git(vault.path, "log", "-1", "--format=%B")
+    found = trailers(log)
+    assert "Cause" in found, "the codec write must record which source commit caused it"
+    # And the resident field was written by the reflex
+    assert vault.read("resident").fields.get("temperature") == 2
