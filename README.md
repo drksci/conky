@@ -172,7 +172,7 @@ Schematic, one shape at every depth: the membrane that holds a vault also holds 
 
 <br>
 
-<p align="center"><a href="docs/guide/concepts.md">Concepts</a> &nbsp;·&nbsp; <a href="docs/guide/getting-started.md">Getting started</a> &nbsp;·&nbsp; <a href="docs/reference/vault-format.md">Reference</a> &nbsp;·&nbsp; <a href="docs/design.md">Design</a> &nbsp;·&nbsp; <a href="docs/decisions/0001-objective.md">Decisions</a> &nbsp;·&nbsp; <a href="docs/research/harnesses.md">Research</a> &nbsp;·&nbsp; <a href=".github/CONTRIBUTING.md">Contributing</a></p>
+<p align="center"><a href="docs/primitives.md">Primitives</a> &nbsp;·&nbsp; <a href="docs/guide/concepts.md">Concepts</a> &nbsp;·&nbsp; <a href="docs/examples/README.md">Use cases</a> &nbsp;·&nbsp; <a href="docs/guide/getting-started.md">Getting started</a> &nbsp;·&nbsp; <a href="docs/reference/vault-format.md">Reference</a> &nbsp;·&nbsp; <a href="docs/design.md">Design</a> &nbsp;·&nbsp; <a href="docs/decisions/0001-objective.md">Decisions</a> &nbsp;·&nbsp; <a href="docs/research/harnesses.md">Research</a> &nbsp;·&nbsp; <a href=".github/CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/">Pages</a></p>
 
 
 <br>
