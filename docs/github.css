@@ -1,0 +1,322 @@
+/* GitHub Primer design tokens */
+:root {
+  /* Scale */
+  --color-scale-black: #1b1f24;
+  --color-scale-white: #ffffff;
+
+  /* Color - background */
+  --color-canvas-default: #ffffff;
+  --color-canvas-overlay: #ffffff;
+  --color-canvas-inset: #f6f8fa;
+  --color-canvas-subtle: #f6f8fa;
+  --color-canvas-muted: #f6f8fa;
+
+  /* Color - text */
+  --color-fg-default: #1f2328;
+  --color-fg-muted: #59636e;
+  --color-fg-subtle: #6e7781;
+  --color-fg-on-emphasis: #ffffff;
+
+  /* Color - border */
+  --color-border-default: #d1d9e0;
+  --color-border-muted: #d8dee4;
+  --color-border-subtle: #eaeef2;
+
+  /* Color - accent */
+  --color-accent-fg: #0969da;
+  --color-accent-emphasis: #0969da;
+  --color-accent-subtle: #ddf4ff;
+
+  /* Color - success */
+  --color-success-fg: #1a7f37;
+  --color-success-emphasis: #1f883d;
+
+  /* Color - danger */
+  --color-danger-fg: #d1242f;
+  --color-danger-emphasis: #cf222e;
+
+  /* Color - attention */
+  --color-attention-fg: #9a6700;
+
+  /* Shadows */
+  --shadow-resting-xsmall: 0 1px 0 rgba(31,35,40,0.04);
+  --shadow-medium: 0 3px 6px rgba(140,149,159,0.15);
+  --shadow-large: 0 8px 24px rgba(140,149,159,0.2);
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-size-base: 16px;
+  --body-line-height: 1.5;
+}
+
+/* GitHub dark mode */
+[data-dark-mode="true"] {
+  --color-canvas-default: #0d1117;
+  --color-canvas-overlay: #161b22;
+  --color-canvas-inset: #010409;
+  --color-canvas-subtle: #161b22;
+  --color-canvas-muted: #161b22;
+  --color-fg-default: #e6edf3;
+  --color-fg-muted: #7d8590;
+  --color-fg-subtle: #6e7681;
+  --color-fg-on-emphasis: #ffffff;
+  --color-border-default: #30363d;
+  --color-border-muted: #21262d;
+  --color-border-subtle: #21262d;
+  --color-accent-fg: #58a6ff;
+  --color-accent-emphasis: #1f6feb;
+  --color-accent-subtle: rgba(56,139,253,0.15);
+  --color-success-fg: #3fb950;
+  --color-success-emphasis: #238636;
+  --color-danger-fg: #f85149;
+  --color-danger-emphasis: #da3633;
+  --color-attention-fg: #d29922;
+}
+
+/* Base */
+html, body {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--body-line-height);
+  color: var(--color-fg-default);
+  background-color: var(--color-canvas-default);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--color-canvas-default) !important;
+  border-right: 1px solid var(--color-border-muted) !important;
+  color: var(--color-fg-default) !important;
+  font-family: var(--font-sans);
+}
+.sidebar::before {
+  content: "Conky";
+  display: block;
+  padding: 20px 20px 0 20px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-fg-default);
+}
+.sidebar ul li a {
+  color: var(--color-fg-default);
+  font-size: 14px;
+  padding: 4px 16px;
+  border-radius: 6px;
+}
+.sidebar ul li a.active {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-fg);
+  font-weight: 500;
+}
+.sidebar ul li a:hover {
+  text-decoration: underline;
+}
+.sidebar-toggle {
+  background: var(--color-canvas-inset) !important;
+}
+
+/* Navbar */
+.app-nav {
+  font-family: var(--font-sans);
+}
+.app-nav a {
+  color: var(--color-accent-fg) !important;
+  font-size: 14px;
+}
+.app-nav a:hover {
+  text-decoration: underline;
+}
+.app-nav-bar {
+  background: var(--color-canvas-default);
+  border-bottom: 1px solid var(--color-border-muted);
+}
+
+/* Main content */
+.markdown-section {
+  color: var(--color-fg-default);
+  font-family: var(--font-sans);
+  line-height: var(--body-line-height);
+  font-size: 16px;
+}
+.markdown-section h1, .markdown-section h2, .markdown-section h3,
+.markdown-section h4, .markdown-section h5, .markdown-section h6 {
+  color: var(--color-fg-default);
+  font-weight: 600;
+  line-height: 1.25;
+  margin-bottom: 0;
+  margin-top: 1.5rem;
+}
+.markdown-section h1 {
+  font-size: 2em;
+  border-bottom: 1px solid var(--color-border-muted);
+  padding-bottom: .3em;
+  margin-top: 0;
+}
+.markdown-section h2 {
+  font-size: 1.5em;
+  border-bottom: 1px solid var(--color-border-muted);
+  padding-bottom: .3em;
+}
+.markdown-section h3 { font-size: 1.25em; }
+.markdown-section h4 { font-size: 1em; }
+.markdown-section h5 { font-size: .875em; }
+.markdown-section h6 { font-size: .85em; color: var(--color-fg-muted); }
+
+/* Links */
+.markdown-section a {
+  color: var(--color-accent-fg);
+  text-decoration: none;
+}
+.markdown-section a:hover {
+  text-decoration: underline;
+}
+
+/* Paragraphs and spacing */
+.markdown-section p {
+  margin: 0 0 16px;
+  max-width: 100%;
+}
+
+/* Code */
+.markdown-section code {
+  font-family: var(--font-mono);
+  font-size: 85%;
+  padding: .2em .4em;
+  margin: 0;
+  background-color: var(--color-canvas-subtle);
+  border-radius: 6px;
+  color: var(--color-fg-default);
+}
+.markdown-section pre {
+  padding: 16px;
+  overflow: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  background-color: var(--color-canvas-subtle);
+  border-radius: 6px;
+  margin: 0 0 16px 0;
+}
+.markdown-section pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 100%;
+  color: var(--color-fg-default);
+  white-space: pre;
+  word-break: normal;
+}
+
+/* Blockquotes */
+.markdown-section blockquote {
+  margin: 1rem 0;
+  padding: 0 1em;
+  color: var(--color-fg-muted);
+  border-left: .25em solid var(--color-border-default);
+  background: transparent;
+}
+.markdown-section blockquote > :first-child { margin-top: 0; }
+.markdown-section blockquote > :last-child { margin-bottom: 0; }
+
+/* Lists */
+.markdown-section ul, .markdown-section ol {
+  padding-left: 2em;
+  margin: 0 0 16px;
+}
+.markdown-section ul ul, .markdown-section ol ol {
+  margin-bottom: 0;
+  margin-top: 0;
+}
+
+/* Tables */
+.markdown-section table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: auto;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+  font-size: 85%;
+}
+.markdown-section table tr {
+  background-color: var(--color-canvas-default);
+  border-top: 1px solid var(--color-border-subtle);
+}
+.markdown-section table th {
+  font-weight: 600;
+  padding: 6px 13px;
+  border: 1px solid var(--color-border-muted);
+  background-color: var(--color-canvas-subtle);
+}
+.markdown-section table td {
+  padding: 6px 13px;
+  border: 1px solid var(--color-border-muted);
+}
+.markdown-section table tr:nth-child(2n) {
+  background-color: var(--color-canvas-subtle);
+}
+
+/* Images */
+.markdown-section img {
+  max-width: 100%;
+  box-sizing: content-box;
+  background-color: var(--color-canvas-default);
+  border-radius: 6px;
+}
+
+/* Horizontal rules */
+.markdown-section hr {
+  height: .25em;
+  padding: 0;
+  margin: 24px 0;
+  background-color: var(--color-border-muted);
+  border: 0;
+}
+
+/* Coverpage */
+.cover {
+  background: var(--color-canvas-default) !important;
+}
+.cover-main h1 {
+  color: var(--color-fg-default) !important;
+  font-size: 4rem;
+}
+.cover-main p, .cover-main blockquote {
+  color: var(--color-fg-muted) !important;
+}
+.cover-main a {
+  color: var(--color-accent-fg) !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--color-border-muted) !important;
+  padding: 5px 16px !important;
+}
+.cover-main a:hover {
+  background: var(--color-canvas-subtle) !important;
+  text-decoration: none !important;
+}
+
+/* Search */
+.search input {
+  background: var(--color-canvas-inset) !important;
+  border: 1px solid var(--color-border-muted) !important;
+  border-radius: 6px !important;
+  color: var(--color-fg-default) !important;
+}
+.search-results .search-keyword {
+  color: var(--color-accent-fg);
+}
+
+/* Back to top */
+.sidebar::-webkit-scrollbar, .content::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.sidebar::-webkit-scrollbar-thumb, .content::-webkit-scrollbar-thumb {
+  background: var(--color-border-muted);
+  border-radius: 6px;
+}
+
+/* Dark mode toggle */
+.cover {
+  position: relative;
+}
