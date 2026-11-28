@@ -1,0 +1,15 @@
+# Conky - Agent Context
+
+Conky is a runtime for agentic systems where characters perceive a world, make decisions, and act on them. The runtime handles rules, signing, and reactions by reflex; a language model is only used when a character must think.
+
+## Quick facts
+- Everything is a page (Markdown with YAML frontmatter)
+- The history is the truth (every change is a signed Git commit)
+- Reflexes are free (watch entries with set, no model call)
+- Thought costs (ask calls a model, metered by budget)
+
+## Key docs
+- /primitives - complete reference (6 layers, 30 chapters)
+- /reference/vocabulary - every name the runtime exposes
+- /examples - how Conky bridges games (Sims, Oregon Trail, GTA)
+- /guide/getting-started - first vault in 60 seconds
