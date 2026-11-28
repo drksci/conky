@@ -13,3 +13,17 @@ dist/
 
 # The view's packages (viewer/package-lock.json pins them)
 node_modules/
+
+# Rust build artifacts (crates/ directory)
+target/
+crates/conky-daemon/
+crates/experiments/
+
+# Editor and IDE
+.idea/
+.vscode/
+*.swo
+*~
+
+# OS
+Thumbs.db
