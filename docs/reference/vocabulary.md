@@ -2,21 +2,104 @@
 kind: reference
 title: Vocabulary
 status: current
-date: 2026-11-20
+date: 2026-11-29
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Ontology section](../primitives#ontology--vocabulary) for a concept map. This page is the authoritative list of every name the runtime exposes.
-
----
-
 
 # Vocabulary
 
-This page lists every name Conky has: the plain words that name its concepts, and every name the runtime exposes. It is the one place a new name is introduced ([decision 0027](../decisions/0027-the-vocabulary-is-what-exists.md)). `tests/test_house.py` reads the tables below and compares each with the code in both directions. A name in the code with no row here fails, and a row here that the code no longer has fails. A rename changes the code and this page in the same change.
+## Overview
 
-The runtime also searches the `PATH` for programs and uses the home directory for the default key folder.
+This page lists every name conky has. The first part, the ontology, shows how the plain words relate and which layer and page of this book explains each. The rest is a set of tables, one for each kind of name: commands, keys, trailers, refusals and so on. It is the one place a new name is introduced ([decision 0027](../decisions/0027-the-vocabulary-is-what-exists.md)).
+
+`tests/test_house.py` reads the tables and compares each with the code in both directions. A name in the code with no row fails, and a row the code no longer has fails. A rename changes the code and this page in the same change.
+
+## Philosophy
+
+The vocabulary is what exists, and only what exists, in one place the code is checked against ([`law.word.exist`](architecture.md#law.word.exist), and [the root philosophy](../philosophy.md#few-parts-much-said)). A list of banned or retired names is debt, so none is kept. A new concept is built from existing words or it does not land.
+
+## Paradigms
+
+Look a name up here before you coin one. If a word you need is missing, the question to ask is whether a character could compose it from the words below, not which row to add ([paradigms](../paradigms.md)).
+
+## Ontology
+
+The six layers, from the store upwards, are `layer.git`, `layer.history`, `layer.reflex`, `layer.space`, `layer.character` and `layer.edge` in the [architecture index](architecture.md#3-layers). Each plain word below belongs to one of them. The arrows say what a word is made of.
+
+```mermaid
+flowchart BT
+  subgraph L1[1 Git]
+    key[key] --> seal[seal]
+  end
+  subgraph L2[2 Pages and history]
+    page[page] --> write[write]
+    write --> event[event]
+    event --> refusal[refusal]
+    embed[embed] --> page
+    vault[vault] --> page
+  end
+  subgraph L3[3 Reflexes]
+    rule[rule] --> watch[watch]
+    watch --> measure[measure]
+    watch --> codec[codec]
+  end
+  subgraph L4[4 Spaces]
+    space[space] --> context[context]
+    space --> theatrepage[theatre page]
+  end
+  subgraph L5[5 Characters]
+    ask[ask] --> provider[provider]
+    ask --> budget[budget]
+    ask --> cache[answer cache]
+  end
+  subgraph L6[6 The edge]
+    connector[connector] --> screen[screen and hands]
+    connector --> post["post: peer, letter, outbox"]
+    theatre[theatre] --> marionette["marionette.md"]
+  end
+  seal --> event
+  event --> rule
+  rule --> space
+  watch --> ask
+  space --> ask
+  ask --> connector
+```
+
+Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an event is what a `rule` judges and a `watch` hears, a `space` hands rules and reactions down, an `ask` is a reaction that thinks, and a connector is how the world reaches any of it.
+
+| Plain word | Runtime name | Architecture id | Layer | Explained in |
+|---|---|---|---|---|
+| vault | `Vault` | [`part.vault`](architecture.md#part.vault) | 2 Pages and history | [history](../primitives/history.md) |
+| page | `Page`, `pages/<name>.md` | [`part.page`](architecture.md#part.page) | 2 Pages and history | [history](../primitives/history.md) |
+| write | `Vault.write`, `conky write` | [`part.write`](architecture.md#part.write) | 2 Pages and history | [history](../primitives/history.md) |
+| read | `Vault.read`, `conky read` | [`part.read`](architecture.md#part.read) | 2 Pages and history | [history](../primitives/history.md) |
+| event | a commit, `Kind` trailer | [`part.event`](architecture.md#part.event) | 2 Pages and history | [history](../primitives/history.md) |
+| refusal | a `refused` event | [`law.refusal.record`](architecture.md#law.refusal.record) | 2 Pages and history | [history](../primitives/history.md) |
+| embed | `![[page#part]]` | [`part.embed`](architecture.md#part.embed) | 2 Pages and history | [history](../primitives/history.md) |
+| link, term | `[[name]]`, `aka` | [`law.link.known`](architecture.md#law.link.known) | 2 Pages and history | [history](../primitives/history.md) |
+| key | a per-actor signing key | [`part.key`](architecture.md#part.key) | 1 Git | [Git](../primitives/git.md) |
+| seal | the commit signature | [`part.seal`](architecture.md#part.seal) | 1 Git | [Git](../primitives/git.md) |
+| rule | `rules` | [`part.rule`](architecture.md#part.rule) | 3 Reflexes | [reflexes](../primitives/reflexes.md) |
+| watch | `watch` | [`part.watch`](architecture.md#part.watch) | 3 Reflexes | [reflexes](../primitives/reflexes.md) |
+| measure, pressure | a self-watch and the field it sets | [`kind.measure`](architecture.md#kind.measure) | 3 Reflexes | [reflexes](../primitives/reflexes.md) |
+| codec | a watch `codec` and a `kind: codec` page | [`stage.act.codec`](architecture.md#stage.act.codec) | 3 Reflexes | [reflexes](../primitives/reflexes.md) |
+| space | `within` | [`part.space`](architecture.md#part.space) | 4 Spaces | [spaces](../primitives/spaces.md) |
+| context | `![[page#context]]` | [`part.space.context`](architecture.md#part.space.context) | 4 Spaces | [spaces](../primitives/spaces.md) |
+| theatre page | the page named `theatre` | [`law.space.theatre`](architecture.md#law.space.theatre) | 4 Spaces | [spaces](../primitives/spaces.md) |
+| character | a page with `watch` entries or an `ask` | [`kind.character`](architecture.md#kind.character) | 5 Characters | [characters](../primitives/characters.md) |
+| ask | `ask`, `conky ask` | [`slot.ask`](architecture.md#slot.ask) | 5 Characters | [characters](../primitives/characters.md) |
+| provider | a page with `api`, `url`, `model` or `command` | [`kind.provider`](architecture.md#kind.provider) | 5 Characters | [characters](../primitives/characters.md) |
+| budget | `budget: {asks: N}` | [`law.budget.held`](architecture.md#law.budget.held) | 5 Characters | [characters](../primitives/characters.md) |
+| answer cache | the cache folder | [`part.answer.cache`](architecture.md#part.answer.cache) | 5 Characters | [characters](../primitives/characters.md) |
+| answer that is pages | `ask.writes` | [`law.answer.pages`](architecture.md#law.answer.pages) | 5 Characters | [characters](../primitives/characters.md) |
+| connector | `conky connect` | [`slot.connector`](architecture.md#slot.connector) | 6 The edge | [the edge](../primitives/edge.md) |
+| screen, hands | pages written and read by `terminal` | [`kind.screen`](architecture.md#kind.screen), [`kind.hands`](architecture.md#kind.hands) | 6 The edge | [the edge](../primitives/edge.md) |
+| peer, letter, outbox, carrier | `post` | [`part.connect.post`](architecture.md#part.connect.post) | 6 The edge | [the edge](../primitives/edge.md) |
+| theatre, marionette.md | the vault with its machine settings | [`part.theatre`](architecture.md#part.theatre) | 6 The edge | [the edge](../primitives/edge.md) |
+| demo, assimilate, export | `conky demo`, `assimilate`, `export` | [`part.cli.demo`](architecture.md#part.cli.demo), [`part.vault.assimilate`](architecture.md#part.vault.assimilate), [`part.export.obsidian`](architecture.md#part.export.obsidian) | 6 The edge | [the edge](../primitives/edge.md) |
+
+> [!NOTE]
+> The tables below are checked against the code. The ontology above is explanation and is not.
 
 ## Concepts
 
@@ -25,12 +108,16 @@ The runtime also searches the `PATH` for programs and uses the home directory fo
 | `vault` | A Git repository whose commits are the history and whose files are the pages. |
 | `page` | A Markdown file with frontmatter: a character with fields, rules, watches and a body. |
 | `key` | A signing key that belongs to one actor and never enters the vault. |
+| `page name` | Lowercase letters, digits, `-` and `_`, at most 64 and starting with a letter or digit. A page cannot be named `within`, `link` or `refusal`, which are watch relations, and `members` and `context` cannot be field names. |
 | `link` | A page name written in a page so that one page points at another. |
 | `term` | A page that lists the phrases it is known by in a field `aka`. Text that uses one of the phrases counts as linking to the page, and `terms(TEXT)` names the pages a text uses. |
 | `within(NAME, SPACE)` | A function in expressions: whether a page called NAME exists and lies within SPACE, so a space can say who may write. |
 | `embed` | `![[page]]`, replaced by a field, a body or, for a space, the list of its members, or with `#context` what the spaces above a page say (each introduced by `NAME says:`, nearest first, the nearest 5 shown), when a page is read. `#` selects the part. An embed in the text an embed brings in is followed too, to a depth of 3, and a loop or a deeper embed is replaced by a stage direction. |
 | `budget` | A field of a page: how many asks it may make since the budget was last written. A space's budget is a default for each member. |
 | `asks` | In an expression, `asks.spent` and `asks.left`: the asks a page has made under its budget and the asks it has left. In a prompt, `![[PAGE#asks]]` says how many are left. |
+| `codec` | A page with `kind: codec` and `bindings`, a list of `{from, to}` pairs where `from` is a JSON pointer into the source page's fields and `to` is a field of the target. A watch entry with `codec` applies it by reflex, with no model call. |
+| `kind` | A field a page may carry. The runtime reads it for one value: `codec`. |
+| `bindings` | The field of a codec page that lists its `{from, to}` pairs. |
 | `rule` | An expression the runtime evaluates before a write is kept. |
 | `event` | A commit: one write or one refusal. In a rule it is the write being judged, with `kind`, `by`, `reason` and `id`; in a watch it is the event reacted to. |
 | `seal` | The signature on an event. |
@@ -125,6 +212,8 @@ The runtime also searches the `PATH` for programs and uses the home directory fo
 | `terminal` | Gives a vault eyes and hands on a terminal program. |
 | `post` | Sends the letters written within a peer's space, publishes an outbox vault and takes a peer's letters into this one. |
 
+The `post` connector has three actions, each of which also takes `--vault` and `--keys`: `post send PEER [--out FILE]` carries the letters written within `PEER` and writes the bundle to `FILE`; `post publish [--out FILE]` hands the outbox vault to the carrier; and `post take PEER [--from FILE]` takes in the peer's letters not yet taken from the bundle at `FILE`. The checked table of command options above lists the options of `connect terminal`, and these action flags are listed here in prose.
+
 ## Reserved keys
 
 | Name | Meaning |
@@ -154,7 +243,7 @@ The runtime also searches the `PATH` for programs and uses the home directory fo
 | `when` | The expression that must hold for the entry to act. |
 | `set` | Fields to write, each from an expression. |
 | `ask` | A question to put to a model, in place of `set`. |
-| `codec` | Applies a codec page in place of `set` or `ask`: `from` names the source page, `to` the target (the watching page if left out), `by` the codec page whose `bindings` map one tree onto the other, by reflex and with no model call. See [decision 0071](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md). |
+| `codec` | Applies a codec page in place of `set` or `ask`: `from` names the source page and `to` the target, both required, and `by` optionally names the codec page. Without `by`, the nearest space above the source with `kind: codec` is used. The change is written as the watching page, by reflex and with no model call. See [decision 0071](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md). |
 | `each` | Wraps a whole watch entry of a space, which every page within the space has as if it carried the entry itself. |
 
 ## Watch relations
