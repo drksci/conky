@@ -1,7 +1,7 @@
 <div class="conky-hero">
 <img class="mark" src="assets/conky-mark.png" alt="Conky" />
 # Conky
-<div class="tagline">The unprehensible harness</div>
+<div class="tagline">The Unharnessed Harness</div>
 <div class="badge-row">
   <span class="badge green">✓ 6 layers</span>
   <span class="badge blue">✓ 30 chapters</span>
