@@ -1,37 +1,47 @@
 ---
-layout: default
 title: Conky
 ---
 
 # Conky
 
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="assets/figures/fig-layers.dark.svg">
-<img src="assets/figures/fig-layers.light.svg" alt="Seven layers." width="800">
-</picture>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/figures/fig-layers.dark.svg"><img src="assets/figures/fig-layers.light.svg" alt="Seven layers." width="800"></picture></p>
 
-The unharnessed harness.
+The unharnessed harness: a Git folder where everything is a page, and every page is alive. Signed history, enforced rules and things that simply happen, in plain Markdown.
 
-A folder of plain documents that behaves like a living system: signed history,
-enforced rules, and things that simply happen.
+## Start
 
-- [Primitives and architecture](primitives) — every Conky concept in one page
-- [Concepts](guide/concepts) — how it works, plainly
-- [Getting started](guide/getting-started) — one command to start
-- [Examples](examples/) — how Conky bridges real games and programs
-### Reference docs
+One command runs a lemonade stand that minds itself. It needs [uv](https://docs.astral.sh/uv/), Git and `ssh-keygen`.
 
-The full specification documents, authoritative for every mechanism:
+```
+uvx --from git+https://github.com/drksci/conky conky demo lemonade
+```
 
-- [primitives](primitives) — Philosophy, paradigms, ontology, four-layer stack
-- [vocabulary](reference/vocabulary) — Every name the runtime exposes
-- [rules and reactions](reference/rules-and-reactions) — CEL, rules, watches, measures, budgets
-- [connectors](reference/connectors) — Terminal connector, post connector, exports
-- [providers](reference/providers) — Provider pages, detection, secrets, cache
-- [vault format](reference/vault-format) — Pages, commits, signing, verify
-- [CLI](reference/cli) — All commands, options, flags
-- [design](reference/design) — Design tokens, colours, figure rules
-- [architecture index](reference/architecture) — Generated from code: laws, parts, flows — every name the runtime exposes
-- [Design](design) — the model in short
-- [Decisions](decisions/0001-objective) — why each choice was made
-- [Research](research/harnesses) — how Conky compares
+- [Getting started](guide/getting-started.md): the demo, then the same by hand.
+- [Concepts](guide/concepts.md): the ideas in plain words.
+- [Playing a program](guide/playing-a-program.md): a vault with eyes and hands on a terminal game.
+
+## Reference
+
+Start with the [primitives overview](reference/primitives.md), then the [vocabulary](reference/vocabulary.md), which lists every name.
+
+{% assign refs = site.pages | where_exp: "p", "p.path contains 'reference/'" | sort: "path" %}
+{% for p in refs %}- [{{ p.title }}]({{ p.url | remove_first: '/' }})
+{% endfor %}
+
+## Examples
+
+How Conky bridges a game or a program: [the examples](examples/).
+
+## Design
+
+[Design](design.md): the technical model in short. [Topology](guide/topology.md): seven schematics of the same system.
+
+{% assign groups = "decisions|Decisions,ideas|Ideas,essays|Essays,research|Research,project|Project" | split: "," %}
+{% for g in groups %}{% assign kv = g | split: "|" %}
+## {{ kv[1] }}
+{: id="{{ kv[0] }}"}
+
+{% assign list = site.pages | where_exp: "p", "p.path contains kv[0]" | sort: "path" %}
+{% for p in list %}{% if p.path contains "/" and p.path != "decisions" %}- [{{ p.title }}]({{ p.url | remove_first: '/' }})
+{% endif %}{% endfor %}
+{% endfor %}

@@ -62,7 +62,7 @@ The rule language results are not from sources. They are expressions run in this
 
 ## What the rule language can do
 
-The rule language is CEL through cel-python. The project requires `cel-python>=0.2` and the virtualenv holds 0.5.0. [`src/conky/rules.py`](../../src/conky/rules.py) builds one `celpy.Environment()` and calls `program()` with no `functions` argument, so only the library's own functions exist today. Each expression below was run with a page as `page`, a nested map such as `{"a":{"b":[{"n":"x"},{"n":"y"}],"s":"hello world 42"},"l":[1,2,3,4]}`.
+The rule language is CEL through cel-python. The project requires `cel-python>=0.2` and the virtualenv holds 0.5.0. [`src/conky/rules.py`](https://github.com/drksci/conky/blob/main/src/conky/rules.py) builds one `celpy.Environment()` and calls `program()` with no `functions` argument, so only the library's own functions exist today. Each expression below was run with a page as `page`, a nested map such as `{"a":{"b":[{"n":"x"},{"n":"y"}],"s":"hello world 42"},"l":[1,2,3,4]}`.
 
 Worked:
 

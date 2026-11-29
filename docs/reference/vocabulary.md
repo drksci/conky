@@ -5,12 +5,6 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Ontology section](../primitives#ontology--vocabulary) for a concept map. This page is the authoritative list of every name the runtime exposes.
-
----
-
 
 # Vocabulary
 
@@ -154,6 +148,7 @@ The runtime also searches the `PATH` for programs and uses the home directory fo
 | `when` | The expression that must hold for the entry to act. |
 | `set` | Fields to write, each from an expression. |
 | `ask` | A question to put to a model, in place of `set`. |
+| `codec` | Fields to copy from one page to another by the bindings of a codec page, in place of `set` or `ask`. |
 | `each` | Wraps a whole watch entry of a space, which every page within the space has as if it carried the entry itself. |
 | `codec` | Applies a codec page, in place of `set` or `ask`: `from` names the page read, `to` the page written, and `by` the codec page. |
 

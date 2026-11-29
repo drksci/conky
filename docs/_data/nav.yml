@@ -1,0 +1,31 @@
+- title: Start
+  items:
+    - {title: Getting started, url: guide/getting-started.html}
+    - {title: Concepts, url: guide/concepts.html}
+- title: Guide
+  items:
+    - {title: Playing a program, url: guide/playing-a-program.html}
+    - {title: Topology, url: guide/topology.html}
+- title: Reference
+  items:
+    - {title: Primitives, url: reference/primitives.html}
+    - {title: Vocabulary, url: reference/vocabulary.html}
+    - {title: Vault format, url: reference/vault-format.html}
+    - {title: Rules and reactions, url: reference/rules-and-reactions.html}
+    - {title: Providers, url: reference/providers.html}
+    - {title: Connectors, url: reference/connectors.html}
+    - {title: Command line, url: reference/cli.html}
+    - {title: Playbooks, url: reference/playbooks.html}
+    - {title: Design tokens, url: reference/design.html}
+    - {title: Architecture index, url: reference/architecture.html}
+- title: Examples
+  items:
+    - {title: All examples, url: examples/}
+- title: More
+  items:
+    - {title: Design, url: design.html}
+    - {title: Decisions, url: "index.html#decisions"}
+    - {title: Ideas, url: "index.html#ideas"}
+    - {title: Essays, url: "index.html#essays"}
+    - {title: Research, url: "index.html#research"}
+    - {title: Project, url: "index.html#project"}

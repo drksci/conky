@@ -5,12 +5,6 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-Playbooks are tests written as YAML scenarios that exercise the write path, rules, watches and model calls. See [rules-and-reactions](rules-and-reactions) for the mechanisms they test.
-
----
-
 
 # Playbooks
 
