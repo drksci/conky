@@ -160,7 +160,7 @@ Each provider is asked up to `TRIES` (3) times. The waits between tries are `WAI
 
 For a named provider page, one `model:` refusal is recorded after its last failed try, carrying the reason of the last failure: `model: no model from <page> answered: <reason>`. A failed try of a detected choice is not recorded. A try that fails is not counted as an ask under a [budget](rules.md#a-budget), because it records no answer.
 
-The worst case for a command that fails quickly three times is the two waits, about ten seconds. The worst case for HTTP that times out three times is three waits of 60 seconds and the two sleeps, about three minutes and ten seconds. The waits are the constants `TRIES` and `WAITS` in `src/conky/model.py`, and a test fixture sets both to zero so no test ever sleeps.
+The worst case for a command that fails quickly three times is the two waits, about ten seconds. A provider that times out holds a question for one timeout (120 seconds for a command, 60 for HTTP), not three. The waits are the constants `TRIES` and `WAITS` in `src/conky/model.py`, and a test fixture sets both to zero so no test ever sleeps.
 
 ### The messages
 
