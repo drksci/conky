@@ -2,182 +2,330 @@
 kind: guide
 title: Getting started
 status: current
-date: 2026-11-20
+date: 2026-11-29
 source: maintainers
 ---
 
 # Getting started
 
-One command runs a lemonade stand that minds itself. The walkthrough then does the same by hand: break a rule, watch a page react, check and repair the vault. The ideas are in [concepts](concepts.md), the commands in the [command line reference](../reference/cli.md).
+## Overview
 
-## The demo
+This chapter takes you from nothing to a working vault. You run one command that plays a small story on its own, then you build the same story by hand, one command at a time: you write pages, break a rule and see it refused, let a page react to another, damage the folder and repair it, and hand the folder to a newcomer who carries on. Every command below was run for real, and the output is pasted as it came out. Commit ids, times and paths differ on every run.
 
-It needs [uv](https://docs.astral.sh/uv/), Git 2.34 or newer and `ssh-keygen` from OpenSSH 8.2 or newer.
+<p align="center"><img src="../assets/figures/walkthrough.svg" alt="Six commands in a row, init, write stand, write cooler, a refused write of cooler by sam, read and log, and verify and rebuild, with the signed history below them: three yellow commits, one coral refusal, one green check." width="760"></p>
+
+Schematic: the commands of this chapter above, and the commits they leave below. A refused write is recorded, so every attempt shows in the history.
+
+## Philosophy
+
+The chapter is built to show four of the [tenets](../philosophy.md) in the order you meet them.
+
+- [History is the truth](../philosophy.md#history-is-the-truth): nothing you do here changes a file by hand. Every change is one signed Git commit, and the walkthrough ends by reading that history.
+- [A refusal is an event](../philosophy.md#a-refusal-is-an-event): the refused write in step 4 is a commit, not an error message that vanishes.
+- [Rules, not requests](../philosophy.md#rules-not-requests): the house rule is a line of text the runtime evaluates. No model is asked to behave.
+- [It always works](../philosophy.md#it-always-works): `conky ask` with no model installed still finishes, and says so in the record.
+
+Nothing in this chapter spends money or needs a network. No step calls a model, so you can run all of it on a laptop with no account anywhere.
+
+## Paradigms
+
+Three habits of mind carry the whole book, and each is visible in the first five minutes. The [paradigms page](../paradigms.md) lists them all.
+
+| Habit | What you will see |
+|---|---|
+| Write, never edit | The only way to change a page is `conky write`. A hand edit is detected and blocks the next write until you discard it. |
+| Judge, then seal | Each write is checked against the rules in force, then signed and committed. A refused write is sealed too, as an empty commit with its reason. |
+| React, never poll | A page that watches another page changes itself in the same write, with no one deciding to. |
+
+The loop under all three is the [write path](../reference/architecture.md#law.write.only): a write arrives, the rules judge it, the change is signed, and the watchers react.
+
+## Prerequisites
+
+| You need | Version | Check with | Why |
+|---|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | any recent | `uv --version` | Runs conky without a manual install. |
+| Git | 2.34 or newer | `git --version` | A vault is a Git repository, and 2.34 added SSH signing. |
+| `ssh-keygen` from OpenSSH | 8.2 or newer | `ssh -V` | Each author signs with an SSH key. |
+| A POSIX system | Linux or macOS | | Only the [terminal connector](programs.md) needs it. Everything else runs anywhere Python 3.11 does. |
+
+The runtime checks the tools itself. If one is missing it stops with a line such as `git is older than 2.34: upgrade Git to 2.34 or newer` or `ssh-keygen is not installed: install OpenSSH 8.2 or newer (openssh-client)`.
+
+## The one command
 
 ```bash
-uvx --from git+https://github.com/drksci/conky conky demo
+uvx --from git+https://github.com/drksci/conky conky demo lemonade
 ```
 
-It makes seven writes across four pages and narrates each. Maya sets up the stand with a house rule that the cooler never holds less than nothing, and fills it with 40 cups. The supplier watches the cooler. Sam writes down minus one cup and the house rule turns the write away. A busy hour takes the cooler down to 4 cups and the supplier orders by itself. A daybook measures its own growth. The pages are plain sentences, so reading them afterwards tells the same story as the terminal.
+`uvx` fetches conky into a throwaway environment and runs it. The demo builds a lemonade stand in `./conky-demo-lemonade` and narrates seven writes. The output is plain text when piped, and styled when it goes to a terminal.
 
-The vault is left in `./conky-demo-lemonade`, with private keys in `./keys`. The closing lines suggest `git -C conky-demo-lemonade log --oneline` for the history, and `conky read supplier` and `conky verify`, which need conky installed as described below. `conky demo team` runs a second example about tasks and a board, and `conky demo --list` lists the examples. In a terminal the output is styled, and piped output stays plain text. See the [command line reference](../reference/cli.md#demo).
+```text
+A lemonade stand
+A small stand with a house rule, a supplier that orders for itself, and a
+daybook that notices how long it has grown.
 
-## Taking over a stopped vault
+1. Maya sets up the stand and writes down its one house rule. The cooler never
+   holds less than nothing.
+     -> written: stand
 
-One command takes over a stopped vault from its folder alone.
+2. She fills the cooler with 40 cups. From now on it follows the house rule.
+     -> written: cooler
 
-```bash
-uvx --from git+https://github.com/drksci/conky conky assimilate
+3. The supplier is asked to keep an eye on the cooler. If it drops below 10
+   cups, lemons are ordered.
+     -> written: supplier
+
+4. Sam tries to write down minus one cup. The house rule turns him away.
+     -> refused: cooler, because rule: !has(page.cups) || page.cups >= 0 (from
+        stand) is false
+
+5. A busy hour takes the cooler down to 4 cups. Nobody calls the supplier, and
+   the order goes in anyway.
+     -> written: cooler. Then supplier changed by itself
+
+6. Maya starts the daybook for the day. It keeps a measure of how long it has
+   grown.
+     -> written: daybook
+
+7. A long entry goes into the daybook, and the daybook notices its own weight.
+     -> written: daybook. Then daybook changed by itself
+
+What to look at next
+  The vault is in conky-demo-lemonade
+  The history:      git -C conky-demo-lemonade log --oneline
+  A page:           conky --vault conky-demo-lemonade read supplier
+  The checks:       conky --vault conky-demo-lemonade verify
 ```
 
-With no argument it uses a small stopped lemonade stand that ships in the package. It clones the folder into `./conky-assimilated`, checks every signature, lists each page with its rules and watches, then carries on as a new actor called `newcomer`, with a key made for the occasion in `./keys`. A busy hour takes the cooler down to 4 cups, the supplier orders by itself and the vault is checked again. For your own vault, give its directory, a Git bundle or a URL, and add `--then PAGE FIELD=VALUE` for each write to make. See the [command line reference](../reference/cli.md#assimilate).
+The demo puts its private keys in `./keys`, beside the vault and never inside it. `conky demo --list` names the two examples, `lemonade` and `team`. The full story is in [the lemonade example](../examples/lemonade.md).
 
-The folder alone is enough to check a vault and continue it, with no key from the original author. No model is involved, so this is only the mechanical half of the [assimilation test](../ideas/assimilation-test.md).
+> [!TIP]
+> To type the later commands without the long prefix, install conky once: `uv tool install git+https://github.com/drksci/conky`. From a checkout of the repository, `uv sync` and then `uv run conky ...` do the same. The rest of this chapter writes plain `conky`.
 
-## Before starting
+## Build it by hand
 
-- Python 3.11 or newer.
-- Git 2.34 or newer.
-- `ssh-keygen` from OpenSSH 8.2 or newer.
+The demo is a script. This section replays the same story as a person would, so you see what each command does. Open a terminal in an empty folder. The commands below run in that folder, and the output comes from running them.
 
-From a copy of the repository, install conky:
-
-```bash
-pip install -e '.[dev]'
-```
-
-Private keys are created in `~/.conky/keys`, never in the vault. The output below comes from running these commands for real, with `HOME` set to an empty scratch directory. Commit ids and times differ on every run.
-
-## A vault and a space
-
-`init` makes an empty vault. The first `write` makes a space called `stand`. Two `each` rules bind its members: a page with `cups` may not hold fewer than zero, and no page may exceed 2000 bytes. `--as maya` says who is writing.
+### 1. Make a vault
 
 ```console
-$ conky init demo
-initialised demo
-$ cd demo
-$ conky write stand 'rules=[{each: "!has(page.cups) || page.cups >= 0"}, {each: "size <= 2000"}]' --body 'Welcome to the stand.' --as maya
-written (commit 6e4e3c5)
+$ conky init stand
+initialised stand
+$ cd stand
 ```
 
-## A member, and a broken rule
+A vault is an ordinary Git repository on the branch `main`, set up for SSH signing. It has no commits and no keys yet. The first `conky write` by each author makes that author's key, in `~/.conky/keys` unless you pass `--keys DIR`.
 
-A page joins a space with `within`. The next write breaks an `each` rule of the space. The refusal is a commit of its own, changes nothing, and exits with status 1.
+> [!NOTE]
+> Run the rest of the commands inside `stand`. A conky command with no `--vault` uses the nearest folder at or above where you stand that is a vault, so you do not repeat the path.
+
+### 2. Write a space with a rule
 
 ```console
-$ conky write cooler within=stand cups=40 --body 'Forty cups this morning.' --as maya
-written (commit cf1ea51)
+$ conky write stand 'rules=[{each: "!has(page.cups) || page.cups >= 0"}]' --body "The house rule: the cooler never holds less than nothing." --as maya
+written (commit 560d443)
+```
+
+Read it left to right. `write stand` names the page. `rules=[...]` sets a field, and the value is read as YAML. `--body` sets the text under the fields. `--as maya` says who signs it, and is required: a page is never written by nobody.
+
+The rule is a [CEL](../decisions/0005-rules-in-cel.md) expression with the key `each`, which means it binds every page that lies within this page. Read it as: a page with no `cups` is fine, and a page with `cups` must have at least 0. The page `stand` is now a [space](../primitives/spaces.md).
+
+> [!TIP]
+> Quote any value the shell would change. The single quotes around `'rules=[...]'` stop the shell reading the brackets and the `!`.
+
+### 3. Write a page inside it
+
+```console
+$ conky write cooler within=stand cups=40 --body "Forty cups, made this morning." --as maya
+written (commit 1c3b1f0)
+```
+
+`within=stand` puts the cooler in the stand. From now on every write to `cooler` is judged by the stand's rule.
+
+### 4. Break the rule
+
+```console
 $ conky write cooler cups=-1 --as sam
-refused (commit 8346b56): rule: !has(page.cups) || page.cups >= 0 (from stand) is false
+refused (commit b0fe0e9): rule: !has(page.cups) || page.cups >= 0 (from stand) is false
 ```
 
-## A page that reacts
-
-The page `supplier` watches `cooler`. When the cooler drops below 10 cups, `supplier` writes an order to itself in a commit signed with its own key. The `set` values are expressions, so the order is a quoted sentence.
+The exit code is 1, and the message goes to standard error. The page `cooler` still says 40. Yet a commit with id `b0fe0e9` exists: the refusal is an empty signed commit that records who tried, what they tried and why it failed. The reason names the rule and says which space it came from.
 
 ```console
-$ conky write supplier 'order=Nothing needed yet.' ordered=false 'watch=[{on: cooler, when: "other.cups < 10", set: {order: "\"Two bags of lemons, please. We are nearly out.\"", ordered: "true"}}]' --as maya
-written (commit 024da87)
+$ conky write cooler cups=31 --as sam
+written (commit 1ad0c2c)
+$ conky read cooler
+---
+within: stand
+cups: 31
+---
+Forty cups, made this morning.
+```
+
+`conky read` prints the page as stored: the fields between the dashes, then the body. Sam's `cups=31` changed one field and left `within` and the body as they were.
+
+### 5. Look at the history
+
+```console
+$ conky log
+560d443 2026-11-29T04:37:05Z maya write stand
+1c3b1f0 2026-11-29T04:37:06Z maya write cooler
+b0fe0e9 2026-11-29T04:37:06Z sam refused cooler rule: !has(page.cups) || page.cups >= 0 (from stand) is false from stand
+1ad0c2c 2026-11-29T04:37:06Z sam write cooler
+```
+
+One line per commit, oldest first: short id, time in UTC, who, what kind, which page, and the reason for a refusal. The same history is in plain Git, because it is plain Git:
+
+```console
+$ git log -3 --format='%h %s%n%b'
+```
+
+Each commit message holds trailers such as `Kind: refused` and `Reason: ...`. [Commits](../reference/vault.md#commits) lists them all.
+
+### 6. Add a page that reacts
+
+```console
+$ conky write supplier 'watch=[{on: cooler, when: "other.cups < 10", set: {order: "\"Two bags of lemons, please.\"", ordered: "true"}}]' order=none ordered=false --as maya
+written (commit b4f9067)
 $ conky write cooler cups=4 --as sam
-written (commit e55b218)
+written (commit 039f73a)
 $ conky read supplier
 ---
 watch:
 - on: cooler
   when: other.cups < 10
   set:
-    order: '"Two bags of lemons, please. We are nearly out."'
+    order: '"Two bags of lemons, please."'
     ordered: 'true'
-order: Two bags of lemons, please. We are nearly out.
+order: Two bags of lemons, please.
 ordered: true
 ---
 ```
 
-## A measure
-
-A measure is a page that watches itself. Here `daybook` keeps a `pressure` number equal to its size divided by 400. A large write is not refused: the page records its own pressure in a commit of its own.
+The `watch` entry says: when `cooler` is written and the new `cups` is below 10, set `order` and `ordered` on itself. Nobody wrote `supplier` after step 6, yet its fields changed. The log shows who did it and why:
 
 ```console
-$ conky write daybook pressure=0 'watch=[{on: daybook, when: "true", set: {pressure: "size / 400"}}]' --as maya
-written (commit 8dc1ec1)
-$ conky write daybook --body "$(python -c 'print("x" * 1000)')" --as maya
-written (commit 8d36ef6)
-$ conky read daybook | head -8
----
-watch:
-- on: daybook
-  when: 'true'
-  set:
-    pressure: size / 400
-pressure: 2
----
+$ conky log | tail -2
+039f73a 2026-11-29T04:37:08Z sam write cooler
+ae360cc 2026-11-29T04:37:08Z supplier write supplier cause 039f73a
 ```
 
-## Asking a model
+The author is `supplier`, signing with its own key, and `cause 039f73a` points at the write that set it off. This is a [reflex](../primitives/reflexes.md): no model was called.
 
-Only this part needs a provider and a secret. A provider is a page that says where a model is and which one to use. It names a secret, never holds one. The secret is read from the environment variable `CONKY_SECRET_<NAME>`, or from `<name>.secret` in the key directory. The values below are placeholders for those of a real service. See [providers](../reference/providers.md).
+> [!NOTE]
+> In a `set`, the value is an expression, not text. That is why the order sentence is wrapped in an extra layer of quotes (`"\"Two bags...\""`): the outer pair makes it a string expression. `ordered: "true"` is the expression `true`.
 
-```console
-$ conky write helper api=openai url=https://api.example.com/v1/chat/completions model=model-name secret=example --as maya
-$ export CONKY_SECRET_EXAMPLE=the-secret-from-the-provider
-$ conky ask cooler note --provider helper --prompt 'Describe this cooler in one sentence: ![[cooler#cups]] cups left.' --as maya
-```
-
-`ask` resolves the embed, sends the prompt to the provider once and writes the answer to the `note` field of `cooler` in a commit signed by `maya`. The commit holds the resolved prompt, the provider page and model names, and the token counts when the provider reports them. If the secret is missing or the provider cannot be reached, a refusal is recorded with a reason that starts `model:` and says what to do next, and the other models Conky can find are tried. With none, a plain sentence is written to `note` and is replaced the next time a model is available.
-
-The provider page is optional. Leave out `--provider` and Conky uses `ANTHROPIC_API_KEY`, or `claude` or `codex` when they are on the PATH, and `conky model` says which. See [detection](../reference/providers.md#detection). A watch entry with `ask` does the same when a page changes; see [asking a model](../reference/rules.md#asking-a-model).
-
-## The history
-
-`conky log` prints the history, oldest first. A reaction's line ends with `cause` and the id of the commit that triggered it. The refusal is there with its reason.
-
-```console
-$ conky log
-6e4e3c5 2026-11-20T14:47:42Z maya write stand
-cf1ea51 2026-11-20T14:47:42Z maya write cooler
-8346b56 2026-11-20T14:47:42Z sam refused cooler rule: !has(page.cups) || page.cups >= 0 (from stand) is false
-024da87 2026-11-20T14:47:43Z maya write supplier
-e55b218 2026-11-20T14:47:43Z sam write cooler
-4f244f5 2026-11-20T14:47:43Z supplier write supplier cause e55b218
-8dc1ec1 2026-11-20T14:47:44Z maya write daybook
-8d36ef6 2026-11-20T14:47:44Z maya write daybook
-7119d53 2026-11-20T14:47:44Z daybook write daybook cause 8d36ef6
-```
-
-The vault is a Git repository, so plain Git reads the same history (newest first):
-
-```console
-$ git log --oneline
-7119d53 write daybook
-8d36ef6 write daybook
-8dc1ec1 write daybook
-4f244f5 write supplier
-e55b218 write cooler
-024da87 write supplier
-8346b56 refused cooler
-cf1ea51 write cooler
-6e4e3c5 write stand
-```
-
-## Check, damage, repair
-
-`verify` checks the signatures and the history. It notices when the pages are deleted by hand, and `rebuild` restores them from the history. The nine commits are six writes by `maya` and `sam`, one refusal and two reactions.
+### 7. Check the vault
 
 ```console
 $ conky verify
-ok: 9 commits verified
-$ rm -r pages
+ok: 7 commits verified
+```
+
+`verify` checks that the tree matches the commits, that every commit is signed by the key of the name it carries, and that the trailers are well formed. See [what verify checks](../reference/vault.md#what-verify-checks).
+
+### 8. Damage it, then repair it
+
+Edit a page with a text editor, or here with a shell append:
+
+```console
+$ echo 'a stray note' >> pages/cooler.md
 $ conky verify
-error: the working tree has changes that were not made through conky: run `conky --vault . rebuild` to discard them
+error: the working tree has changes that were not made through conky: run `conky --vault /home/you/stand rebuild` to discard them
+$ conky write cooler cups=3 --as sam
+error: the working tree has changes that were not made through conky: run `conky --vault /home/you/stand rebuild` to discard them
 $ conky rebuild
 restored the working tree from the committed history
 $ conky verify
-ok: 9 commits verified
+ok: 7 commits verified
 ```
 
-## Where next
+A stray edit is detected, and every write is refused until it is discarded. `rebuild` throws the edit away and restores the committed state. The history is the authority, so there is nothing to merge.
 
-- [Concepts](concepts.md): the ideas behind each step.
-- [Command line](../reference/cli.md): every command, option and exit code.
-- [Rules and reactions](../reference/rules.md): the expression language and the variables in scope.
-- [Vault format](../reference/vault.md): reading a vault without conky.
+> [!WARNING]
+> Never edit files under `pages/` by hand. `conky rebuild` discards the edit without asking. Anything worth keeping goes in through `conky write`.
+
+### 9. Ask a model, or fail soft
+
+`conky ask` puts a model's answer in a field. With no model on the machine, it still finishes:
+
+```console
+$ conky model
+no model is available, so an ask writes a plain sentence
+to give Conky a model: set ANTHROPIC_API_KEY, set OPENAI_API_KEY with CONKY_MODEL, put claude or codex on the PATH, or write a provider page and name it
+a provider page named by an ask is tried before all of these
+this machine offers (shown as found; only some are used):
+  docker is on the PATH (PATH)
+  this session is hosted by Claude Code (CLAUDECODE in the environment)
+$ conky ask supplier order --prompt "Word the order politely." --as maya
+written (commit 85a6709)
+No model was around to answer "Word the order politely.", so supplier keeps this line in order until one is.
+No model answered. To give Conky one: set ANTHROPIC_API_KEY, set OPENAI_API_KEY with CONKY_MODEL, put claude or codex on the PATH, or write a provider page and name it.
+```
+
+The sentence went into `order`, and the commit carries `Model: none`. This is the [fallback ladder](../reference/providers.md#when-no-model-answers) ending in the step that needs nothing. On a machine where `claude` is on the PATH, or an API key is set, the same command asks a real model, so the lines above are what you see with none. The `docker` and Claude Code lines in `conky model` depend on the machine and only list what conky noticed.
+
+> [!CAUTION]
+> `conky ask` overwrites the field it writes. The command above replaced the supplier's order sentence. Ask into a field made for the answer.
+
+### 10. Hand the folder to a newcomer
+
+```console
+$ conky assimilate stand --into clone --as newcomer --then cooler cups=12
+Assimilating a stopped vault
+A stopped vault is taken over from its folder alone: check it, read it and
+carry on from where it stopped. No model is involved.
+
+1. Take the folder: clone stand into clone. Nothing else is copied: no keys
+   and no settings.
+     -> taken: the vault is in clone
+
+2. Check it: signed commits, valid trailers and a clean tree.
+     -> verified: every commit is signed by a key the vault lists
+        8 commits, 3 pages, 1 space. Last change: 85a6709,
+        2026-11-29T04:37:11Z, by maya, write supplier.
+
+3. Read the room: space, rules and watches of each page, from the files only.
+        cooler: in stand; 1 rule (0 own, 1 inherited); watches nothing
+        stand: not in a space; 0 rules (0 own, 0 inherited); watches nothing
+        supplier: not in a space; 0 rules (0 own, 0 inherited); watches cooler
+
+4. Carry on as a newcomer: newcomer is a new actor with a new key in
+   /home/you/keys. The original author's key is not needed.
+        Write cups=12 to cooler.
+     -> written: cooler
+
+5. Check again: verify once more and list what the carry-on added.
+     -> verified: the history is still intact
+        9 commits, 3 pages, 1 space. Last change: fd3540a,
+        2026-11-29T04:37:11Z, by newcomer, write cooler.
+        fd3540a 2026-11-29T04:37:11Z newcomer write cooler
+
+What this shows
+  Shown: the folder alone was enough to check the history and to continue it.
+  The newcomer's key was created here and listed in its first commit.
+  Not shown: no model was involved, so this says nothing about how an agent
+  behaves. It shows that the state travels and resumes.
+```
+
+The source can be a folder, a Git bundle or a URL `git clone` accepts. With no source at all, `conky assimilate` takes over a small stopped lemonade stand that ships inside the package, so the bare command works anywhere. A vault travels alone: it carries its history and its public keys, never a private key.
+
+> [!WARNING]
+> `--as newcomer` makes a key named `newcomer` in the key folder. Run the command twice with the same name and the second run stops with `error: a key named 'newcomer' already exists in ...: choose another name with --as ACTOR or another folder with --keys DIR`. Pick a new name each time, or a new `--keys` folder.
+
+## What you have now
+
+| Thing | Where | Made by |
+|---|---|---|
+| The vault, with 7 commits and 3 pages | `stand/` | `conky init` and `conky write` |
+| A key for each author | `~/.conky/keys/maya`, `sam`, `supplier` and `.pub` twins | the first write by each |
+| The clone, with its own history | `clone/` | `conky assimilate` |
+| The newcomer's key | `./keys/newcomer` | `conky assimilate` |
+
+## Where to go next
+
+- The ideas in plain words, with a picture each: [a tour in plain words](tour.md).
+- Make a program the vault can see and press keys on: [playing a program](programs.md).
+- How vaults, theatres and connectors fit together on real machines: [topology](topology.md).
+- Every command and flag: the [command line reference](../reference/cli.md).
+- The finished stories, with their history: [lemonade](../examples/lemonade.md) and the other [examples](../examples/README.md).
+- The stack that makes the write path possible, from Git up: [the primitives](../primitives/README.md).

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" width="880" height="330" role="img" aria-labelledby="t">
+<title id="t">The getting started walkthrough: six commands, and the signed history they leave, with a refused write recorded as its own commit</title>
+<style>
+:root{--paper:#fbfaf7;--ink:#141413;--mute:#595854;--sunken:#f1f0ec;--raised:#ffffff;--hair:#c9c8c3;--mint:#2a7763;--coral:#a43000;--green:#04996d;--yellow:#9c7900;--teal:#025b6a}
+@media (prefers-color-scheme: dark){:root{--paper:#030620;--ink:#f2f2ef;--mute:#a3a7ad;--sunken:#0b1038;--raised:#070b2c;--hair:#2c3568;--mint:#7bc5af;--coral:#fa7851;--green:#83fbc8;--yellow:#fed56b;--teal:#4c9bad}}
+svg{color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+text{fill:var(--ink);font-size:12px}
+.s{fill:var(--mute);font-size:11px}
+.h{font-size:13px;font-weight:700}
+.c{text-anchor:middle}
+.bx{fill:var(--raised);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.band{fill:var(--sunken);stroke:var(--hair);stroke-width:1}
+.pl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.ad{fill:none;stroke:var(--yellow);stroke-width:2}
+.re{fill:none;stroke:var(--coral);stroke-width:2}
+.he{fill:none;stroke:var(--teal);stroke-width:2}
+.ke{fill:none;stroke:var(--green);stroke-width:2}
+.th{fill:none;stroke:var(--mint);stroke-width:2}
+.bad{fill:var(--yellow);stroke:none}.bre{fill:var(--coral);stroke:none}.bhe{fill:var(--teal);stroke:none}.bke{fill:var(--green);stroke:none}.bth{fill:var(--mint);stroke:none}
+.fad{fill:none;stroke:var(--yellow);stroke-width:2}
+</style>
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="currentColor" stroke-width="1.4"/></marker></defs>
+<text x="440" y="22" class="h c">The walkthrough: six commands, one history</text>
+<rect x="20" y="44" width="128" height="56" rx="8" class="bx"/>
+<text x="84" y="66" class="h c m">conky init</text>
+<text x="84" y="84" class="s c">make the folder</text>
+<path d="M84 100 V170" class="pl"/>
+<path d="M150 72 H158" class="ln" marker-end="url(#ar)"/>
+<rect x="160" y="44" width="128" height="56" rx="8" class="bx"/>
+<text x="224" y="66" class="h c m">write stand</text>
+<text x="224" y="84" class="s c">the house rule</text>
+<rect x="160" y="44" width="128" height="56" rx="8" class="ad"/>
+<path d="M224 100 V170" class="pl"/>
+<path d="M290 72 H298" class="ln" marker-end="url(#ar)"/>
+<rect x="300" y="44" width="128" height="56" rx="8" class="bx"/>
+<text x="364" y="66" class="h c m">write cooler</text>
+<text x="364" y="84" class="s c">40 cups, within stand</text>
+<rect x="300" y="44" width="128" height="56" rx="8" class="ad"/>
+<path d="M364 100 V170" class="pl"/>
+<path d="M430 72 H438" class="ln" marker-end="url(#ar)"/>
+<rect x="440" y="44" width="128" height="56" rx="8" class="bx"/>
+<text x="504" y="66" class="h c m">write cooler</text>
+<text x="504" y="84" class="s c">cups=-1 by sam</text>
+<rect x="440" y="44" width="128" height="56" rx="8" class="re"/>
+<path d="M504 100 V170" class="pl"/>
+<path d="M570 72 H578" class="ln" marker-end="url(#ar)"/>
+<rect x="580" y="44" width="128" height="56" rx="8" class="bx"/>
+<text x="644" y="66" class="h c m">read, log</text>
+<text x="644" y="84" class="s c">look at it</text>
+<path d="M644 100 V170" class="pl"/>
+<path d="M710 72 H718" class="ln" marker-end="url(#ar)"/>
+<rect x="720" y="44" width="128" height="56" rx="8" class="bx"/>
+<text x="784" y="66" class="h c m">verify, rebuild</text>
+<text x="784" y="84" class="s c">check and repair</text>
+<rect x="720" y="44" width="128" height="56" rx="8" class="ke"/>
+<path d="M784 100 V170" class="pl"/>
+<rect x="20" y="150" width="840" height="100" rx="10" class="band"/>
+<text x="34" y="170" class="s">history on branch main: one signed commit each, in order</text>
+<path d="M40 210 H840" class="ln"/>
+<circle cx="84" cy="210" r="0" class="bke"/>
+<circle cx="224" cy="210" r="8" class="bad"/>
+<text x="224" y="236" class="s c">write stand</text>
+<circle cx="364" cy="210" r="8" class="bad"/>
+<text x="364" y="236" class="s c">write cooler</text>
+<circle cx="504" cy="210" r="8" class="bre"/>
+<text x="504" y="236" class="s c">refused cooler</text>
+<circle cx="644" cy="210" r="8" class="bad"/>
+<text x="644" y="236" class="s c">write cooler</text>
+<text x="84" y="236" class="s c">no commit yet</text>
+<text x="784" y="236" class="s c">ok: 4 commits verified</text>
+<circle cx="844" cy="210" r="7" class="bke"/>
+<circle r="5" class="bth"><animateMotion dur="10s" repeatCount="indefinite" path="M40 210 H840"/></circle>
+<text x="40" y="276" class="s">yellow: something was added</text>
+<text x="260" y="276" class="s">coral: refused, still a commit</text>
+<text x="520" y="276" class="s">green: kept and checked</text>
+<text x="40" y="304" class="s">Schematic: commands above, the commits they leave below. The refused write is recorded, so the log has four commits for four attempts.</text>
+</svg>
