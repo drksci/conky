@@ -8,6 +8,10 @@ source: "maintainers; prior art fetched 2026-11-20 as cited"
 
 # Benchmark protocol: the trail
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/figures/fig-oregon-trail.dark.svg"><img src="../assets/figures/fig-oregon-trail.light.svg" alt="A game window cycling through four colour screenshots: the title, a general store, the trail and a river crossing. To its right, a console of ticked lines with one refused line in a coral frame, and below it a screen of four portrait cards named Ma, Jed, Doc and Tully, a speech bubble, a campfire and bars for food, bullets and miles." width="800"></picture></p>
+
+Schematic beside real screens: four screens of The Oregon Trail Deluxe (MECC, 1992), and the party's console and screen drawn beat by beat. In the third beat a house rule refuses Jed's hunt, and Ma pushes on.
+
 This protocol is fixed before any live run. No model has been called for it, and it has no results. It is written as the methods section of a paper so that a reviewer can criticise it before the first run, as the [evaluation plan](evaluation-plan.md) asks. The code is under `bench/` in the repository and is described in `bench/README.md`. Everything below names what is built and what is not.
 
 ## Research questions

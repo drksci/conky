@@ -10,9 +10,9 @@
 
 <p align="center">A Git folder where everything is a page, and every page is alive.</p>
 
-### Lemonade Stand
+### Try it
 
-A lemonade stand that minds its own business.
+A lemonade stand that minds its own business. It needs [uv](https://docs.astral.sh/uv/), Git and `ssh-keygen`; [getting started](docs/guide/getting-started.md) has the details.
 
 ```
 🍋 user@lemonstand ❯ uvx --from git+https://github.com/drksci/conky conky demo lemonade
@@ -22,27 +22,6 @@ A lemonade stand that minds its own business.
 
 Example: the demo's output beside the same pages drawn as a screen, updating in step. Sam's minus one cup is refused, and the supplier orders lemons with nobody asking.
 
-### Oregon Trail
-
-Your agents wake up inside a computer game from 1992 and have to reach Oregon alive.
-
-```
-🛸 user@thething ❯ uvx --from git+https://github.com/drksci/conky conky assimilate
-```
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-oregon-trail.dark.svg"><img src="docs/assets/figures/fig-oregon-trail.light.svg" alt="A game window cycling through four colour screenshots: the title, a general store, the trail and a river crossing. To its right, a console of ticked lines with one refused line in a coral frame, and below it a screen of four portrait cards named Ma, Jed, Doc and Tully, a speech bubble, a campfire and bars for food, bullets and miles." width="800"></picture></p>
-
-Schematic beside real screens: four screens of The Oregon Trail Deluxe (MECC, 1992), and the party's console and screen drawn beat by beat. In the third beat a house rule refuses Jed's hunt, and Ma pushes on.
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-composition.dark.svg"><img src="docs/assets/figures/fig-composition.light.svg" alt="Boxes and four faces joined by dashed arrows that draw themselves: a box named screen points down into a dotted outline named wagon party; one face points up to a patterns box and down to a campfire box, another down to a coral cross above a box named house rules; arrows run on to hands, out to the game, and across to a diary." width="800"></picture></p>
-
-Schematic: the first beat as a graph of pages. Every arrow reaches its page except Jed's, which stops at the house rules.
-
-
-
-<br>
-
-
 ### tl;dr
 
 Most agent systems are a mind with no body: a model that has to think about every breath.
@@ -51,15 +30,25 @@ Conky is the body. Keeping the rules, signing the record and noticing what chang
 
 Conky uses plain Markdown files in Git, so you can read them in Obsidian, VS Code, GitHub, or whatever you like really. You could print them and mail them to Grandma, or post them on Reddit. Conky isn't here to tell you how to live your life.
 
+### Five ideas
+
+Everything in Conky is made of five things. [Concepts](docs/guide/concepts.md) explains each in plain words.
+
+- **Page.** One Markdown file: a title, a few labelled facts and some text. A person, a tool, a rule book or a diary are all pages, and every page is somebody.
+- **Space.** A page that other pages belong to. What a space says, its rules and its context, reaches every page inside it.
+- **Rule.** A statement that must be true after every change. A change that would break it is refused, and the refusal is kept in the history.
+- **Watch.** A page that notices another page change and answers by itself: with a plain reflex that costs nothing, or by asking a model.
+- **Key.** Every change is signed, so the history shows who did what and cannot be quietly rewritten.
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-0-folder.dark.svg"><img src="docs/assets/figures/fig-0-folder.light.svg" alt="An early Macintosh folder window titled Lemonade stand, holding six page icons named stand, cooler, supplier, daybook, maya and sam, with dashed arrows from stand to cooler to supplier and a loop from the daybook back to itself." width="800"></picture></p>
 
 Schematic: a whole lemonade stand is six pages in one folder. The arrows are reactions, and the supplier, highlighted, has just changed by itself.
 
-<br>
+To see a second machine take over a stopped stand from its folder alone, run `uvx --from git+https://github.com/drksci/conky conky assimilate`. It needs no model and no keys from the first author.
 
 ### Not another harness
 
-Conky is... different, for many reasons, but here are some:
+Conky is different in several ways. Here are five.
 
 <p align="center"><a href="docs/research/harnesses.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-contrast.dark.svg"><img src="docs/assets/figures/fig-contrast.light.svg" alt="Five rows of small line drawings split by a dotted line, a sentence on each side: scattered stores beside a stack of pages, a speech bubble beside a gate and a tick, a hub with spokes beside three separate pages, a scribble beside a sealed strip, and a stranded whale skeleton beside a walking figure carrying a box out of a door." width="800"></picture></a></p>
 
@@ -140,40 +129,21 @@ Each trial is drawn from the history of one of its draws, step by step. Every pa
 
 ### Topology
 
-A few parts, wrapped in layers, with the world plugging in at the edge. Solid is built, dotted is planned. The complete inventory, with a swimlane for every flow, is the <a href="docs/reference/architecture.md">architecture index</a>.
+A few parts, wrapped in layers, with the world plugging in at the edge. Solid is built, dotted is planned. The [topology guide](docs/guide/topology.md) draws seven views of the same system, and the [architecture index](docs/reference/architecture.md) is the complete inventory.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-topology.dark.svg"><img src="docs/assets/figures/fig-topology.light.svg" alt="Nine small glyphs named vault, page, space, rule, watch, key, link, event and seal, beside concentric rings labelled git, pages, reflexes, spaces, characters and edge, with five connector plugs on the left of the outer wall, three model plugs at its top right and a dotted people plug at its foot." width="800"></picture></p>
 
 Schematic, whole system: the nine parts on the left make the cross-section on the right. Models are tried top to bottom, and of the connectors only the terminal is built.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-archetypes.dark.svg"><img src="docs/assets/figures/fig-archetypes.light.svg" alt="Fifteen page icons in three rows, each with a small mark, a name and a few words: character, space, provider, screen, hands and daybook drawn solid; tool, clock, file, table, stream, team, pattern, lens and go-between dotted, with an arrow marking the last four." width="800"></picture></p>
+### Where to read next
 
-Schematic, archetypes: one page shape wearing fifteen hats. Six are built, and the last four are made by a character from pages.
+1. [Concepts](docs/guide/concepts.md): the ideas in plain words.
+2. [Getting started](docs/guide/getting-started.md): the demo, then the same by hand.
+3. [Playing a program](docs/guide/playing-a-program.md): a vault with eyes and hands on a terminal game.
+4. [Reference](docs/reference/vault-format.md), the [primitives overview](docs/reference/primitives.md) and the [vocabulary](docs/reference/vocabulary.md): the specification.
+5. [Design](docs/design.md), the [decisions](docs/decisions/0001-objective.md) and the [research](docs/research/harnesses.md): why it is built this way.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-who-changes.dark.svg"><img src="docs/assets/figures/fig-who-changes.light.svg" alt="Three columns headed yours, the runtime and beside the vault: nine part glyphs, a loop of four boxes from write to run reactions, and five listed items; below them, three pairs of nested ovals named reach flows down, rules only tighten and spending is conserved." width="800"></picture></p>
-
-Schematic, who changes what: your pages, the small fixed runtime with its write loop, and what sits beside the vault. Below them are the three laws the runtime keeps on every write, the third not yet built.
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-functions.dark.svg"><img src="docs/assets/figures/fig-functions.light.svg" alt="Seven rows, each a formula such as pages = rebuild(history), a short claim and a small diagram, above a row of five boxes, write, rule, seal, watch, write, and a branch where rule leads to a pink refusal mark." width="800"></picture></p>
-
-Schematic, functions: what each part computes, with one change drawn at the foot. A false rule ends the change as a recorded refusal, with no reactions.
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-compositions.dark.svg"><img src="docs/assets/figures/fig-compositions.light.svg" alt="Eight sums in two columns, each a row of part glyphs joined by plus signs and equal to a name in capitals: pattern, approval, budget, go-between, character, breakpoint, habit and warning, each with an example beneath." width="800"></picture></p>
-
-Schematic, compositions: eight things a character makes from parts that already exist, none of them a runtime feature. A recipe with a dotted part waits on that part.
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-flows.dark.svg"><img src="docs/assets/figures/fig-flows.light.svg" alt="A swimlane of seven lanes from outside to people, with boxes joined by arrows: stimulus, perceive, write, rules, sign, append, watch, prompt, provider and answer, a coral mark under rules, act and action leaving at the top, and dotted clock and screen boxes." width="800"></picture></p>
-
-Schematic, flows: one change as a swimlane. A refusal stops in the history lane, and every answer goes round the same loop as an ordinary write.
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-recursion.dark.svg"><img src="docs/assets/figures/fig-recursion.light.svg" alt="Five circles in a row, joined by pairs of thin zoom lines and named vault, space, character, lobe and case; the first three drawn solid and the last two dotted." width="800"></picture></p>
-
-Schematic, one shape at every depth: the membrane that holds a vault also holds a space, a character, a lobe and a single case. The lobe and the case are planned.
-
-<br>
-
-<p align="center"><a href="docs/primitives.md">Primitives</a> &nbsp;·&nbsp; <a href="docs/guide/concepts.md">Concepts</a> &nbsp;·&nbsp; <a href="docs/examples/README.md">Use cases</a> &nbsp;·&nbsp; <a href="docs/guide/getting-started.md">Getting started</a> &nbsp;·&nbsp; <a href="docs/reference/vault-format.md">Reference</a> &nbsp;·&nbsp; <a href="docs/design.md">Design</a> &nbsp;·&nbsp; <a href="docs/decisions/0001-objective.md">Decisions</a> &nbsp;·&nbsp; <a href="docs/research/harnesses.md">Research</a> &nbsp;·&nbsp; <a href=".github/CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/">Pages</a></p>
-
+The whole index is [docs/README.md](docs/README.md). To contribute, see [CONTRIBUTING](.github/CONTRIBUTING.md). The pages are also published at [drksci.github.io/conky](https://drksci.github.io/conky/).
 
 <br>
 
