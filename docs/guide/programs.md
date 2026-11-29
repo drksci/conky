@@ -142,7 +142,7 @@ ok: 16 commits verified
 
 The reacting page is a reflex, so it plays the same move whatever the screen says, which makes the dullest possible journey. What the run shows is the mechanism: a program's screen becomes a page, a page's words become keys, and both directions pass through the same rules and history as any other write.
 
-A page that asks a model can play the same way once a provider is set up. It watches `screen`, asks the model what to type and writes the answer into `keys` with the `turn` it answers. See [pages that ask a model](../reference/rules-and-reactions.md#asking-a-model) and [providers](../reference/providers.md). The prompt embeds the screen text with `![[screen]]`, which reads the body of a page the way `![[screen#turn]]` reads a field:
+A page that asks a model can play the same way once a provider is set up. It watches `screen`, asks the model what to type and writes the answer into `keys` with the `turn` it answers. See [pages that ask a model](../reference/rules.md#asking-a-model) and [providers](../reference/providers.md). The prompt embeds the screen text with `![[screen]]`, which reads the body of a page the way `![[screen#turn]]` reads a field:
 
 ```yaml
 watch:

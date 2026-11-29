@@ -14,7 +14,7 @@ See the [primitives Stage section](../primitives#stage) for the philosophy and t
 
 # Rules and reactions
 
-This page specifies how a write is checked, how pages react to each other and how a measure is built from the same parts. The stored format is in [vault format](vault-format.md).
+This page specifies how a write is checked, how pages react to each other and how a measure is built from the same parts. The stored format is in [vault format](vault.md).
 
 ## Expressions
 
@@ -148,7 +148,7 @@ A write is judged only when its page is written. Changing a field of a space doe
 
 ## Refusals
 
-A write that cannot hold is refused and recorded as an empty signed commit that changes no page ([vault format](vault-format.md#a-refusal)). The reason starts with one of these:
+A write that cannot hold is refused and recorded as an empty signed commit that changes no page ([vault format](vault.md#a-refusal)). The reason starts with one of these:
 
 | Reason | When |
 |---|---|
@@ -233,19 +233,19 @@ An entry has `set` or `ask`, never both. An `ask` has `prompt`, and `into` or `w
 
 When the entry fires, in order:
 
-1. Embeds in `prompt` are resolved as when a page is read ([vault format](vault-format.md#pages)): `![[page#field]]` reads one field and `![[page]]` reads a whole body, and `![[space#members]]` lists the pages within a space, in the order and to the length the space's `shows` states, and `![[page#context]]` gives what the spaces above the page say, nearest first. A change to any of them changes the resolved prompt, so the skip rule asks again.
+1. Embeds in `prompt` are resolved as when a page is read ([vault format](vault.md#pages)): `![[page#field]]` reads one field and `![[page]]` reads a whole body, and `![[space#members]]` lists the pages within a space, in the order and to the length the space's `shows` states, and `![[page#context]]` gives what the spaces above the page say, nearest first. A change to any of them changes the resolved prompt, so the skip rule asks again.
 2. With `writes`, the fixed instruction for pages ([An answer that is pages](#an-answer-that-is-pages)) is placed ahead of the resolved prompt, so the author's question is the last thing the model reads. The skip rule applies. The watching page keeps a field `<into>_asked` holding the SHA-256 hex digest of the resolved prompt together with the answer it got, or `writes_asked` when the entry has no `into` (the digest then covers the prompt alone). If `into` is present (or the entry has none) and the field matches the resolved prompt and the answer now in `into`, nothing is asked and nothing is written. A question is settled only while its answer is still in place: when another entry or a write has changed `into`, the same prompt is asked again. Otherwise a settled question is never asked twice, so a loop settles. The depth limit of 12 still applies, checked before the model is called.
 3. The provider page, if one is named, is read ([providers](providers.md)) and the model is called once. Without one, or when it fails, detected models are tried in order.
 4. If no model answered, the `otherwise` text or a built-in sentence is written to `into` and `<into>_asked` is left out, so a later ask with a model replaces it ([when no model answers](providers.md#when-no-model-answers)).
 5. The trimmed answer is written to `into`, together with `<into>_asked`, in one write by the watching page. It carries `Cause` like any reaction and is checked against the page's rules and its spaces' rules. A refused answer is recorded as a refusal and the field keeps its value, and when a rule refused it the question is asked again ([When an answer is refused](#when-an-answer-is-refused)).
 
-The commit records the question and the model ([vault format](vault-format.md#a-model-answer)). Reading the history needs no model call.
+The commit records the question and the model ([vault format](vault.md#a-model-answer)). Reading the history needs no model call.
 
 ### An answer that is pages
 
 With `writes`, the answer may hold pages as well as text, so that a character can organise itself: make notes, other characters, spaces and rules. The key names a space, and the character may write only inside it. `writes` is the verb for what a page does to a space, as `watch` is for what it does to another page. Without the key an answer is text, as before.
 
-**The format.** The reply is cut into lines. A line that reads exactly `=== page: <name> ===` starts a page and names it. The page is Markdown with frontmatter, as in [vault format](vault-format.md#pages), and runs to the next header line or to a line that reads exactly `=== end ===`. Text before the first header, and text after an `=== end ===`, is the plain answer. If the entry has `into`, the plain text goes there, with the empty string when there is none. Leading and trailing blank lines of a page are ignored. This instruction is placed ahead of the prompt, so authors do not restate it. It is built from the same constants the parser cuts on, so the example page in it is one the parser accepts. The runtime is nobody, so these lines are narrated in the third person and shown in italics as stage directions: a page's own words, with their "I" and "you", always come from a page. The words live in `src/conky/voice.md`. `<page>` is the asking page, and the sentence about what the space holds is present only when the prompt itself embeds `![[<space>#members]]`:
+**The format.** The reply is cut into lines. A line that reads exactly `=== page: <name> ===` starts a page and names it. The page is Markdown with frontmatter, as in [vault format](vault.md#pages), and runs to the next header line or to a line that reads exactly `=== end ===`. Text before the first header, and text after an `=== end ===`, is the plain answer. If the entry has `into`, the plain text goes there, with the empty string when there is none. Leading and trailing blank lines of a page are ignored. This instruction is placed ahead of the prompt, so authors do not restate it. It is built from the same constants the parser cuts on, so the example page in it is one the parser accepts. The runtime is nobody, so these lines are narrated in the third person and shown in italics as stage directions: a page's own words, with their "I" and "you", always come from a page. The words live in `src/conky/voice.md`. `<page>` is the asking page, and the sentence about what the space holds is present only when the prompt itself embeds `![[<space>#members]]`:
 
 ```
 *<page> can keep pages in <space>. Whatever <page> writes outside a page is its reply. A page is kept when it is written like this:*

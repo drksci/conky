@@ -60,7 +60,7 @@ def _header(line: str) -> tuple[str, str | None]:
     "part.answer.format",
     "layer.character",
     "The reply cut into plain text and page blocks.",
-    doc="rules-and-reactions.md#an-answer-that-is-pages",
+    doc="rules.md#an-answer-that-is-pages",
     roadmap="R29",
 )
 @arch.step(

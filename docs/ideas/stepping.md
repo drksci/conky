@@ -71,7 +71,7 @@ Every change is already an event with a cause, so what happens next can be compu
 
 ## Order today
 
-After a commit, the runtime visits every page in order of name, then each `watch` entry in the order written, and runs a reaction at once, including the reactions it causes, before moving to the next entry ([rules and reactions](../reference/rules-and-reactions.md#reactions)). So the order is fixed and depth first. A condition is evaluated when its turn comes, against the pages as they are then, so a list of due reactions made in advance can differ from a free run. Stepping must evaluate at the same moment the runtime does, and that order must be written into the reference before this is built.
+After a commit, the runtime visits every page in order of name, then each `watch` entry in the order written, and runs a reaction at once, including the reactions it causes, before moving to the next entry ([rules and reactions](../reference/rules.md#reactions)). So the order is fixed and depth first. A condition is evaluated when its turn comes, against the pages as they are then, so a list of due reactions made in advance can differ from a free run. Stepping must evaluate at the same moment the runtime does, and that order must be written into the reference before this is built.
 
 ## Removes
 

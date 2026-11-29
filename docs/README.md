@@ -25,19 +25,19 @@ scripts/check_docs.py checks it and every link.
 
 ## Layer 2: the guide
 
-- [guide/concepts.md](guide/concepts.md): Concepts
-- [guide/getting-started.md](guide/getting-started.md): Getting started
-- [guide/playing-a-program.md](guide/playing-a-program.md): Playing a program
+- [guide/tour.md](guide/tour.md): Concepts
+- [guide/start.md](guide/start.md): Getting started
+- [guide/programs.md](guide/programs.md): Playing a program
 - [guide/topology.md](guide/topology.md): Topology
 
 ## Layer 3: technical detail
 
 ### Reference
 
-- [reference/vault-format.md](reference/vault-format.md): Vault format
+- [reference/vault.md](reference/vault.md): Vault format
 - [reference/cli.md](reference/cli.md): Command line
 - [reference/playbooks.md](reference/playbooks.md): Playbooks
-- [reference/rules-and-reactions.md](reference/rules-and-reactions.md): Rules and reactions
+- [reference/rules.md](reference/rules.md): Rules and reactions
 - [reference/providers.md](reference/providers.md): Providers
 - [reference/connectors.md](reference/connectors.md): Connectors
 - [reference/vocabulary.md](reference/vocabulary.md): Vocabulary

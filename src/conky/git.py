@@ -80,7 +80,7 @@ def require_tools() -> None:
 @arch.law(
     "law.vault.travel",
     "A vault travels alone, verifies anywhere and holds no private key.",
-    doc="vault-format.md#reading-with-plain-git",
+    doc="vault.md#reading-with-plain-git",
 )
 def init(path: Path) -> None:
     """Create a Git repository on main, set up for SSH signing."""
@@ -98,12 +98,12 @@ def init(path: Path) -> None:
     "part.key",
     "layer.git",
     "A signing key of one actor, kept outside the vault.",
-    doc="vault-format.md#identity-and-signing",
+    doc="vault.md#identity-and-signing",
 )
 @arch.change(
     "place.beside.key",
     "Private signing keys, in the key directory.",
-    doc="vault-format.md#identity-and-signing",
+    doc="vault.md#identity-and-signing",
 )
 @arch.step(
     "flow.write.accept",
@@ -148,7 +148,7 @@ def register(keys_dir: Path, signers: Path, actor: str) -> tuple[Path, str | Non
     "part.seal",
     "layer.git",
     "The signature on an event, made with Git's SSH signing.",
-    doc="vault-format.md#identity-and-signing",
+    doc="vault.md#identity-and-signing",
 )
 def commit(
     cwd: Path,

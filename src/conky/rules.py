@@ -35,7 +35,7 @@ def _text(*values: str) -> None:
 def _function(name: str, meaning: str):
     def register(fn):
         _FUNCTIONS[name] = fn
-        doc = "rules-and-reactions.md#text-functions"
+        doc = "rules.md#text-functions"
         return arch.part(f"part.rule.{name.lower()}", "layer.reflex", meaning, doc=doc)(fn)
 
     return register
@@ -150,7 +150,7 @@ def _terms(known: Callable[[str], list[str]]) -> Callable[[str], celtypes.ListTy
     "part.rule.within",
     "layer.reflex",
     "Whether a named page lies within a space, so a space can say who may write.",
-    doc="rules-and-reactions.md#who-may-write",
+    doc="rules.md#who-may-write",
 )
 def _within(lies: Callable[[str, str], bool]) -> Callable[[str, str], celtypes.BoolType]:
     def within(name: str, space: str) -> celtypes.BoolType:
@@ -201,7 +201,7 @@ _OPERATORS: dict[str, Any] = {
     "law.rule.bounded",
     "A rule costs no more than the items it reads, and a decided `||`, `&&`, `exists` or `all` "
     "evaluates nothing more.",
-    doc="rules-and-reactions.md#what-an-expression-costs",
+    doc="rules.md#what-an-expression-costs",
 )
 def _decide(values: Iterable[Any], decisive: bool, tree: Any) -> Any:
     """Fold `||` (decisive true) or `&&` (decisive false) over values taken one at a time.
@@ -364,7 +364,7 @@ def _remarks(expression: str) -> list[str]:
     "law.rule.says",
     "A rule may say what to do instead in words after `//`, and a refusal for it gives those "
     "words where it would have quoted the rule.",
-    doc="rules-and-reactions.md#a-rule-that-says-why",
+    doc="rules.md#a-rule-that-says-why",
 )
 def says(expression: str) -> str | None:
     """Return the words a rule carries after `//`, joined in order, or None when it has none."""
@@ -440,7 +440,7 @@ def missing(expressions: list[str], scope: dict[str, Any]) -> str:
 @arch.law(
     "law.rule.pure",
     "Rules and measures are pure: no clock, randomness or input and output.",
-    doc="rules-and-reactions.md#expressions",
+    doc="rules.md#expressions",
 )
 def evaluate(
     expression: str,
@@ -471,13 +471,13 @@ def evaluate(
 @arch.law(
     "law.rule.never",
     "Anything that must never happen is a rule the runtime evaluates.",
-    doc="rules-and-reactions.md#expressions",
+    doc="rules.md#expressions",
 )
 @arch.part(
     "part.rule",
     "layer.reflex",
     "A CEL expression judged before a write is kept.",
-    doc="rules-and-reactions.md#expressions",
+    doc="rules.md#expressions",
 )
 def holds(
     expression: str,

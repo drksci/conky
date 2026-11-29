@@ -77,7 +77,7 @@ def test_the_architecture_page_is_what_the_generator_makes():
 def test_the_generator_names_what_to_fix():
     gen = load_generator()
     with pytest.raises(gen.ArchitectureError, match="heading that does not exist"):
-        gen.check_link("vault-format.md#no-such-heading", "a row")
+        gen.check_link("vault.md#no-such-heading", "a row")
     with pytest.raises(gen.ArchitectureError, match="is done, so this is built"):
         gen.state_of("R2", None, "a row", False)
     with pytest.raises(gen.ArchitectureError, match="says is later"):

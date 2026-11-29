@@ -3,7 +3,7 @@ kind: idea
 title: A rule sees the page as it was
 status: idea
 date: 2026-11-22
-source: "reference/rules-and-reactions.md (what a rule can read), reference/vocabulary.md, ideas/writers.md; outside: optimistic concurrency with a version number (HTTP ETag and If-Match, RFC 9110 section 13.1.1, https://www.rfc-editor.org/rfc/rfc9110#name-if-match), allowed transitions of a state machine (https://www.w3.org/TR/scxml/), a column only its owner may update (SQL GRANT on a column, https://www.postgresql.org/docs/current/sql-grant.html)"
+source: "reference/rules.md (what a rule can read), reference/vocabulary.md, ideas/writers.md; outside: optimistic concurrency with a version number (HTTP ETag and If-Match, RFC 9110 section 13.1.1, https://www.rfc-editor.org/rfc/rfc9110#name-if-match), allowed transitions of a state machine (https://www.w3.org/TR/scxml/), a column only its owner may update (SQL GRANT on a column, https://www.postgresql.org/docs/current/sql-grant.html)"
 arch:
   items:
   - kind: part

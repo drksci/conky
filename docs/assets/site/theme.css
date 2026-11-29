@@ -1,0 +1,289 @@
+/* The docs site's theme: docsify laid out like a GitHub repository page.
+ * The page body is GitHub's own markdown stylesheet (github-markdown-css); this file adds the
+ * shell around it with Primer's colour tokens, so the site reads like the README on GitHub.
+ * Light and dark follow the reader's system setting, as GitHub does. */
+
+:root {
+  --fg: #1f2328;
+  --fg-muted: #59636e;
+  --fg-accent: #0969da;
+  --bg: #ffffff;
+  --bg-muted: #f6f8fa;
+  --bg-inset: #f6f8fa;
+  --bg-header: #f6f8fa;
+  --border: #d1d9e0;
+  --border-muted: #d1d9e0b3;
+  --accent-muted: #0969da1a;
+  --attention: #9a6700;
+  --attention-bg: #fff8c5;
+  --success: #1a7f37;
+  --shadow: 0 1px 0 #1f23280a;
+  --radius: 6px;
+  --sidebar: 300px;
+  --header: 56px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  /* conky's own pens, from src/conky/tokens.json, for figures and accents that carry meaning. */
+  --pen-added: #9c7900;
+  --pen-refused: #a43000;
+  --pen-heard: #025b6a;
+  --pen-kept: #04996d;
+  --pen-thought: #2a7763;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f0f6fc;
+    --fg-muted: #9198a1;
+    --fg-accent: #4493f8;
+    --bg: #0d1117;
+    --bg-muted: #151b23;
+    --bg-inset: #010409;
+    --bg-header: #010409;
+    --border: #3d444d;
+    --border-muted: #3d444db3;
+    --accent-muted: #4493f826;
+    --attention: #d29922;
+    --attention-bg: #bb800926;
+    --success: #3fb950;
+    --shadow: none;
+    --pen-added: #fed56b;
+    --pen-refused: #fa7851;
+    --pen-heard: #4c9bad;
+    --pen-kept: #83fbc8;
+    --pen-thought: #7bc5af;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--fg-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+#app.loading { padding: 4rem; text-align: center; color: var(--fg-muted); }
+
+/* The header bar, as at the top of a GitHub repository page. Built by plugin.js. */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+  height: var(--header);
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 16px 0 60px;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border);
+}
+.site-name { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 16px; white-space: nowrap; }
+.site-name:hover { text-decoration: none; }
+.site-name img { border-radius: 6px; margin-right: 4px; }
+.site-owner { color: var(--fg); }
+.site-slash { color: var(--fg-muted); }
+.site-pill {
+  font-size: 12px; font-weight: 500; color: var(--fg-muted);
+  border: 1px solid var(--border); border-radius: 2em; padding: 0 7px; line-height: 18px; margin-left: 6px;
+}
+.site-links { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.site-links a { color: var(--fg); font-size: 14px; padding: 6px 10px; border-radius: var(--radius); }
+.site-links a:hover { background: var(--bg-muted); text-decoration: none; }
+.site-repo {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); background: var(--bg-muted); margin-left: 8px;
+}
+.site-repo svg { fill: currentColor; }
+@media (max-width: 900px) { .site-links a:not(.site-repo) { display: none; } }
+
+/* The sidebar: a file tree. */
+.sidebar-toggle {
+  position: fixed; top: 12px; left: 12px; z-index: 32;
+  width: 32px; height: 32px; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.sidebar-toggle-button { display: flex; flex-direction: column; gap: 3px; }
+.sidebar-toggle span { display: block; width: 14px; height: 2px; background: var(--fg-muted); border-radius: 1px; }
+
+main { display: block; }
+.sidebar {
+  position: fixed; top: var(--header); bottom: 0; left: 0; z-index: 20;
+  width: var(--sidebar);
+  overflow-y: auto;
+  padding: 16px 8px 48px 16px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  transition: transform .2s ease;
+}
+.sidebar > h1, .github-corner { display: none; }
+.sidebar .search { margin: 0 8px 12px 0; padding: 0; border: 0; }
+.sidebar .search .input-wrap { display: flex; align-items: center; }
+.sidebar .search input {
+  width: 100%; height: 32px; padding: 0 12px;
+  font: inherit; color: var(--fg);
+  background: var(--bg-inset); border: 1px solid var(--border); border-radius: var(--radius);
+  outline: none;
+}
+.sidebar .search input:focus { border-color: var(--fg-accent); box-shadow: 0 0 0 3px var(--accent-muted); }
+.sidebar .search .clear-button { display: none; }
+.sidebar .search .results-panel { display: none; }
+.sidebar .search .results-panel.show { display: block; margin-top: 8px; }
+.sidebar .search .matching-post { padding: 8px; border-bottom: 1px solid var(--border-muted); }
+.sidebar .search .matching-post h2 { font-size: 13px; margin: 0 0 4px; }
+.sidebar .search .matching-post p { font-size: 12px; margin: 0; color: var(--fg-muted); }
+.sidebar .search .search-keyword { color: var(--fg); background: var(--attention-bg); font-style: normal; font-weight: 600; }
+.sidebar .search p.empty { color: var(--fg-muted); padding: 8px; }
+
+.sidebar-nav ul { list-style: none; margin: 0; padding: 0; }
+.sidebar-nav ul ul { padding-left: 12px; border-left: 1px solid var(--border-muted); margin-left: 8px; }
+.sidebar-nav > ul > li > p,
+.sidebar-nav > ul > li > strong,
+.sidebar-nav > ul > li:not(:has(> a)) > p {
+  margin: 16px 0 4px 8px;
+  font-size: 12px; font-weight: 600; color: var(--fg-muted);
+}
+.sidebar-nav li > a {
+  display: block;
+  padding: 5px 8px; margin: 1px 0;
+  border-radius: var(--radius);
+  color: var(--fg); font-size: 14px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sidebar-nav li > a:hover { background: var(--bg-muted); text-decoration: none; }
+.sidebar-nav li.active > a {
+  background: var(--bg-muted); font-weight: 600; position: relative;
+}
+.sidebar-nav li.active > a::before {
+  content: ""; position: absolute; left: -8px; top: 6px; bottom: 6px; width: 4px;
+  border-radius: 6px; background: var(--fg-accent);
+}
+.sidebar-nav ul ul li > a { font-size: 13px; color: var(--fg-muted); }
+.sidebar-nav ul ul li.active > a { color: var(--fg); }
+
+/* The content: a README box, as on a repository's front page. */
+.content {
+  margin-left: var(--sidebar);
+  padding: calc(var(--header) + 24px) 32px 64px;
+  transition: margin-left .2s ease;
+}
+.markdown-section {
+  max-width: 1012px; margin: 0 auto;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg);
+  padding: 0 32px 32px;
+  box-shadow: var(--shadow);
+}
+.markdown-section.markdown-body { font-size: 16px; }
+.markdown-section .page-meta {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 -32px 24px; padding: 8px 16px;
+  background: var(--bg-muted);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  font-size: 12px; color: var(--fg-muted);
+}
+.markdown-section > :first-child:not(.page-meta) { margin-top: 32px; }
+.Label {
+  display: inline-block; padding: 0 7px; line-height: 18px;
+  font-size: 12px; font-weight: 500;
+  border: 1px solid var(--border); border-radius: 2em; color: var(--fg-muted);
+}
+.Label--attention { border-color: var(--attention); color: var(--attention); }
+.page-date { margin-left: auto; font-family: var(--mono); }
+.page-edit { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border-muted); font-size: 13px; }
+.page-edit a { color: var(--fg-muted); }
+.page-edit a::before { content: "✎  "; }
+
+/* docsify heading anchors keep GitHub's look. */
+.markdown-body h1 a, .markdown-body h2 a, .markdown-body h3 a, .markdown-body h4 a,
+.markdown-body h5 a, .markdown-body h6 a { color: inherit; }
+.markdown-body :is(h1,h2,h3,h4,h5,h6) a.anchor {
+  float: none; margin-left: 0; padding-right: 0; line-height: inherit; display: inline;
+}
+.markdown-body :is(h1,h2,h3,h4,h5,h6) a.anchor span { color: var(--fg); }
+.markdown-body h1 a:hover, .markdown-body h2 a:hover, .markdown-body h3 a:hover { text-decoration: none; }
+.markdown-body img { background: transparent; }
+.markdown-body .table-wrap { overflow-x: auto; margin-bottom: 16px; }
+.markdown-body .table-wrap table { margin-bottom: 0; }
+.markdown-body pre { position: relative; }
+.markdown-body pre[data-lang]::after {
+  content: attr(data-lang);
+  position: absolute; top: 6px; right: 10px;
+  font-size: 11px; color: var(--fg-muted); font-family: var(--font);
+  pointer-events: none;
+}
+.markdown-body .mermaid { text-align: center; margin: 16px 0; }
+.markdown-body .mermaid svg { max-width: 100%; height: auto; }
+.markdown-body figure { margin: 24px 0; text-align: center; }
+.markdown-body figcaption { font-size: 13px; color: var(--fg-muted); margin-top: 8px; }
+
+/* Prism, in GitHub's colours. */
+.token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--fg-muted); }
+.token.punctuation { color: var(--fg); }
+.token.property, .token.tag, .token.constant, .token.symbol, .token.deleted, .token.key { color: #0550ae; }
+.token.boolean, .token.number { color: #0550ae; }
+.token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted { color: #0a3069; }
+.token.operator, .token.entity, .token.url { color: #0550ae; }
+.token.atrule, .token.attr-value, .token.keyword { color: #cf222e; }
+.token.function, .token.class-name { color: #8250df; }
+.token.regex, .token.important, .token.variable { color: #953800; }
+@media (prefers-color-scheme: dark) {
+  .token.property, .token.tag, .token.constant, .token.symbol, .token.deleted, .token.key,
+  .token.boolean, .token.number, .token.operator, .token.entity, .token.url { color: #79c0ff; }
+  .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted { color: #a5d6ff; }
+  .token.atrule, .token.attr-value, .token.keyword { color: #ff7b72; }
+  .token.function, .token.class-name { color: #d2a8ff; }
+  .token.regex, .token.important, .token.variable { color: #ffa657; }
+}
+
+/* The copy button, as on GitHub. */
+.docsify-copy-code-button {
+  position: absolute; top: 6px; right: 6px;
+  opacity: 0; transition: opacity .15s;
+  font: 12px var(--font); color: var(--fg-muted);
+  background: var(--bg-muted); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 2px 8px; cursor: pointer;
+}
+.markdown-body pre:hover .docsify-copy-code-button { opacity: 1; }
+.markdown-body pre:hover::after { opacity: 0; }
+.docsify-copy-code-button .label { display: none; }
+.docsify-copy-code-button.success .label, .docsify-copy-code-button .label { font-size: 12px; }
+
+/* Previous and next, as two GitHub boxes. */
+.docsify-pagination-container {
+  max-width: 1012px; margin: 24px auto 0;
+  display: flex; justify-content: space-between; gap: 16px;
+  border: 0; padding: 0;
+}
+.pagination-item { flex: 1; }
+.pagination-item a {
+  display: block; padding: 12px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--fg);
+}
+.pagination-item a:hover { border-color: var(--fg-accent); text-decoration: none; }
+.pagination-item--next { text-align: right; }
+.pagination-item-label { font-size: 12px; color: var(--fg-muted); }
+.pagination-item-label svg { display: none; }
+.pagination-item-title { display: block; font-weight: 600; color: var(--fg-accent); }
+.pagination-item-subtitle { display: block; font-size: 12px; color: var(--fg-muted); }
+
+/* Narrow screens: the sidebar slides over the page. docsify toggles body.close. */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); box-shadow: 0 8px 24px #1f232833; }
+  body.close .sidebar { transform: none; }
+  .content { margin-left: 0; padding: calc(var(--header) + 16px) 16px 48px; }
+  .markdown-section { padding: 0 16px 24px; border: 0; box-shadow: none; }
+  .markdown-section .page-meta { margin: 0 -16px 16px; border-radius: 0; }
+  .markdown-section.markdown-body { font-size: 15px; }
+}
+@media (min-width: 901px) {
+  body.close .sidebar { transform: translateX(-100%); }
+  body.close .content { margin-left: 0; }
+}
+
+/* The search plugin injects `.sidebar { padding-top: 0 }`; keep the gap under the header. */
+aside.sidebar { padding-top: 16px !important; }
+.markdown-body td code { white-space: nowrap; }

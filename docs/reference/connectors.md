@@ -23,7 +23,7 @@ conky connect terminal [--vault V] [--keys K] [--as NAME] [--screen PAGE] [--han
                        [--settle SECONDS] [--max-steps N] [--first-line] -- COMMAND [ARGS...]
 ```
 
-The options are in the [command line reference](cli.md#connect-terminal). The connector starts the command in a pseudo-terminal. It gives the vault eyes by writing what the program shows to the screen page, and hands by typing what the hands page says. Any page can then play the program: a reflex, a person writing by hand, or a page that [asks a model](rules-and-reactions.md#asking-a-model). [Playing a program](../guide/playing-a-program.md) runs one for real.
+The options are in the [command line reference](cli.md#connect-terminal). The connector starts the command in a pseudo-terminal. It gives the vault eyes by writing what the program shows to the screen page, and hands by typing what the hands page says. Any page can then play the program: a reflex, a person writing by hand, or a page that [asks a model](rules.md#asking-a-model). [Playing a program](../guide/programs.md) runs one for real.
 
 ### The screen page
 
@@ -118,7 +118,7 @@ A peer is a page in the receiver's vault, named for the other theatre (its short
 4. It lists the bundle's kept writes, oldest first, and skips those already taken.
 5. For each, it reads the page as written, keeps its fields and body, leaves its `rules` and `watch` behind and says so, sets its `within` to the peer page, and writes it to the receiver's vault as the peer, with `Cause` set to the foreign commit.
 
-A letter is judged like any write: by the rules of the spaces it lies within, and by these limits, which are the [bound write](rules-and-reactions.md#an-answer-that-is-pages) the runtime already has. It cannot change a page that lies outside the peer's space, cannot carry a `secret` or `command` field, and cannot be named after the peer page itself. A refusal is recorded like any other, with the letter's `Cause`.
+A letter is judged like any write: by the rules of the spaces it lies within, and by these limits, which are the [bound write](rules.md#an-answer-that-is-pages) the runtime already has. It cannot change a page that lies outside the peer's space, cannot carry a `secret` or `command` field, and cannot be named after the peer page itself. A refusal is recorded like any other, with the letter's `Cause`.
 
 Nothing records what is taken apart from the history: the foreign commits already taken are the `Cause` values of commits by the peer. A letter is taken once, and one that was refused is refused once. A page the letter names that the peer already made is changed by the fields the letter sets, as any write changes a page.
 

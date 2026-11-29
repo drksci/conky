@@ -14,7 +14,7 @@ See the [primitives Backstage section](../primitives#backstage--providers-settin
 
 # Providers
 
-This page specifies the provider page, the three shapes, how secrets and commands are found, how a model is detected when none is named, and what happens when no model answers. A provider is an ordinary page whose fields describe how to reach a model. A watch entry or `conky ask` names it, so changing a vault's model means editing one page ([decision 0019](../decisions/0019-providers-are-pages.md)). How a question is asked is in [rules and reactions](rules-and-reactions.md#asking-a-model).
+This page specifies the provider page, the three shapes, how secrets and commands are found, how a model is detected when none is named, and what happens when no model answers. A provider is an ordinary page whose fields describe how to reach a model. A watch entry or `conky ask` names it, so changing a vault's model means editing one page ([decision 0019](../decisions/0019-providers-are-pages.md)). How a question is asked is in [rules and reactions](rules.md#asking-a-model).
 
 ## The provider page
 

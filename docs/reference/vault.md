@@ -32,7 +32,7 @@ Private keys are never inside the vault. They live in a key directory (see [Iden
 
 A page is a `---` line, YAML frontmatter, a `---` line, then a Markdown body. A page name is 1 to 64 characters: lowercase letters, digits, `-` and `_`, starting with a letter or a digit.
 
-Three frontmatter keys are reserved: `within` (the name of a space, or a list of distinct names when a page is within several, the first being its home; a list of one is stored as the name), `rules` (a list of expressions, each as text or as a mapping with the one key `each`) and `watch` (a list of watch entries, each with `on` naming a page, `within`, `link` or `refusal`, or wrapped as a mapping with the one key `each` for the pages within a space). The page names `within` and `link` are not allowed. A page named `theatre` is the vault's outermost space: every other page lies within it, it lies within nothing, and a `name` field on it must be a page name ([decision 0051](../decisions/0051-the-theatre-is-a-page.md)). Every other key is a field. Keys are written in a fixed order, reserved keys first and then fields sorted by name, so the same content always produces the same file. The meaning of the reserved keys is in [rules and reactions](rules-and-reactions.md).
+Three frontmatter keys are reserved: `within` (the name of a space, or a list of distinct names when a page is within several, the first being its home; a list of one is stored as the name), `rules` (a list of expressions, each as text or as a mapping with the one key `each`) and `watch` (a list of watch entries, each with `on` naming a page, `within`, `link` or `refusal`, or wrapped as a mapping with the one key `each` for the pages within a space). The page names `within` and `link` are not allowed. A page named `theatre` is the vault's outermost space: every other page lies within it, it lies within nothing, and a `name` field on it must be a page name ([decision 0051](../decisions/0051-the-theatre-is-a-page.md)). Every other key is a field. Keys are written in a fixed order, reserved keys first and then fields sorted by name, so the same content always produces the same file. The meaning of the reserved keys is in [rules and reactions](rules.md).
 
 A body may contain an embed, resolved when the page is read and never when it is stored. The stored file keeps the embed text.
 
@@ -62,12 +62,12 @@ A write commit changes one page. It has subject `write <page>` and these trailer
 |---|---|
 | `Kind` | `write` |
 | `Page` | the page name |
-| `Budget` | only when the write sets the field `budget`: its `asks`, or `none` when it removes it. The count of asks starts again here ([a budget](rules-and-reactions.md#a-budget)) |
+| `Budget` | only when the write sets the field `budget`: its `asks`, or `none` when it removes it. The count of asks starts again here ([a budget](rules.md#a-budget)) |
 | `Cause` | the full id of the triggering commit, only when the write is a reaction, or of the commit in another theatre's history that a letter was taken from ([connectors](connectors.md#the-post-connector)) |
 
 ### A model answer
 
-A model answer is a write by the page that asked ([rules and reactions](rules-and-reactions.md#asking-a-model)). It has the trailers of a write, including `Cause` when a watch entry asked, and these:
+A model answer is a write by the page that asked ([rules and reactions](rules.md#asking-a-model)). It has the trailers of a write, including `Cause` when a watch entry asked, and these:
 
 | Trailer | Value |
 |---|---|
@@ -83,7 +83,7 @@ The resolved prompt sits between the subject and the trailers, exactly as sent, 
 
 `Read` records what the page looked at. A page counts as read when an embed in the prompt, or in the text an embed brought in at any depth, named it and the named field exists, or, for an embed with no field, when its body is not empty, or, for `#members`, when the space has members, or, for `#context`, when the spaces above the page say something, in which case the spaces shown are the ones named and not the page. The space is the page named, so a changed list changes the prompt and the question is asked afresh. An embed cut for depth or for a loop does not count. `conky log` shows them as `read a, b`.
 
-When an entry may write pages ([an answer that is pages](rules-and-reactions.md#an-answer-that-is-pages)), each page of the answer is a following write, with the trailers of any reaction: it is by the page that asked, and its `Cause` is the commit of the answer. No new trailer is needed, so the history shows what a character did and why.
+When an entry may write pages ([an answer that is pages](rules.md#an-answer-that-is-pages)), each page of the answer is a following write, with the trailers of any reaction: it is by the page that asked, and its `Cause` is the commit of the answer. No new trailer is needed, so the history shows what a character did and why.
 
 The answer is a field like any other. The secret used to reach the provider is never written to the vault, in a page, a trailer or a message ([providers](providers.md#secrets)).
 
@@ -101,7 +101,7 @@ A refused write is an empty commit, signed the same way. It changes no page. It 
 | `From` | the space whose rule refused the write, only when the rule came from a space above the page and not from the page itself |
 | `Cause` | the triggering commit, only when the refused write was a reaction, or the foreign commit of a letter |
 
-The reasons begin with `shape`, `rule`, `cycle`, `watch`, `model` or `limit` ([rules and reactions](rules-and-reactions.md#refusals)). The reason names the space, as in `(from stand)`. `From` repeats it as a trailer so that refusals can be found by space without parsing the reason, and `conky log` shows it as `from <space>`.
+The reasons begin with `shape`, `rule`, `cycle`, `watch`, `model` or `limit` ([rules and reactions](rules.md#refusals)). The reason names the space, as in `(from stand)`. `From` repeats it as a trailer so that refusals can be found by space without parsing the reason, and `conky log` shows it as `from <space>`.
 
 ## Identity and signing
 

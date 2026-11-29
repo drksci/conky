@@ -71,7 +71,7 @@ Worked:
 - Comprehensions: `map`, `filter`, `exists`, `all` and `exists_one` over lists, such as `page.l.map(x, x*2)`, `page.a.b.map(i, i.n)` and `page.a.b.filter(i, i.n=="y")[0].n`. They chain, and `map` can build maps: `page.l.map(x, {"v": x})`. Over a map the variable is the key: `page.a.map(k, k)` gave the key list.
 - Text tests: `matches` (a boolean test, with the `(?i)` flag working), `contains`, `startsWith`, `endsWith`, `size()` and `string(x)`.
 - Concatenating lists with `+`, a conditional with `has` inside `map`, and `timestamp(...)` parsing.
-- Extension functions: `program(ast, functions={...})` registered a function called both ways, `up(page.a.s)` and `page.a.s.up()`, and a two-argument `split(page.a.s, " ")` returning a list. This is a property of the library. The runtime does not pass `functions` today, so a registered function would be a change to `rules.py`, and a function that is not pure would break [law.rule.pure](../reference/rules-and-reactions.md#expressions).
+- Extension functions: `program(ast, functions={...})` registered a function called both ways, `up(page.a.s)` and `page.a.s.up()`, and a two-argument `split(page.a.s, " ")` returning a list. This is a property of the library. The runtime does not pass `functions` today, so a registered function would be a change to `rules.py`, and a function that is not pure would break [law.rule.pure](../reference/rules.md#expressions).
 
 ## What the rule language cannot do
 

@@ -2,7 +2,7 @@
 kind: decision
 title: A provider that fails for a passing reason is asked again
 status: accepted
-date: 2026-12-06
+date: 2026-11-29
 source: maintainers
 arch:
   covers:
