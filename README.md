@@ -61,7 +61,7 @@ Schematic: a whole lemonade stand is six pages in one folder. The arrows are rea
 
 Conky is... different, for many reasons, but here are some:
 
-<p align="center"><a href="docs/research/harnesses.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-contrast.dark.svg"><img src="docs/assets/figures/fig-contrast.light.svg" alt="Five rows of small line drawings split by a dotted line, a sentence on each side: scattered stores beside a stack of pages, a speech bubble beside a gate and a tick, a hub with spokes beside three separate pages, a scribble beside a sealed strip, and a stranded whale skeleton beside a walking figure carrying a box out of a door." width="800"></picture></a></p>
+<p align="center"><a href="https://drksci.github.io/conky/#/research/harnesses"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-contrast.dark.svg"><img src="docs/assets/figures/fig-contrast.light.svg" alt="Five rows of small line drawings split by a dotted line, a sentence on each side: scattered stores beside a stack of pages, a speech bubble beside a gate and a tick, a hub with spokes beside three separate pages, a scribble beside a sealed strip, and a stranded whale skeleton beside a walking figure carrying a box out of a door." width="800"></picture></a></p>
 
 Schematic: the usual way on the left, Conky on the right. The parts each side means, from LangGraph, CrewAI, the OpenAI Agents SDK, Microsoft Agent Framework and the Claude Agent SDK, are named in the harness comparison the figure links to.
 
@@ -140,7 +140,7 @@ Each trial is drawn from the history of one of its draws, step by step. Every pa
 
 ### Topology
 
-A few parts, wrapped in layers, with the world plugging in at the edge. Solid is built, dotted is planned. The complete inventory, with a swimlane for every flow, is the <a href="docs/reference/architecture.md">architecture index</a>.
+A few parts, wrapped in layers, with the world plugging in at the edge. Solid is built, dotted is planned. The complete inventory, with a swimlane for every flow, is the <a href="https://drksci.github.io/conky/#/reference/architecture">architecture index</a>.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/fig-topology.dark.svg"><img src="docs/assets/figures/fig-topology.light.svg" alt="Nine small glyphs named vault, page, space, rule, watch, key, link, event and seal, beside concentric rings labelled git, pages, reflexes, spaces, characters and edge, with five connector plugs on the left of the outer wall, three model plugs at its top right and a dotted people plug at its foot." width="800"></picture></p>
 
@@ -172,7 +172,7 @@ Schematic, one shape at every depth: the membrane that holds a vault also holds 
 
 <br>
 
-<p align="center"><a href="docs/primitives/README.md">Primitives</a> &nbsp;·&nbsp; <a href="docs/guide/tour.md">Tour</a> &nbsp;·&nbsp; <a href="docs/examples/README.md">Examples</a> &nbsp;·&nbsp; <a href="docs/guide/start.md">Getting started</a> &nbsp;·&nbsp; <a href="docs/reference/vault.md">Reference</a> &nbsp;·&nbsp; <a href="docs/design.md">Design</a> &nbsp;·&nbsp; <a href="docs/decisions/0001-objective.md">Decisions</a> &nbsp;·&nbsp; <a href="docs/research/harnesses.md">Research</a> &nbsp;·&nbsp; <a href=".github/CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/">Docs site</a></p>
+<p align="center"><a href="https://drksci.github.io/conky/#/primitives/">Primitives</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/#/guide/tour">Tour</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/#/examples/">Examples</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/#/guide/start">Getting started</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/#/reference/vault">Reference</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/#/design">Design</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/#/decisions/0001-objective">Decisions</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/#/research/harnesses">Research</a> &nbsp;·&nbsp; <a href=".github/CONTRIBUTING.md">Contributing</a> &nbsp;·&nbsp; <a href="https://drksci.github.io/conky/">Docs site</a></p>
 
 
 <br>

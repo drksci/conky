@@ -57,6 +57,26 @@
         meta = { kind: field(m[1], 'kind'), status: field(m[1], 'status'), date: field(m[1], 'date') };
         md = md.slice(m[0].length);
       }
+      // A Markdown link to a file that is not a page would become a dead route. A link out of
+      // docs/ opens on GitHub; a data file inside docs/ (a .csv, a .json) is linked as itself.
+      var file = vm.route.file || '';
+      var dir = file.indexOf('/') >= 0 ? file.slice(0, file.lastIndexOf('/') + 1) : '';
+      var depth = (dir.match(/\//g) || []).length;
+      var site = location.origin + location.pathname.replace(/[^/]*$/, '');
+      md = md.replace(/(^|[^!])\]\(([^)\s]+)\)/g, function (all, pre, target) {
+        if (/^([a-z]+:|#|\/)/i.test(target)) return all;
+        var parts = target.split('#');
+        var path = parts[0];
+        if (!path || /\.md$/.test(path)) return all;
+        var ups = (path.match(/\.\.\//g) || []).length;
+        var url;
+        if (ups > depth) {
+          url = REPO + '/blob/' + BRANCH + '/' + new URL(path, 'http://repo.invalid/docs/' + dir).pathname.slice(1);
+        } else {
+          url = new URL(path, site + dir).href;
+        }
+        return pre + '](' + url + (parts[1] ? '#' + parts[1] : '') + ')';
+      });
       // GitHub alerts: a blockquote whose first line is [!TYPE].
       md = md.replace(/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*\n((?:>.*(?:\n|$))*)/gm, function (_, type, body) {
         var a = ALERTS[type];
@@ -74,7 +94,7 @@
       if (meta.kind && meta.kind !== 'docs-index') crumbs.push('<span class="Label">' + meta.kind + '</span>');
       if (meta.status && meta.status !== 'current') crumbs.push('<span class="Label Label--attention">' + meta.status + '</span>');
       if (meta.date) crumbs.push('<span class="page-date">' + meta.date + '</span>');
-      var head = crumbs.length ? '<div class="page-meta">' + crumbs.join('') + '</div>' : '';
+      var head = crumbs.length && meta.kind !== 'docs-index' ? '<div class="page-meta">' + crumbs.join('') + '</div>' : '';
       var edit = file ? '<div class="page-edit"><a href="' + REPO + '/blob/' + BRANCH + '/docs/' + file +
         '" target="_blank" rel="noopener">Edit this page on GitHub</a></div>' : '';
       next(head + html + edit);
@@ -87,6 +107,26 @@
       var section = document.querySelector('.markdown-section');
       if (!section) return;
       section.classList.add('markdown-body');
+      // Links docsify did not route (raw HTML <a href="x.md">, or a path outside docs/):
+      // a page becomes a site route, and anything outside docs/ opens on GitHub.
+      var depth = (dir.match(/\//g) || []).length;
+      section.querySelectorAll('a[href]').forEach(function (a) {
+        var raw = a.getAttribute('href');
+        if (/^([a-z]+:|#|\/)/i.test(raw)) return;
+        var parts = raw.split('#');
+        var frag = parts[1];
+        if ((parts[0].match(/\.\.\//g) || []).length > depth) {
+          var inRepo = new URL(parts[0], 'http://repo.invalid/docs/' + dir).pathname.slice(1);
+          a.href = REPO + '/blob/' + BRANCH + '/' + inRepo + (frag ? '#' + frag : '');
+          a.target = '_blank';
+          a.rel = 'noopener';
+          return;
+        }
+        var rel = new URL(parts[0], 'http://docs.invalid/' + dir).pathname.slice(1);
+        if (!/\.md$/.test(rel)) return;
+        var route = rel.replace(/(^|\/)README\.md$/, '$1').replace(/\.md$/, '');
+        a.setAttribute('href', '#/' + route + (frag ? '?id=' + frag : ''));
+      });
       // Page-relative images and <picture> sources.
       section.querySelectorAll('img[src], source[srcset]').forEach(function (el) {
         var attr = el.hasAttribute('srcset') ? 'srcset' : 'src';
