@@ -96,7 +96,7 @@ The philosophy of this layer descends from the [philosophy of the stack](README.
 
 Global options go before the command: `--vault DIR`, `--keys DIR`, `--cache-dir DIR`, `--cache-mode MODE` and `--color WHEN`. A vault that is not named is found from the current folder: the folder itself counts when it holds a Git repository, and a folder above it counts only when it also holds what a vault holds (`pages/`, `keys/allowed_signers` or the mark `conky init` leaves), so a command run deep inside some other project's repository never takes that repository for a vault.
 
-A relative `--keys` path does not work for a new actor: the key is made by `ssh-keygen` run inside the key directory, so the relative path is resolved a second time from there and the first write fails with `ssh-keygen -q failed: Saving key ... failed: No such file or directory`. Use an absolute path, as the examples on this page do.
+`--keys` may be relative: the vault turns it into an absolute path once, when it opens, because `ssh-keygen` makes a new actor's key while running inside the key directory.
 
 `post` flags are specified in [connectors](../reference/connectors.md#the-post-connector), and `conky connect post send`, `publish` and `take` are the three actions the architecture index does not spell out. In code they are `post.send`, `post.publish` and `post.take`, reached from `cli._in`.
 

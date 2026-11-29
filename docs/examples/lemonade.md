@@ -217,7 +217,7 @@ conky --vault stand read supplier
 conky --vault stand verify
 ```
 
-The demo refuses to write into a folder that already exists, so choose a new `--into` each time. Then try to break it: write `cups: -5` to `cooler` as `sam` with the command below and read the refusal in the log. The keys sit beside the vault, and `--keys` wants an absolute path.
+The demo refuses to write into a folder that already exists, so choose a new `--into` each time. Then try to break it: write `cups: -5` to `cooler` as `sam` with the command below and read the refusal in the log. The keys sit beside the vault.
 
 ```bash
 conky --vault stand --keys "$PWD/keys" write cooler 'cups=-5' --as sam

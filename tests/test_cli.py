@@ -78,3 +78,13 @@ def test_cli_missing_tool_says_what_to_install(
     assert main(["init", str(tmp_path / "v")]) == 1
     assert "install" in capsys.readouterr().err
     assert os.environ["PATH"] == str(tmp_path)
+
+
+def test_a_relative_key_directory_signs_from_any_working_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["--keys", "k", "init", "v"]) == 0
+    assert main(["--vault", "v", "--keys", "k", "write", "note", "text=hi", "--as", "maya"]) == 0
+    assert (tmp_path / "k" / "maya").exists()
+    assert main(["--vault", "v", "--keys", "k", "verify"]) == 0

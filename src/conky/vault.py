@@ -176,7 +176,9 @@ class Vault:
             raise BadInput(f"{self.path} is not a vault: create one with `conky init {self.path}`")
         self.pages_dir = self.path / "pages"
         self.signers = self.path / git.SIGNERS
-        self.keys_dir = Path(keys_dir) if keys_dir is not None else Path.home() / ".conky" / "keys"
+        keys = Path(keys_dir) if keys_dir is not None else Path.home() / ".conky" / "keys"
+        # Absolute once, here: ssh-keygen runs inside the key folder, so a relative path breaks.
+        self.keys_dir = keys.absolute()
         self.cache = cache if cache is not None else Cache.open()
 
     @classmethod
@@ -1130,6 +1132,12 @@ class Vault:
         elif not unchanged:
             self._write(watcher, changes, None, watcher, at, event["id"], depth + 1)
 
+    @arch.archetype(
+        "kind.codec",
+        "a person or a character writes it, a watch's codec reflex applies it",
+        "`kind: codec` and `bindings`: which field of one page becomes which field of another.",
+        doc="../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md",
+    )
     @arch.stage(
         "act",
         "stage.act.codec",
