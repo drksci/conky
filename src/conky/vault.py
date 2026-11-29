@@ -49,15 +49,13 @@ KINDS = arch.constant(
     "conky.vault.KINDS",
     "slot.event",
     "What an event is: a write or a refusal.",
-    doc="vault-format.md#commits",
+    doc="vault.md#commits",
 )
 CACHE_HIT = "hit"
 UNLIMITED = 1_000_000
 
 
-@arch.slot(
-    "slot.trailer", "trailer", "A key of a commit's trailer block.", doc="vault-format.md#commits"
-)
+@arch.slot("slot.trailer", "trailer", "A key of a commit's trailer block.", doc="vault.md#commits")
 class Trailer(StrEnum):
     """The keys of a commit's trailer block."""
 
@@ -82,7 +80,7 @@ class Trailer(StrEnum):
     "slot.refusal",
     "refusal",
     "The word a refusal's reason starts with.",
-    doc="rules-and-reactions.md#refusals",
+    doc="rules.md#refusals",
 )
 class Refusal(StrEnum):
     """The word a refusal's reason starts with, saying which law refused."""
@@ -164,7 +162,7 @@ class Ask:
     "part.vault",
     "layer.history",
     "A Git repository whose commits are the history.",
-    doc="vault-format.md#layout",
+    doc="vault.md#layout",
 )
 class Vault:
     """A Git repository of pages, with public keys tracked and private keys kept elsewhere."""
@@ -178,7 +176,9 @@ class Vault:
             raise BadInput(f"{self.path} is not a vault: create one with `conky init {self.path}`")
         self.pages_dir = self.path / "pages"
         self.signers = self.path / git.SIGNERS
-        self.keys_dir = Path(keys_dir) if keys_dir is not None else Path.home() / ".conky" / "keys"
+        keys = Path(keys_dir) if keys_dir is not None else Path.home() / ".conky" / "keys"
+        # Absolute once, here: ssh-keygen runs inside the key folder, so a relative path breaks.
+        self.keys_dir = keys.absolute()
         self.cache = cache if cache is not None else Cache.open()
 
     @classmethod
@@ -283,7 +283,7 @@ class Vault:
     @arch.data(
         "data.stream",
         "The Git history, the one stream every vault already has, read oldest first.",
-        doc="vault-format.md#commits",
+        doc="vault.md#commits",
     )
     def log(self) -> list[str]:
         """Return the history oldest first, one line per commit."""
@@ -320,12 +320,12 @@ class Vault:
     @arch.law(
         "law.page.commit",
         "Pages are the committed files, and a stray edit is refused or discarded.",
-        doc="vault-format.md#what-verify-checks",
+        doc="vault.md#what-verify-checks",
     )
     @arch.change(
         "place.runtime.verify",
         "Checking the history, never changing it.",
-        doc="vault-format.md#what-verify-checks",
+        doc="vault.md#what-verify-checks",
     )
     def verify(self) -> None:
         """Raise VerifyFailed naming the first problem in the tree, the objects or the history."""
@@ -355,7 +355,7 @@ class Vault:
     @arch.change(
         "place.runtime.rebuild",
         "Restoring the working tree from the history.",
-        doc="vault-format.md#rebuild",
+        doc="vault.md#rebuild",
     )
     def rebuild(self) -> None:
         """Restore the working tree to the committed state, discarding stray changes."""
@@ -387,7 +387,7 @@ class Vault:
         "law.name.claimed",
         "A name is claimed by first use and signs only as itself: a commit is signed by the key "
         "of the name it carries, and the signers only grow.",
-        doc="vault-format.md#what-verify-checks",
+        doc="vault.md#what-verify-checks",
     )
     def _check_signers(self, commit: str) -> None:
         """Raise VerifyFailed unless a commit only appends lines for names not yet listed.
@@ -458,24 +458,24 @@ class Vault:
     @arch.law(
         "law.event.seal",
         "Every change is signed and says what caused it.",
-        doc="vault-format.md#a-write",
+        doc="vault.md#a-write",
     )
     @arch.part(
         "part.event",
         "layer.history",
         "A commit: one write or one refusal.",
-        doc="vault-format.md#commits",
+        doc="vault.md#commits",
     )
     @arch.stage(
         "record",
         "stage.record.event",
         "Every stimulus and every action is an event, or a refusal.",
-        doc="vault-format.md#commits",
+        doc="vault.md#commits",
     )
     @arch.change(
         "place.runtime.record",
         "Signing every event and recording every refusal.",
-        doc="vault-format.md#commits",
+        doc="vault.md#commits",
     )
     def _record(
         self,
@@ -517,7 +517,7 @@ class Vault:
     @arch.law(
         "law.refusal.record",
         "A refused write is recorded as an empty commit, never dropped.",
-        doc="vault-format.md#a-refusal",
+        doc="vault.md#a-refusal",
     )
     def _refuse(
         self,
@@ -544,7 +544,7 @@ class Vault:
     @arch.change(
         "place.runtime.judge",
         "Judging rules, shape and limits before a write is kept.",
-        doc="rules-and-reactions.md#refusals",
+        doc="rules.md#refusals",
     )
     def _write(
         self,
@@ -631,7 +631,7 @@ class Vault:
     @arch.law(
         "law.rule.who",
         "A rule sees who is acting, `event.by`, and can ask whether a page lies within a space.",
-        doc="rules-and-reactions.md#who-may-write",
+        doc="rules.md#who-may-write",
     )
     def _scope(self, name: str, page: Page, actor: str) -> dict[str, Any]:
         """Return what a rule reads for a page: its fields, its space, its size and its text.
@@ -651,7 +651,7 @@ class Vault:
         "law.rule.proven",
         "An `each` rule is tried on the pages already within when it is written, so it lands only "
         "if it can be evaluated and holds for them.",
-        doc="rules-and-reactions.md#rules-and-spaces",
+        doc="rules.md#rules-and-spaces",
     )
     def _each_reason(
         self, name: str, page: Page, before: Page | None, actor: str
@@ -694,7 +694,7 @@ class Vault:
     @arch.change(
         "place.runtime.limit",
         "Enforcing the limits of an answer that is pages.",
-        doc="rules-and-reactions.md#an-answer-that-is-pages",
+        doc="rules.md#an-answer-that-is-pages",
         roadmap="R29",
     )
     def _breach(self, name: str, before: Page | None, page: Page, space: str) -> str | None:
@@ -737,7 +737,7 @@ class Vault:
     @arch.change(
         "place.runtime.bind",
         "Letting an answer give the space it writes into rules and reflexes, never asks.",
-        doc="rules-and-reactions.md#an-answer-that-is-pages",
+        doc="rules.md#an-answer-that-is-pages",
         roadmap="R39",
     )
     def _bind(
@@ -776,7 +776,7 @@ class Vault:
         "law.context.down",
         "A space hands its fields down: the nearest space wins, the first listed wins a tie, "
         "and a rule reads them as `space`.",
-        doc="rules-and-reactions.md#context-from-spaces",
+        doc="rules.md#context-from-spaces",
         roadmap="R22",
     )
     def _context(self, name: str, within: Any) -> dict[str, Any]:
@@ -832,14 +832,14 @@ class Vault:
         "part.space",
         "layer.space",
         "A page that others lie within, handing down its rules, with leaving judged.",
-        doc="rules-and-reactions.md#rules-and-spaces",
+        doc="rules.md#rules-and-spaces",
         roadmap="R29",
     )
     @arch.archetype(
         "kind.space",
         "a person or a character",
         "A page others name in `within`, with `rules`.",
-        doc="rules-and-reactions.md#rules-and-spaces",
+        doc="rules.md#rules-and-spaces",
         roadmap="R29",
     )
     def _walk(
@@ -893,7 +893,7 @@ class Vault:
     @arch.law(
         "law.pressure.notice",
         "Anything to be noticed is a pressure that triggers a reaction, not a wall.",
-        doc="rules-and-reactions.md#measures",
+        doc="rules.md#measures",
         roadmap="R2",
     )
     @arch.law(
@@ -911,7 +911,7 @@ class Vault:
         "part.watch",
         "layer.reflex",
         "Name a page whose writes make this page react.",
-        doc="rules-and-reactions.md#reactions",
+        doc="rules.md#reactions",
     )
     @arch.archetype(
         "kind.character",
@@ -924,51 +924,51 @@ class Vault:
         "kind.measure",
         "a person or a character",
         "A diary, a counter or any page with a self-watch.",
-        doc="rules-and-reactions.md#measures",
+        doc="rules.md#measures",
         roadmap="R2",
     )
     @arch.stage(
         "stimulus",
         "stage.stimulus.page",
         "Every write, a reaction included, is the stimulus for the pages that watch it.",
-        doc="rules-and-reactions.md#reactions",
+        doc="rules.md#reactions",
     )
     @arch.stage(
         "notice",
         "stage.notice.watch",
         "`on` names the page and `when` must be the boolean true.",
-        doc="rules-and-reactions.md#reactions",
+        doc="rules.md#reactions",
     )
     @arch.stage(
         "notice",
         "stage.notice.relation",
         "`on: within` and `on: link` notice a write by its place or its links, not its name.",
-        doc="rules-and-reactions.md#reactions",
+        doc="rules.md#reactions",
     )
     @arch.stage(
         "notice",
         "stage.notice.pressure",
         "A second self-watch entry whose `when` reads the number crossing a threshold.",
-        doc="rules-and-reactions.md#measures",
+        doc="rules.md#measures",
         roadmap="R2",
     )
     @arch.stage(
         "notice",
         "stage.notice.unchanged",
         "A reaction that leaves the page unchanged is not written.",
-        doc="rules-and-reactions.md#reactions",
+        doc="rules.md#reactions",
     )
     @arch.stage(
         "notice",
         "stage.notice.text",
         "`text` and `other_text` are the bodies of the watching page and of the page just "
         "written, so a watch can read what a page says.",
-        doc="rules-and-reactions.md#variables-in-scope",
+        doc="rules.md#variables-in-scope",
     )
     @arch.change(
         "place.runtime.react",
         "Running reactions after a write, depth first, bounded at 12.",
-        doc="rules-and-reactions.md#reactions",
+        doc="rules.md#reactions",
     )
     def _react(
         self, source: str, written: Page, commit: str, actor: str, at: str, depth: int
@@ -986,7 +986,7 @@ class Vault:
         "part.space.context",
         "layer.space",
         "A space handing down its fields, its words and its reflexes, and a page within several.",
-        doc="rules-and-reactions.md#reactions-handed-down",
+        doc="rules.md#reactions-handed-down",
         roadmap="R22",
     )
     @arch.law(
@@ -1033,7 +1033,7 @@ class Vault:
         "stage.notice.refusal",
         "`on: refusal` notices a refused write: the page refused, the page that tried it and "
         "the spaces the page lies within are told, and the entry reads `event.reason`.",
-        doc="rules-and-reactions.md#noticing-a-refusal",
+        doc="rules.md#noticing-a-refusal",
     )
     def _tell(
         self, page: str, changes: dict[str, Any], actor: str, at: str, refusal: Result, depth: int
@@ -1132,6 +1132,12 @@ class Vault:
         elif not unchanged:
             self._write(watcher, changes, None, watcher, at, event["id"], depth + 1)
 
+    @arch.archetype(
+        "kind.codec",
+        "a person or a character writes it, a watch's codec reflex applies it",
+        "`kind: codec` and `bindings`: which field of one page becomes which field of another.",
+        doc="../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md",
+    )
     @arch.stage(
         "act",
         "stage.act.codec",
@@ -1218,27 +1224,27 @@ class Vault:
         "stage.notice.event",
         "A watch entry reads `event`, the id of the change it is reacting to, so a case "
         "can mark what it met.",
-        doc="rules-and-reactions.md#variables-in-scope",
+        doc="rules.md#variables-in-scope",
     )
     @arch.stage(
         "notice",
         "stage.notice.settled",
         "A question is settled only while its recorded answer is still in place; "
         "an overwritten answer is asked again.",
-        doc="rules-and-reactions.md#asking-a-model",
+        doc="rules.md#asking-a-model",
     )
     @arch.stage(
         "think",
         "stage.think.retry",
         "An answer refused for a rule or its shape is asked again once, with the reason; a "
         "second refusal writes the entry's `otherwise` text or stops.",
-        doc="rules-and-reactions.md#when-an-answer-is-refused",
+        doc="rules.md#when-an-answer-is-refused",
     )
     @arch.stage(
         "think",
         "stage.think.ask",
         "A prompt whose embeds are resolved and recorded as `Read`.",
-        doc="rules-and-reactions.md#asking-a-model",
+        doc="rules.md#asking-a-model",
         roadmap="R4",
     )
     @arch.stage(
@@ -1314,13 +1320,13 @@ class Vault:
         "stage.think.budget",
         "A page's asks are counted from the history, and an ask past its budget is refused for "
         "limit before any model is called.",
-        doc="rules-and-reactions.md#a-budget",
+        doc="rules.md#a-budget",
         roadmap="R17",
     )
     @arch.change(
         "place.runtime.budget",
         "Counting a page's asks from the history and stopping the one past its budget.",
-        doc="rules-and-reactions.md#a-budget",
+        doc="rules.md#a-budget",
         roadmap="R17",
     )
     def _budget(self, name: str, page: Page) -> tuple[str, int] | None:
@@ -1492,7 +1498,7 @@ class Vault:
         "act",
         "stage.act.field",
         "The answer is written to `into` by the asking page.",
-        doc="rules-and-reactions.md#asking-a-model",
+        doc="rules.md#asking-a-model",
         roadmap="R4",
     )
     def _answered(
@@ -1538,14 +1544,14 @@ class Vault:
     @arch.law(
         "law.answer.pages",
         "An answer is pages, so a character can make notes, characters, spaces and rules.",
-        doc="rules-and-reactions.md#an-answer-that-is-pages",
+        doc="rules.md#an-answer-that-is-pages",
         roadmap="R29",
     )
     @arch.stage(
         "act",
         "stage.act.page",
         "Each page is a write by the asker inside the named space.",
-        doc="rules-and-reactions.md#an-answer-that-is-pages",
+        doc="rules.md#an-answer-that-is-pages",
         roadmap="R29",
     )
     @arch.judged(

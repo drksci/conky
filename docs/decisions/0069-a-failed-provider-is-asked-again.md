@@ -2,7 +2,7 @@
 kind: decision
 title: A provider that fails for a passing reason is asked again
 status: accepted
-date: 2026-12-06
+date: 2026-11-29
 source: maintainers
 arch:
   covers:
@@ -15,7 +15,7 @@ arch:
 
 ## Context
 
-- The spec `conky-workspace/specs/118-a-failed-provider-is-asked-again.md` identified that a provider that fails for a transient reason was never retried. The lab's connector lost four turns in forty seconds to a transient `claude` failure in run 9, each one costing the asking page its answer and writing a plain sentence. The GAP was confirmed by probing a clean clone of conky where a command that exits 1 once and answers on the second try was run once and the page was given the plain sentence.
+- A provider that failed for a transient reason was never tried again. A character driving a program through a connector could lose several turns in a minute to a command provider that failed once, each failure costing the asking page its answer and writing the plain sentence in its place. A command that exits 1 once and answers on the second try showed it: run once, the page was given the plain sentence.
 - Conky's law "It always works" says a missing or failing piece lowers the result and says so, and a fallback is tried in a stated order. The order among providers existed (named page, then detection, then the plain sentence), but no provider was tried more than once.
 - Prior art: a retry policy with a maximum number of attempts and a set of retryable status codes (gRPC's retry policy, HTTP `Retry-After` and the 408, 429 and 5xx codes in RFC 9110 and RFC 6585), with capped backoff but no randomness so that two runs wait the same.
 

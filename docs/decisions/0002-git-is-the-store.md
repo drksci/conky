@@ -31,7 +31,7 @@ arch:
 
 ## Decision
 
-A vault is a Git repository, and conky keeps no log of its own. An event is a commit and a seal is its signature, made with Git's native SSH signing. The history is the authority and state is a projection of it: what is not recorded did not happen, and a refused write is recorded too, as an empty signed commit. The format is written out in [the vault format](../reference/vault-format.md).
+A vault is a Git repository, and conky keeps no log of its own. An event is a commit and a seal is its signature, made with Git's native SSH signing. The history is the authority and state is a projection of it: what is not recorded did not happen, and a refused write is recorded too, as an empty signed commit. The format is written out in [the vault format](../reference/vault.md).
 
 What Git replaces:
 

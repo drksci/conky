@@ -22,7 +22,7 @@ Every change is already a signed entry that names its cause, so the history is a
 
 ## What was built
 
-Two trailers make activity readable from the history alone ([vault format](../reference/vault-format.md)).
+Two trailers make activity readable from the history alone ([vault format](../reference/vault.md)).
 
 - `Read: <page>`. When a page asks a model, the commit that records the answer carries one `Read` trailer for each distinct page whose content was embedded in the prompt, in order of first use. `conky log` shows it after the model marker, as `read a, b`.
 - `From: <space>`. When a write is refused by a rule that came from a space, the refusal commit carries a `From` trailer naming that space, beside the reason text. `conky log` shows it as `from <space>`.

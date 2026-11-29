@@ -264,6 +264,8 @@ def doc_rows() -> tuple[dict[str, Row], list[tuple[Path, dict]], dict[str, dict]
     flows: dict[str, dict] = {}
     for folder in ("ideas", "decisions"):
         for path in sorted((DOCS / folder).glob("*.md")):
+            if path.name == "README.md":
+                continue
             text = path.read_text(encoding="utf-8")
             match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
             meta = yaml.safe_load(match.group(1)) if match else {}

@@ -93,7 +93,7 @@ class ShapeError(Exception):
     "part.page",
     "layer.history",
     "Markdown with frontmatter, serialised the same way every time.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 @dataclass
 class Page:
@@ -323,7 +323,7 @@ def _codec_ok(value: Any) -> bool:
 @arch.change(
     "place.page.field",
     "Fields, body, `within`, `rules` and `watch`, only by a write.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 def apply(page: Page, changes: dict[str, Any], body: str | None) -> Page:
     """Return the page after changes and body, normalised through its serialised form."""
@@ -416,7 +416,7 @@ def _watch_head(entry: dict[str, Any]) -> dict[str, Any]:
 @arch.data(
     "data.document",
     "A page: Markdown with frontmatter, small, in the present tense.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 def serialize(page: Page) -> str:
     """Return the page as Markdown: reserved keys, then fields by name, then the body."""
@@ -515,7 +515,7 @@ CONTEXT_CAP = arch.constant(
     "slot.key",
     "Most spaces whose words an embedded context shows before it counts the rest; "
     "the length of one space's words is not capped.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 MEMBERS_CAP = arch.constant(
     20,
@@ -523,7 +523,7 @@ MEMBERS_CAP = arch.constant(
     "conky.page.MEMBERS_CAP",
     "slot.key",
     "Most lines an embedded list of members shows before it counts the rest.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 EMBED_DEPTH = arch.constant(
     3,
@@ -532,7 +532,7 @@ EMBED_DEPTH = arch.constant(
     "slot.key",
     "Deepest an embed is followed: one written in a prompt or a page read is at depth 1, one "
     "written in the text it brought in is at depth 2.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 
 
@@ -619,7 +619,7 @@ def _unordered(space: str, scores: dict[str, float | None], lookup: dict[str, Pa
     "law.embed.proven",
     "A `first` is tried on the members already within when it is written and lands only if it "
     "gives one of those it reads a number; a failure met on reading is said in what is shown.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 def unshown(space: str, lookup: dict[str, Page]) -> str | None:
     """Return why the `first` of space cannot land: it reads members and scores none of them."""
@@ -637,7 +637,7 @@ def unshown(space: str, lookup: dict[str, Page]) -> str | None:
 @arch.law(
     "law.embed.shows",
     "A space says how its members are shown, and the order is worked out on reading, never stored.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
     roadmap="R40",
 )
 def _members_text(space: str, lookup: dict[str, Page]) -> str | None:
@@ -786,24 +786,24 @@ def _embed_text(name: str, field: str | None, lookup: dict[str, Page]) -> str | 
     "layer.history",
     "`![[page]]`, `![[page#field]]`, `![[space#members]]` or `![[page#context]]`, "
     "resolved on read and in prompts.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 @arch.law(
     "law.embed.anonymous",
     "An embed shows a page's words and nothing about who wrote them.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 @arch.law(
     "law.embed.followed",
     "An embed in the text an embed brings in is followed to a stated depth; a loop or a deeper "
     "embed is cut and said in what is shown, and what was cut is not read.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 @arch.law(
     "law.embed.context",
     "A prompt that embeds a page's context is told what its spaces say, so joining a space "
     "changes what a character is told and leaving it takes that away.",
-    doc="vault-format.md#pages",
+    doc="vault.md#pages",
 )
 def resolve_text(
     text: str,

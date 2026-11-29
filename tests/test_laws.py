@@ -646,7 +646,8 @@ def test_an_answer_cannot_remove_or_replace_what_its_space_has(
     (tmp_path / "stand" / "answer.txt").write_text(asks, encoding="utf-8")
     assert w(vault, "ticket", {"n": 2}).ok
     assert vault.read("den").watch == kept.watch
-    assert "must use set" in git(vault.path, "log", "--format=%B", "-8")
+    # A space without a budget may not be given reflexes that ask (decision 0070).
+    assert "ask only when the space has a budget" in git(vault.path, "log", "--format=%B", "-8")
     vault.verify()
 
 

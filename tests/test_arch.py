@@ -8,7 +8,7 @@ from conky import arch
 
 
 def test_a_marker_returns_what_it_marks_and_registers_a_fact():
-    @arch.law("a-test-law", "A statement.", doc="vault-format.md")
+    @arch.law("a-test-law", "A statement.", doc="vault.md")
     def marked() -> int:
         return 3
 

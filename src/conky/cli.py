@@ -343,7 +343,7 @@ def _in(
 @arch.part(
     "part.cli.command",
     "layer.edge",
-    "`init write ask model read log verify rebuild connect demo assimilate cache export`.",
+    "`init write ask model read log verify rebuild connect demo assimilate cache export theatre`.",
     doc="cli.md#commands",
 )
 @arch.stage(

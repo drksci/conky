@@ -5,14 +5,9 @@ status: idea
 date: 2026-11-20
 source: maintainers
 arch:
+  covers:
+  - kind.codec
   items:
-  - kind: archetype
-    name: kind.codec
-    by: a character
-    layer: layer.character
-    text: A page of bindings from one tree to another, written once by thought and applied by reflex.
-    state: idea
-    roadmap: R11g
   - kind: flow
     name: flow.codec.revise
     title: A codec written and revised on surprise

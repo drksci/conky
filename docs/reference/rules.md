@@ -2,19 +2,23 @@
 kind: reference
 title: Rules and reactions
 status: current
-date: 2026-11-20
+date: 2026-11-29
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Stage section](../primitives#stage) for the philosophy and the [vocabulary](vocabulary) for every name. The four-layer stack: Stage, Backstage, Basement, Router - this page describes Stage (rules, watches) and parts of Basement (refusals, write path).
-
----
-
 
 # Rules and reactions
 
-This page specifies how a write is checked, how pages react to each other and how a measure is built from the same parts. The stored format is in [vault format](vault-format.md).
+The exact lookup page for the reflex layer: the expression language, rules, spaces as they bear on rules, watches, measures, budgets, the codec reflex, refusals and limits. For a guided tour read [reflexes](../primitives/reflexes.md) and [spaces](../primitives/spaces.md) first. The stored format is in [vault format](vault.md), and every name is in the [vocabulary](vocabulary.md).
+
+| Looking for | Go to |
+|---|---|
+| What an expression may contain | [Expressions](#expressions), [Language at a glance](#language-at-a-glance) |
+| Every function with its signature | [Text functions](#text-functions), [Functions that read the vault](#functions-that-read-the-vault) |
+| Every name an expression can read | [Variables in scope](#variables-in-scope) |
+| In what order a write is judged | [Order of judgement](#order-of-judgement) |
+| What a watch entry may hold | [Reactions](#reactions), [Reactions handed down](#reactions-handed-down), [The codec reflex](#the-codec-reflex) |
+| Why a write was turned away | [Refusals](#refusals), [Refusal wording](#refusal-wording) |
+| Every number that bounds something | [Limits](#limits) |
 
 ## Expressions
 
@@ -67,11 +71,43 @@ An expression can take text apart with these functions. All but `captures` and `
 | `captures(text, pattern)` | The groups of the first match of a Python regular expression as a list of text, or the whole match when the pattern has no group, or an empty list when it does not match. Not in the standard. | `'x=1 y=2'.captures('x=(\\d+) y=(\\d+)')` is `['1', '2']` |
 | `capturesAll(text, pattern)` | The first group of every match of a Python regular expression as a list of text, or the whole match when the pattern has no group, or an empty list when nothing matches. Not in the standard. | `'**a** and **b**'.capturesAll('\\*\\*(.+?)\\*\\*')` is `['a', 'b']` |
 
-One more function reads the vault. `terms(text)` gives the sorted names of the pages whose `aka` phrases the text uses, as a list of text ([decision 0044](../decisions/0044-a-page-is-known-by-its-phrases.md)). It is usable in rules, in watch `when` and `set` and in `shows.first`, and it reads the pages that exist when the expression is evaluated. So does `within(name, space)`, which is true when the page `name` exists and lies within `space` ([Who may write](#who-may-write)). A phrase is recognised as whole words, without regard to case, with runs of whitespace as one space and a trailing `'s` allowed. `terms(space.heard).filter(t, terms(text).contains(t)).size()` is how many terms a member shares with what a space heard.
+### Functions that read the vault
+
+Two functions look at the pages that exist at the moment of evaluation and nothing else. They are available in rules, in a watch `when` and `set`, and in `shows.first`.
+
+| Function | Signature | Gives | Example |
+|---|---|---|---|
+| `terms` | `terms(text) -> list of text` | The sorted names of the pages whose `aka` phrases the text uses. | `terms(other_text).size() > 0` |
+| `within` | `within(name, space) -> bool` | Whether the page `name` exists and lies within `space`, by any path, the theatre included when it exists. A name that is not a page is within nothing. | `within(event.by, 'staff')` |
+
+Both take text of at most 65536 characters. Phrases for `terms` are recognised as described below.
+
+`terms(text)` gives the sorted names of the pages whose `aka` phrases the text uses, as a list of text ([decision 0044](../decisions/0044-a-page-is-known-by-its-phrases.md)). It is usable in rules, in watch `when` and `set` and in `shows.first`, and it reads the pages that exist when the expression is evaluated. So does `within(name, space)`, which is true when the page `name` exists and lies within `space` ([Who may write](#who-may-write)). A phrase is recognised as whole words, without regard to case, with runs of whitespace as one space and a trailing `'s` allowed. `terms(space.heard).filter(t, terms(text).contains(t)).size()` is how many terms a member shares with what a space heard.
 
 The standard has no `captures`. Its regular-expression extension has `regex.extract` and `regex.extractAll`, which need optional values, allow one group and carry a namespaced name that cel-python cannot register as a method, so `captures` and `capturesAll` stand in until a need for the standard form is shown. The standard `int('12')` and `double('1.5')` already turn captured text into a number, so `int(line.captures('n=(\\d+)')[0])` reads a number out of a line. A pattern that does not match gives an empty list, and indexing it is an evaluation error, so a rule that reads such a number refuses a line without one.
 
 Every function is pure. Text over 65536 characters, a result over 65536 characters, or a pattern over 256 characters is an evaluation error, handled like any other failing expression ([Refusals](#refusals)). The limits bound the cost of a call but do not make every pattern fast: a pattern can still backtrack for a long time on an input under the limit.
+
+## Language at a glance
+
+The language is CEL as cel-python implements it, with the changes named under [What an expression costs](#what-an-expression-costs). Every line below was run against the runtime.
+
+| Form | Example | Gives |
+|---|---|---|
+| Arithmetic | `1 + 2 * 3`, `10 % 3`, `7 / 2` | `7`, `1`, `3` (whole numbers divide to a whole number) |
+| Comparison | `'a' < 'b'`, `page.cups >= 0` | a boolean |
+| Logic | `!x`, `a && b`, `a \|\| b`, `c ? 1 : 2` | a boolean, or the chosen branch |
+| Membership | `'a' in ['a', 'b']` | `true` |
+| Field and index | `page.cups`, `page.list[0]`, `{'a': 1}['a']` | the value |
+| Presence | `has(page.cups)` | whether the field exists; reading a missing field is an error |
+| Size | `size(x)`, `x.size()` | the length of a text, list or map |
+| Text tests | `contains`, `startsWith`, `endsWith`, `matches` | a boolean |
+| List macros | `exists`, `all`, `exists_one`, `map`, `filter` | see below |
+| Conversion | `int('12')`, `double('1.5')`, `string(5)`, `bool(true)` | the converted value |
+
+A list macro takes a name and an expression: `[1, 2, 3].filter(x, x > 1)` is `[2, 3]`, `[1, 2].map(x, x * 2)` is `[2, 4]` and `[1, 2, 3].exists_one(x, x == 2)` is `true`. The name is bound inside the expression and is not a variable read from outside.
+
+A result a page cannot store, such as a type or a timestamp, is an evaluation error when it would be written. Results that can be stored are booleans, numbers, text, lists, maps and null. Names that CEL has in other implementations but this one lacks, such as `max` and `upperAscii`, fail as undeclared references.
 
 ## Variables in scope
 
@@ -144,26 +180,100 @@ A space hands down its fields as `space`. For a page, the runtime starts from th
 
 Reading a field no space has is an error, as `page` is: the rule is refused as failing to evaluate, and the reason says which field was read on which thing. When another thing in scope has a field of that name, the reason says to read it there: `space.cash does not exist here: this page has cash, read it as page.cash`. A rule that may run where the context is missing guards it, as in `!has(space.limit) || page.cups <= space.limit`.
 
-A write is judged only when its page is written. Changing a field of a space does not re-judge the pages within it; their next write meets the new value. A missing space is passed over, and the walk of rules refuses it, as it refuses a loop back to the page. Reactions handed down and embeds of context are not built.
+A write is judged only when its page is written. Changing a field of a space does not re-judge the pages within it; their next write meets the new value. A missing space is passed over, and the walk of rules refuses it, as it refuses a loop back to the page.
+
+## Order of judgement
+
+A write passes these checks in order, and the first that fails is the refusal. Nothing is committed before the last one passes.
+
+| # | Check | Refused as |
+|---|---|---|
+| 1 | The write is not nested deeper than 12 | `cycle` |
+| 2 | The page name is not a watch relation (`within`, `link`, `refusal`) | `shape` |
+| 3 | A write bound to a space does not set `budget`, and does not change the space itself except by adding `rules` or `watch` entries | `limit` |
+| 4 | The changes apply: reserved keys and fields have the right shape, `rules` and `watch` entries parse and read only names their place has, a `theatre` page is within nothing | `shape` |
+| 5 | A provider page is well formed, and a `shows` that is written orders the members it is given | `shape` |
+| 6 | A space with an `each` watch entry that asks has a budget | `limit` |
+| 7 | A write bound to a space stays inside it ([An answer that is pages](#an-answer-that-is-pages)) | `limit` |
+| 8 | The page's own plain rules hold | `rule` |
+| 9 | The `each` rules of every space above it hold, nearest first, each space once | `rule` |
+| 10 | When `within` changed: the `each` rules of the spaces it left hold, for the page as it would be | `rule` |
+| 11 | An `each` rule being added holds for every page already within the space | `rule` |
+| 12 | The page is written as a signed commit, carrying `Budget` when `budget` was set | kept |
+| 13 | Reactions run, in order of page name, each one starting again at check 1 one level deeper | kept |
+
+Checks 8 and 9 run before 10, and 8 to 10 before 11. A refusal records the check that failed, and tells the pages in relation to it ([Noticing a refusal](#noticing-a-refusal)).
 
 ## Refusals
 
-A write that cannot hold is refused and recorded as an empty signed commit that changes no page ([vault format](vault-format.md#a-refusal)). The reason starts with one of these:
+A write that cannot hold is refused and recorded as an empty signed commit that changes no page ([vault format](vault.md#a-refusal)). The reason starts with one of these:
 
 | Reason | When |
 |---|---|
-| `shape` | A reserved key or field is malformed: `within` is not a page name, `rules` is not a list of conditions and `each` mappings, `watch` is not a list of entries with `on`, `when` and exactly one of `set` or `ask` (an `ask` has a `prompt` and `into`, `writes` or both, and no keys beyond those in [Asking a model](#asking-a-model)), or a field name is not text. A rule or a watch expression does not parse or reads a name its place does not have (see [Rules and spaces](#rules-and-spaces)). |
+| `shape` | A reserved key or field is malformed: `within` is not a page name, a `budget`, `aka`, `shows`, `kind` or `bindings` has the wrong form, `rules` is not a list of conditions and `each` mappings, `watch` is not a list of entries with `on`, `when` and exactly one of `set`, `ask` or `codec` (an `ask` has a `prompt` and `into`, `writes` or both, and no keys beyond those in [Asking a model](#asking-a-model)), or a field name is not text. A rule or a watch expression does not parse or reads a name its place does not have (see [Rules and spaces](#rules-and-spaces)). |
 | `rule` | A rule is false, fails to evaluate, or cannot be reached, or an `each` rule being added breaks a page already within the space: the `within` chain loops back on itself, or names a space that does not exist. The reason names the rule and the space it came from, or gives the rule's own words in place of the rule ([a rule that says why](#a-rule-that-says-why)). |
 | `cycle` | Reactions are nested deeper than 12. |
 | `watch` | A watch condition or value failed to evaluate. The refusal is recorded against the watching page. |
 | `model` | A question to a model could not be asked or was not answered. The refusal is recorded against the asking page. See [Asking a model](#asking-a-model). |
-| `limit` | A write bound to a space broke a limit of that space, whether it is a page of an answer or a letter from another theatre ([connectors](connectors.md#the-post-connector)): it is outside that space, or it names a secret or a command, or one of its watch entries would write outside the space. See [An answer that is pages](#an-answer-that-is-pages). Also an ask that the budget of the page does not allow: see [A budget](#a-budget). |
+| `limit` | A write bound to a space broke a limit of that space, whether it is a page of an answer or a letter from another theatre ([connectors](connectors.md#the-post-connector)): it is outside that space, or it names a secret or a command, or one of its watch entries would write outside the space. See [An answer that is pages](#an-answer-that-is-pages). Also an ask that the budget of the page does not allow ([A budget](#a-budget)), and an `each` watch entry that asks on a space with no budget to hand down ([Reactions handed down](#reactions-handed-down)). |
+
+### Refusal wording
+
+Most reasons are worded in `src/conky/voice.md`. Some are fixed in the code instead, and they are listed here as they stand. A name in capitals is filled in.
+
+| Reason, as recorded | Where it comes from |
+|---|---|
+| `cycle: reactions nested deeper than 12` | vault code |
+| `shape: NAME names a watch relation: use another page name` | vault code, for the names `within`, `link` and `refusal` |
+| `shape: A watch entry needs on (page name, within, link or refusal), when (text) and either set (field: text) or ask (prompt, ...)` | `voice.md`, `watch-shape` |
+| `shape: EXPRESSION reads NAMES, which is not here: the names allowed are page, space, size, text, event, asks` | rules code; a watch adds `other`, `other_text`, `other_size`, `other_name` |
+| `shape: EXPRESSION is not a valid expression` | rules code |
+| `shape: event has no field NAME here: it has kind, by, reason, id. Read one of those, as in event.by.` | `voice.md`, `event-field` |
+| `shape: The name members is taken: ...` and `The name context is taken: ...` | `voice.md`; these are field names |
+| `shape: kind must be 'codec' or absent` | page code |
+| `shape: bindings must be a list of from/to maps: ...`, `from must be a JSON Pointer: ...`, `to must be a non-empty field name` | page code |
+| `rule: RULE (from SPACE) is false`, or the rule's own words `(from SPACE)` | vault code |
+| `rule: RULE (from SPACE) failed to evaluate: WHY` | vault code |
+| `rule: RULE (from SPACE) is false for MEMBER, within it` | vault code, an `each` rule being added |
+| `rule: space NAME does not exist` and `rule: within chain loops back to NAME` | vault code |
+| `watch: WHEN (on PAGE) failed: WHY`, with `from SPACE` after the page for a handed-down entry | vault code |
+| `limit: A space cannot hand down an ask until it has a budget to share. ...` | `voice.md`, `each-watch-ask` |
+| `limit: Page NAME has made all N asks that the budget of HOLDER allows, ...` | `voice.md`, `budget-spent` |
+| `limit: Page NAME is written by an answer into SPACE, so it cannot set a budget: ...` | `voice.md`, `budget-bound` |
+| `limit: page NAME is not within space SPACE: set within to it or a space inside it` | vault code |
+| `limit: page NAME lies outside space SPACE, so this write cannot change it` | vault code |
+| `limit: page NAME names a secret or a command, which a write bound to a space may not: ...` | vault code |
+| `limit: a watch entry of NAME writes into TARGET, outside space SPACE: ...` | vault code |
+| `limit: page NAME is the space this write is bound to, so it cannot change it: use another page name` | vault code |
+| `limit: space NAME does not exist, so an answer cannot make it` and `limit: page NAME is the space this answer writes into: ...` | vault code |
+| `limit: a space can be given reflexes that ask only when the space has a budget to hand down: ...` | vault code |
+| `shape: page block NAME: WHY` | vault code, a malformed block in an answer |
+| `model: no model from PROVIDER answered: WHY`, `model: no model answered, so no pages were written: ...` | vault code ([providers](providers.md)) |
+
+Moving these strings into `voice.md` is not done. The first word of every reason is one of the six in the table above.
 
 Values given to a write must be plain data: text, numbers, booleans, lists and maps. Anything else is rejected before any commit is made.
 
+## Limits
+
+| Limit | Value | Where it applies | What happens past it |
+|---|---|---|---|
+| Reaction depth | 12 | Every chain of reactions, asks, answer pages and codec writes | The next write is refused for `cycle`. A refusal recorded past it tells nobody. |
+| Text in a function | 65536 characters | Every input and every result of a text function, and the argument of `terms` and `within` | An evaluation error |
+| Pattern in `captures`, `capturesAll` | 256 characters | The pattern argument | An evaluation error |
+| Page name | `[a-z0-9][a-z0-9_-]{0,63}` | Page names, actor names, `on`, `provider`, `writes`, codec `from`, `to`, `by` | `shape` |
+| `asks.left` with no budget | 1000000 | A page with no budget of its own or from a space | Not a limit: it reads as large |
+| `aka` phrase | at least 2 characters | Each phrase in `aka` | `shape` |
+| Context shown | 5 spaces | `![[page#context]]` | A line counts the rest; the theatre keeps the last place |
+| Members shown | 20 lines | `![[space#members]]` without a `shows` of its own | A line counts the rest |
+| Embed depth | 3 | Embeds inside embeds | The cut is said in what is shown |
+| Answer retries | 1 | A refused answer | See [When an answer is refused](#when-an-answer-is-refused) |
+
+Expressions have no clock, no randomness and no input or output, so no limit of time or memory is needed beyond those above. A pattern can still backtrack for a long time on an input under the limit.
+
 ## Reactions
 
-A page watches another page, or itself, through entries in `watch`. Each entry has a page to watch (`on`), a condition (`when`) and one action, `set` or `ask`. An entry with `set` looks like this:
+A page watches another page, or itself, through entries in `watch`. Each entry has a page to watch (`on`), a condition (`when`) and one action: `set`, `ask` or `codec`. An entry with `set` looks like this:
 
 ```yaml
 watch:
@@ -213,6 +323,45 @@ An entry with `on: refusal` reacts to a refused write of any kind, after the ref
 
 The entry says what picks the refusal up. A `set` that counts refusals is a reflex and asks no model. An `ask` to a small provider is a faculty. An `ask` to the character's own provider is the character. A second entry on the same page can read what the first counted, so the cheapest layer that can deal with a refusal does, and only a count past a threshold reaches the character.
 
+## The codec reflex
+
+A watch entry may carry `codec` in place of `set` or `ask`. It copies fields from one page to another by a table of bindings, with no expression and no model call ([decision 0071](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md)).
+
+```yaml
+# senses.md
+watch:
+  - on: senses
+    when: "true"
+    codec: {from: senses, to: resident, by: room-codec}
+```
+
+```yaml
+# room-codec.md
+kind: codec
+bindings:
+  - {from: /temp, to: temperature}
+  - {from: /humidity, to: wetness}
+```
+
+| Key | Meaning |
+|---|---|
+| `codec.from` | The page read. Required, a page name. |
+| `codec.to` | The page written. Required, a page name. It may be the watching page. |
+| `codec.by` | The codec page. Optional, a page name. Without it, the nearest space above the source whose `kind` is `codec` is used. |
+| `kind: codec` | The only value `kind` may take, and it may be left out. |
+| `bindings` | A list of `{from, to}` maps. `from` is a JSON Pointer that starts with `/` into the source page's fields. `to` is a field name on the target. |
+
+How it runs, as the code does it:
+
+- The entry fires when its `on` and `when` say so, like any entry. It may not also carry `set` or `ask`.
+- Each binding walks its pointer through the source page's fields. A pointer that leads nowhere is skipped without a refusal. Reserved keys and the body are not fields and cannot be read.
+- A binding is written only when the value differs from the field the target already has, so a codec settles. When no binding differs, nothing is written.
+- The write is one ordinary write by the watching page, judged by the target's rules and the rules of its spaces. It carries `Cause` (the commit that fired the entry), `Read` (the source, when it is not the target) and `From` (the codec page).
+- A missing source page, a missing codec page or a `bindings` that is not a list does nothing and refuses nothing.
+- The write sits two levels below the write that fired the entry, one for the codec and one for the write it makes.
+
+A binding is a path and a field name. It cannot compute. A value that must be computed is computed by a `set` entry on the target, after the codec has copied the raw value.
+
 ## Asking a model
 
 A watch entry may carry `ask` in place of `set`. It puts to a model a question that state cannot answer and writes the answer back as an ordinary change ([decision 0019](../decisions/0019-providers-are-pages.md)).
@@ -229,23 +378,23 @@ watch:
     writes: den             # optional: a space the answer may write pages into
 ```
 
-An entry has `set` or `ask`, never both. An `ask` has `prompt`, and `into` or `writes` or both, and may have `provider` and `otherwise`. All are text, and `provider` and `writes` are page names. Anything else is refused with reason `shape`. Without `provider` a model is detected from the environment ([detection](providers.md#detection)).
+An entry has `set`, `ask` or `codec`, never two of them. An `ask` has `prompt`, and `into` or `writes` or both, and may have `provider` and `otherwise`. All are text, and `provider` and `writes` are page names. Anything else is refused with reason `shape`. Without `provider` a model is detected from the environment ([detection](providers.md#detection)).
 
 When the entry fires, in order:
 
-1. Embeds in `prompt` are resolved as when a page is read ([vault format](vault-format.md#pages)): `![[page#field]]` reads one field and `![[page]]` reads a whole body, and `![[space#members]]` lists the pages within a space, in the order and to the length the space's `shows` states, and `![[page#context]]` gives what the spaces above the page say, nearest first. A change to any of them changes the resolved prompt, so the skip rule asks again.
+1. Embeds in `prompt` are resolved as when a page is read ([vault format](vault.md#pages)): `![[page#field]]` reads one field and `![[page]]` reads a whole body, and `![[space#members]]` lists the pages within a space, in the order and to the length the space's `shows` states, and `![[page#context]]` gives what the spaces above the page say, nearest first. A change to any of them changes the resolved prompt, so the skip rule asks again.
 2. With `writes`, the fixed instruction for pages ([An answer that is pages](#an-answer-that-is-pages)) is placed ahead of the resolved prompt, so the author's question is the last thing the model reads. The skip rule applies. The watching page keeps a field `<into>_asked` holding the SHA-256 hex digest of the resolved prompt together with the answer it got, or `writes_asked` when the entry has no `into` (the digest then covers the prompt alone). If `into` is present (or the entry has none) and the field matches the resolved prompt and the answer now in `into`, nothing is asked and nothing is written. A question is settled only while its answer is still in place: when another entry or a write has changed `into`, the same prompt is asked again. Otherwise a settled question is never asked twice, so a loop settles. The depth limit of 12 still applies, checked before the model is called.
 3. The provider page, if one is named, is read ([providers](providers.md)) and the model is called once. Without one, or when it fails, detected models are tried in order.
 4. If no model answered, the `otherwise` text or a built-in sentence is written to `into` and `<into>_asked` is left out, so a later ask with a model replaces it ([when no model answers](providers.md#when-no-model-answers)).
 5. The trimmed answer is written to `into`, together with `<into>_asked`, in one write by the watching page. It carries `Cause` like any reaction and is checked against the page's rules and its spaces' rules. A refused answer is recorded as a refusal and the field keeps its value, and when a rule refused it the question is asked again ([When an answer is refused](#when-an-answer-is-refused)).
 
-The commit records the question and the model ([vault format](vault-format.md#a-model-answer)). Reading the history needs no model call.
+The commit records the question and the model ([vault format](vault.md#a-model-answer)). Reading the history needs no model call.
 
 ### An answer that is pages
 
 With `writes`, the answer may hold pages as well as text, so that a character can organise itself: make notes, other characters, spaces and rules. The key names a space, and the character may write only inside it. `writes` is the verb for what a page does to a space, as `watch` is for what it does to another page. Without the key an answer is text, as before.
 
-**The format.** The reply is cut into lines. A line that reads exactly `=== page: <name> ===` starts a page and names it. The page is Markdown with frontmatter, as in [vault format](vault-format.md#pages), and runs to the next header line or to a line that reads exactly `=== end ===`. Text before the first header, and text after an `=== end ===`, is the plain answer. If the entry has `into`, the plain text goes there, with the empty string when there is none. Leading and trailing blank lines of a page are ignored. This instruction is placed ahead of the prompt, so authors do not restate it. It is built from the same constants the parser cuts on, so the example page in it is one the parser accepts. The runtime is nobody, so these lines are narrated in the third person and shown in italics as stage directions: a page's own words, with their "I" and "you", always come from a page. The words live in `src/conky/voice.md`. `<page>` is the asking page, and the sentence about what the space holds is present only when the prompt itself embeds `![[<space>#members]]`:
+**The format.** The reply is cut into lines. A line that reads exactly `=== page: <name> ===` starts a page and names it. The page is Markdown with frontmatter, as in [vault format](vault.md#pages), and runs to the next header line or to a line that reads exactly `=== end ===`. Text before the first header, and text after an `=== end ===`, is the plain answer. If the entry has `into`, the plain text goes there, with the empty string when there is none. Leading and trailing blank lines of a page are ignored. This instruction is placed ahead of the prompt, so authors do not restate it. It is built from the same constants the parser cuts on, so the example page in it is one the parser accepts. The runtime is nobody, so these lines are narrated in the third person and shown in italics as stage directions: a page's own words, with their "I" and "you", always come from a page. The words live in `src/conky/voice.md`. `<page>` is the asking page, and the sentence about what the space holds is present only when the prompt itself embeds `![[<space>#members]]`:
 
 ```
 *<page> can keep pages in <space>. Whatever <page> writes outside a page is its reply. A page is kept when it is written like this:*
@@ -282,7 +431,7 @@ watch:
 
 **The limits.** The runtime enforces each, and none depends on the prompt.
 
-1. A page must be within the named space, directly or through spaces inside it, after the write. A page that already exists must be within it before the write too, so an answer cannot take hold of a page outside the space by naming it. The space page itself is outside, with one exception: a block that names it is allowed when it holds `rules`, `watch` or both and nothing else, no other field and no body. Its entries are added to what the space has, one that is already there is ignored, and nothing the space has is removed or changed ([decision 0035](../decisions/0035-a-character-binds-its-own-space.md)). An added watch entry that carries `ask` is refused with reason `limit` when the space has no budget of its own to hand down (see [a space that watches](#a-space-that-watches)). Any other block that names the space is refused. Otherwise the write is refused with reason `limit`. A character may create spaces inside the named space, and a page written after one may lie within it.
+1. A page must be within the named space, directly or through spaces inside it, after the write. A page that already exists must be within it before the write too, so an answer cannot take hold of a page outside the space by naming it. The space page itself is outside, with one exception: a block that names it is allowed when it holds `rules`, `watch` or both and nothing else, no other field and no body. Its entries are added to what the space has, one that is already there is ignored, and nothing the space has is removed or changed ([decision 0035](../decisions/0035-a-character-binds-its-own-space.md)). An added watch entry that carries `ask` is refused with reason `limit` when the space has no budget of its own to hand down (see [reactions handed down](#reactions-handed-down)). Any other block that names the space is refused. Otherwise the write is refused with reason `limit`. A character may create spaces inside the named space, and a page written after one may lie within it.
 2. Every write is judged by the rules of every space involved, exactly as any write is, including the spaces a page leaves ([Rules and spaces](#rules-and-spaces)). A rule a character adds to a space it made binds the writes that follow.
 3. A page written by an answer may not carry a field `secret` or `command`, which are the fields a provider page uses to name a secret and a program ([providers](providers.md)). Those stay with the person who sets the provider up, and a provider page that has them cannot be changed by an answer. Page names are checked as any page name is, so a name cannot reach outside the vault.
 4. A watch entry of a page written by an answer may not write into a space outside the named space, so a character cannot widen its own reach, or the reach of what it makes, by rewriting a `writes` value. Such a page is refused with reason `limit`.
@@ -316,7 +465,8 @@ A page may carry `budget: {asks: 5}`, the most times it may ask a model since th
 - **Past it, a refusal.** When the asks spent have reached `asks`, no model is called, and a refusal for `limit` is recorded on the page, saying how many asks were allowed and that writing the budget again refills it. A cached answer is not looked for. An entry with `on: refusal` hears it like any refusal.
 - **Handed down.** A member with no `budget` of its own takes that of the nearest space above it that has one, the theatre last. It is a default for each member and not a pool: two members of a space with `asks: 1` ask once each. A shared pool is not built.
 - **Read.** A condition reads `asks.spent` and `asks.left`. With no budget, `asks.spent` is 0 and `asks.left` is 1000000. A prompt embeds `![[PAGE#asks]]`, which says `3 of 5 asks left`, and for a page with no budget reads the field called `asks` as before. The embed resolves in a prompt, not when a page is read.
-- **Not lowered.** An answer may not set `budget` on a page it writes, and may still not add an `ask` to its space; a space still may not hand down an `ask`.
+- **Not lowered.** An answer may not set `budget` on a page it writes, or on the space it writes into: that is refused for `limit`, and a budget is left to the person who keeps the space. An answer may add an `ask` entry to its space only when that space has a budget to hand down ([decision 0070](../decisions/0070-a-space-with-a-budget-hands-asks-down.md)).
+- **Not built.** A pool of asks shared by a space, so that its members draw on one budget.
 
 ```yaml
 budget: {asks: 20}

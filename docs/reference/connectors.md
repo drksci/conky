@@ -2,19 +2,31 @@
 kind: reference
 title: Connectors
 status: current
-date: 2026-11-20
+date: 2026-11-29
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Basement section](../primitives#basement--runtime-connectors-cli) and [Router section](../primitives#router--letters-peers-carriers) for the philosophy. The [vocabulary](vocabulary) lists every name.
-
----
-
 
 # Connectors
 
-This page specifies the connectors built: the terminal connector and the post connector. A connector is a process that runs beside a vault, holds no state, signs its writes with its own key and obeys the same rules as any other actor. Stop it and start another and nothing is lost, because everything it did is in the vault's history. The idea is in [connectors](../ideas/connectors.md).
+## Overview
+
+A connector is a process that runs beside a vault, holds no state, signs its writes with its own key and obeys the same rules as any other actor. Stop it and start another and nothing is lost, because everything it did is in the vault's history. Two are built: the terminal connector, which gives a vault eyes and hands on a program, and the post connector, which carries letters between two theatres. Showing a vault in another program is done by [exports](#showing-a-vault-elsewhere), which are not connectors because nothing flows back. The idea is in [connectors](../ideas/connectors.md), and the same ground told from the top is [the edge](../primitives/edge.md).
+
+Every statement here was checked against `src/conky/connect.py`, `src/conky/post.py`, `src/conky/carrier.py` and `src/conky/export.py`, and is held by `tests/test_connect.py`, `tests/test_post.py` and `tests/test_export.py`.
+
+## Philosophy
+
+Outside protocols are reached through connectors beside the vault and are never built into the core. A connector is a door and not a room: it turns what arrives into ordinary signed writes and turns pages into what leaves, so the vault never learns the protocol and a rule can refuse what a connector tries to write. The post connector adds one more rule: nothing unverified is attributed to a peer, so every commit of a bundle must be signed by the one key a person pinned ([`law.post.pinned`](architecture.md#law.post.pinned)). The reasons are in the [philosophy of the edge](../primitives/edge.md#philosophy).
+
+## Paradigms
+
+| Habit | Here |
+|---|---|
+| Sense by writing, act by reading. | The terminal connector writes the `screen` page and reads the `hands` page. |
+| Poll the history. | The connector learns what to type by looking at the history of the hands page, so it can be restarted at any point. |
+| Let a rule refuse. | A rule on the hands page limits what can be typed. A rule on the peer page limits who may send. |
+| Pin the key by another route. | A person writes the sender's public key on the peer page after checking it some other way. |
+| Derive, never edit. | An outbox and an export are rebuilt from the vault and safe to delete. |
 
 ## The terminal connector
 
@@ -23,7 +35,7 @@ conky connect terminal [--vault V] [--keys K] [--as NAME] [--screen PAGE] [--han
                        [--settle SECONDS] [--max-steps N] [--first-line] -- COMMAND [ARGS...]
 ```
 
-The options are in the [command line reference](cli.md#connect-terminal). The connector starts the command in a pseudo-terminal. It gives the vault eyes by writing what the program shows to the screen page, and hands by typing what the hands page says. Any page can then play the program: a reflex, a person writing by hand, or a page that [asks a model](rules-and-reactions.md#asking-a-model). [Playing a program](../guide/playing-a-program.md) runs one for real.
+The options are in the [command line reference](cli.md#connect-terminal). The connector starts the command in a pseudo-terminal of 80 columns and 24 rows, in a session of its own, with `TERM` as it is set or `xterm`. It keeps the last 100,000 characters of raw output and shows the page the last 60 lines of them as a terminal would: carriage returns, backspaces and escape sequences are applied or dropped. It gives the vault eyes by writing what the program shows to the screen page, and hands by typing what the hands page says. Any page can then play the program: a reflex, a person writing by hand, or a page that [asks a model](rules.md#asking-a-model). [Playing a program](../guide/programs.md) runs one for real.
 
 ### The screen page
 
@@ -35,7 +47,7 @@ Default name `screen`. The connector creates it if it does not exist, with a sho
 | `turn` | The number of screens written, counting from 1. |
 | `ended` | Empty until the run ends, then a short reason. |
 
-A screen is written when the program's output has been quiet for the settle time (`--settle`, default 0.3 seconds). It is an ordinary signed write by the connector's actor (default `terminal`), so rules apply and it appears in the history. A screen whose text equals the previous one is not written again.
+A screen is written when the program's output has been quiet for the settle time (`--settle`, default 0.3 seconds), or when the program closes its output. It is an ordinary signed write by the connector's actor (default `terminal`), so rules apply and it appears in the history. A screen whose text equals the previous one is not written again. The first screen also sets `ended` to the empty string. When a rule refuses a screen write, the refusal is recorded and printed, `turn` does not advance, and the run goes on, so the next change of the output tries again.
 
 The run ends when the program exits, after `--max-steps` screens (default 200) or on interrupt. The connector then writes `ended` with the reason: `the program exited with status N`, `stopped after N screens` or `interrupted`. The exit code is 0 for each.
 
@@ -53,11 +65,11 @@ The connector sends the keys when the hands page changes, `keys` holds text, and
 
 A page plays the program by reading `screen` and writing `hands` with the turn it is answering. A reaction on the hands page that watches `screen` does this with `turn: other.turn`. A rule refuses a hands write like any other and the refusal is recorded, so the program never receives refused keys: a rule on the hands page, or on its space, limits what can be typed.
 
-The connector finds hands writes by polling the vault's history about twenty times a second. Reactions to a screen write run inside that write, so a hands write made by a reaction is seen as soon as the screen write returns.
+The connector finds hands writes by polling the vault's history about twenty times a second (a 50 millisecond poll): it looks for a new commit that touches the hands page, then reads the page. After it types, the settle time is measured from that moment. Reactions to a screen write run inside that write, so a hands write made by a reaction is seen as soon as the screen write returns.
 
 ### Output
 
-One line for each screen written, one for each set of keys sent and one for the end of the run. Output is plain when piped and styled in a terminal ([colour and styled output](cli.md#colour-and-styled-output)).
+One line for each screen written (its number and commit), one for each set of keys sent and one for the end of the run. A refused screen write prints its refusal. Output is plain when piped and styled in a terminal ([colour and styled output](cli.md#colour-and-styled-output)).
 
 ## Limits
 
@@ -67,7 +79,8 @@ One line for each screen written, one for each set of keys sent and one for the 
 - The screen is the tail of the output, not a model of a terminal window.
 - The program gets the terminal on its standard streams but not as its controlling terminal, so a program that opens `/dev/tty` directly may not work.
 - One program and one pair of pages per run. To play two programs, run two connectors with different `--screen`, `--hands` and `--as`.
-- A rule that refuses writes to the `--screen` page stops the run from recording screens. The refusal is recorded and printed.
+- A rule that refuses every write to the `--screen` page means no screen is recorded. Each refusal is recorded and printed, and the run goes on until the program exits or `--max-steps` is reached.
+- `--screen` and `--hands` must name different pages.
 
 ## The post connector
 
@@ -118,7 +131,7 @@ A peer is a page in the receiver's vault, named for the other theatre (its short
 4. It lists the bundle's kept writes, oldest first, and skips those already taken.
 5. For each, it reads the page as written, keeps its fields and body, leaves its `rules` and `watch` behind and says so, sets its `within` to the peer page, and writes it to the receiver's vault as the peer, with `Cause` set to the foreign commit.
 
-A letter is judged like any write: by the rules of the spaces it lies within, and by these limits, which are the [bound write](rules-and-reactions.md#an-answer-that-is-pages) the runtime already has. It cannot change a page that lies outside the peer's space, cannot carry a `secret` or `command` field, and cannot be named after the peer page itself. A refusal is recorded like any other, with the letter's `Cause`.
+A letter is judged like any write: by the rules of the spaces it lies within, and by these limits, which are the [bound write](rules.md#an-answer-that-is-pages) the runtime already has. It cannot change a page that lies outside the peer's space, cannot carry a `secret` or `command` field, and cannot be named after the peer page itself. A refusal is recorded like any other, with the letter's `Cause`.
 
 Nothing records what is taken apart from the history: the foreign commits already taken are the `Cause` values of commits by the peer. A letter is taken once, and one that was refused is refused once. A page the letter names that the peer already made is changed by the fields the letter sets, as any write changes a page.
 
@@ -138,6 +151,12 @@ fetch(peer: Mapping, where: str | None) -> Path    # bring the peer's bundle her
 The `local` driver, the default, writes `git bundle create FILE main` to a path and returns the path named by the peer page's `bundle` field. It reads nothing of the other theatre except that file, so a shared folder, a mail attachment or a removable drive carries a letter, and a test takes with the sender's vault deleted. Which driver is the default on a machine is the `carrier` key of `marionette.md`.
 
 The first real carrier planned is [Radicle](../research/discovery.md#what-fits-conky): a private repository for each outbox with the receiver's key allowed. It is not built.
+
+### Output of the post commands
+
+- `send` prints `PAGE (commit): carried` or `PAGE (commit): not carried, <reason>` for each letter, then what `publish` prints. With nothing to carry it prints `nothing to send to PEER` and exits 0.
+- `publish` prints `published N commits to PATH`, one `key of ACTOR: ssh-ed25519 ...` line for each signer, and a reminder to tell the receiver the key by another route.
+- `take` prints one line for each new letter, `PAGE (commit): written (commit)` with `, without its rules and watch` when they were left behind, `refused` with the reason, or `not taken` with the reason, and `nothing new from PEER` when there is none. It exits 1 only when the bundle cannot be read or trusted, and then nothing is written.
 
 ### Limits of the post connector
 

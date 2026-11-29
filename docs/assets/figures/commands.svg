@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 360" width="880" height="360" role="img" aria-labelledby="t">
+<title id="t">Map of the conky commands in five groups: make and write, read and check, ask a model, connect, and the machine&#x27;s settings</title>
+<style>
+:root{--paper:#fbfaf7;--ink:#141413;--mute:#595854;--sunken:#f1f0ec;--raised:#ffffff;--hair:#c9c8c3;--mint:#2a7763;--coral:#a43000;--green:#04996d;--yellow:#9c7900;--teal:#025b6a}
+@media (prefers-color-scheme: dark){:root{--paper:#030620;--ink:#f2f2ef;--mute:#a3a7ad;--sunken:#0b1038;--raised:#070b2c;--hair:#2c3568;--mint:#7bc5af;--coral:#fa7851;--green:#83fbc8;--yellow:#fed56b;--teal:#4c9bad}}
+svg{color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+text{fill:var(--ink);font-size:12px}
+.s{fill:var(--mute);font-size:11px}
+.h{font-size:13px;font-weight:700}
+.c{text-anchor:middle}
+.bx{fill:var(--raised);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.band{fill:var(--sunken);stroke:var(--hair);stroke-width:1}
+.pl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.ad{fill:none;stroke:var(--yellow);stroke-width:2}
+.re{fill:none;stroke:var(--coral);stroke-width:2}
+.he{fill:none;stroke:var(--teal);stroke-width:2}
+.ke{fill:none;stroke:var(--green);stroke-width:2}
+.th{fill:none;stroke:var(--mint);stroke-width:2}
+.bad{fill:var(--yellow);stroke:none}.bre{fill:var(--coral);stroke:none}.bhe{fill:var(--teal);stroke:none}.bke{fill:var(--green);stroke:none}.bth{fill:var(--mint);stroke:none}
+.fad{fill:none;stroke:var(--yellow);stroke-width:2}
+</style>
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="currentColor" stroke-width="1.4"/></marker></defs>
+<text x="440" y="22" class="h c">Every command, by what it touches</text>
+<rect x="20" y="44" width="260" height="250" rx="10" class="band"/>
+<text x="34" y="66" class="h">The vault</text>
+<text x="34" y="82" class="s">a vault and its history</text>
+<rect x="34" y="96" width="232" height="26" rx="6" class="bx"/>
+<text x="44" y="113" class="m">conky init</text>
+<rect x="34" y="96" width="4" height="26" class="bad"/>
+<rect x="34" y="128" width="232" height="26" rx="6" class="bx"/>
+<text x="44" y="145" class="m">conky write</text>
+<rect x="34" y="128" width="4" height="26" class="bad"/>
+<rect x="34" y="160" width="232" height="26" rx="6" class="bx"/>
+<text x="44" y="177" class="m">conky read</text>
+<rect x="34" y="160" width="4" height="26" class="bad"/>
+<rect x="34" y="192" width="232" height="26" rx="6" class="bx"/>
+<text x="44" y="209" class="m">conky log</text>
+<rect x="34" y="192" width="4" height="26" class="bad"/>
+<rect x="34" y="224" width="232" height="26" rx="6" class="bx"/>
+<text x="44" y="241" class="m">conky verify</text>
+<rect x="34" y="224" width="4" height="26" class="bad"/>
+<rect x="34" y="256" width="232" height="26" rx="6" class="bx"/>
+<text x="44" y="273" class="m">conky rebuild</text>
+<rect x="34" y="256" width="4" height="26" class="bad"/>
+<rect x="320" y="44" width="200" height="250" rx="10" class="band"/>
+<text x="334" y="66" class="h">Thought</text>
+<text x="334" y="82" class="s">a model, and what it costs</text>
+<rect x="334" y="96" width="172" height="26" rx="6" class="bx"/>
+<text x="344" y="113" class="m">conky ask</text>
+<rect x="334" y="96" width="4" height="26" class="bth"/>
+<rect x="334" y="128" width="172" height="26" rx="6" class="bx"/>
+<text x="344" y="145" class="m">conky model</text>
+<rect x="334" y="128" width="4" height="26" class="bth"/>
+<rect x="334" y="160" width="172" height="26" rx="6" class="bx"/>
+<text x="344" y="177" class="m">conky cache</text>
+<rect x="334" y="160" width="4" height="26" class="bth"/>
+<rect x="560" y="44" width="280" height="250" rx="10" class="band"/>
+<text x="574" y="66" class="h">The edge</text>
+<text x="574" y="82" class="s">programs, other theatres, other apps</text>
+<rect x="574" y="96" width="252" height="26" rx="6" class="bx"/>
+<text x="584" y="113" class="m">conky connect terminal</text>
+<rect x="574" y="96" width="4" height="26" class="bhe"/>
+<rect x="574" y="128" width="252" height="26" rx="6" class="bx"/>
+<text x="584" y="145" class="m">conky connect post send</text>
+<rect x="574" y="128" width="4" height="26" class="bhe"/>
+<rect x="574" y="160" width="252" height="26" rx="6" class="bx"/>
+<text x="584" y="177" class="m">conky connect post publish</text>
+<rect x="574" y="160" width="4" height="26" class="bhe"/>
+<rect x="574" y="192" width="252" height="26" rx="6" class="bx"/>
+<text x="584" y="209" class="m">conky connect post take</text>
+<rect x="574" y="192" width="4" height="26" class="bhe"/>
+<rect x="574" y="224" width="252" height="26" rx="6" class="bx"/>
+<text x="584" y="241" class="m">conky export</text>
+<rect x="574" y="224" width="4" height="26" class="bhe"/>
+<rect x="20" y="304" width="840" height="44" rx="8" class="bx"/>
+<text x="34" y="324" class="">Beside all of them: demo, assimilate (try it, take over a stopped vault), theatre (what settings apply, and why).</text>
+<text x="34" y="340" class="s">Global options go before the command: --vault, --keys, --cache-dir, --cache-mode, --color.</text>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 520" width="880" height="520" role="img" aria-labelledby="t">
+<title id="t">The write gate: nine checks in order, a refusal branch to an empty signed commit, and a signed write commit at the end</title>
+<style>
+:root{--paper:#fbfaf7;--ink:#141413;--mute:#595854;--sunken:#f1f0ec;--raised:#ffffff;--hair:#c9c8c3;--mint:#2a7763;--coral:#a43000;--green:#04996d;--yellow:#9c7900;--teal:#025b6a}
+@media (prefers-color-scheme: dark){:root{--paper:#030620;--ink:#f2f2ef;--mute:#a3a7ad;--sunken:#0b1038;--raised:#070b2c;--hair:#2c3568;--mint:#7bc5af;--coral:#fa7851;--green:#83fbc8;--yellow:#fed56b;--teal:#4c9bad}}
+svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+text{fill:var(--ink);font-size:12px}
+.s{fill:var(--mute);font-size:10px}
+.h{font-size:13px;font-weight:700}
+.c{text-anchor:middle}
+.e{text-anchor:end}
+.bx{fill:var(--raised);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.band{fill:var(--sunken);stroke:var(--hair);stroke-width:1}
+.pl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.lnm{fill:none;stroke:var(--hair);stroke-width:1.2;stroke-dasharray:3 3}
+.ad{fill:none;stroke:var(--yellow);stroke-width:2}
+.re{fill:none;stroke:var(--coral);stroke-width:2}
+.he{fill:none;stroke:var(--teal);stroke-width:2}
+.ke{fill:none;stroke:var(--green);stroke-width:2}
+.th{fill:none;stroke:var(--mint);stroke-width:2}
+.dot-ad{fill:var(--yellow)}.dot-re{fill:var(--coral)}.dot-he{fill:var(--teal)}.dot-ke{fill:var(--green)}.dot-th{fill:var(--mint)}
+.tre{fill:var(--coral)}.tke{fill:var(--green)}.tad{fill:var(--yellow)}.the{fill:var(--teal)}.tth{fill:var(--mint)}
+text.tre,text.tke,text.tad,text.the,text.tth{font-weight:700}
+</style>
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="currentColor" stroke-width="1.4"/></marker></defs>
+<text x="440.0" y="22" class="h c">The gate every write passes</text>
+<rect x="40" y="40" width="420" height="38" rx="8" class="bx"/><text x="54" y="56" class="h">1  name and actor</text><text x="54" y="71" class="s">check_name: 1 to 64 of a-z 0-9 - _</text>
+<path d="M460 59 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="86" width="420" height="38" rx="8" class="bx"/><text x="54" y="102" class="h">2  clean tree</text><text x="54" y="117" class="s">no stray edit in the working tree</text>
+<path d="M460 105 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="132" width="420" height="38" rx="8" class="bx"/><text x="54" y="148" class="h">3  depth</text><text x="54" y="163" class="s">reactions nested no deeper than 12  (cycle)</text>
+<path d="M460 151 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="178" width="420" height="38" rx="8" class="bx"/><text x="54" y="194" class="h">4  relation name</text><text x="54" y="209" class="s">not within, link or refusal  (shape)</text>
+<path d="M460 197 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="224" width="420" height="38" rx="8" class="bx"/><text x="54" y="240" class="h">5  bound write</text><text x="54" y="255" class="s">inside the space it was given  (limit)</text>
+<path d="M460 243 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="270" width="420" height="38" rx="8" class="bx"/><text x="54" y="286" class="h">6  shape of the page</text><text x="54" y="301" class="s">apply the change, check each key  (shape)</text>
+<path d="M460 289 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="316" width="420" height="38" rx="8" class="bx"/><text x="54" y="332" class="h">7  provider and shows</text><text x="54" y="347" class="s">provider fields, shows order  (shape)</text>
+<path d="M460 335 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="362" width="420" height="38" rx="8" class="bx"/><text x="54" y="378" class="h">8  each watch ask</text><text x="54" y="393" class="s">needs a budget  (limit)</text>
+<path d="M460 381 H500" class="lnm" style="stroke:var(--coral)"/>
+<rect x="40" y="408" width="420" height="38" rx="8" class="bx"/><text x="54" y="424" class="h">9  rules</text><text x="54" y="439" class="s">own rules, then spaces above, nearest first  (rule)</text>
+<path d="M460 427 H500" class="lnm" style="stroke:var(--coral)"/>
+<path d="M500 59 V427" class="lnm" style="stroke:var(--coral)"/>
+<path d="M500 243 H520" class="lnm" style="stroke:var(--coral)" marker-end="url(#ar)" />
+<rect x="520" y="150" width="320" height="150" rx="8" class="bx"/><rect x="520" y="150" width="320" height="150" rx="8" class="re" style="fill:none"/>
+<text x="536" y="174" class="h tre">refused: an empty signed commit</text>
+<text x="536" y="198" class="s m">Kind: refused  Page  Reason  Attempt</text>
+<text x="536" y="216" class="s m">From, Body-Bytes, Cause when they apply</text>
+<text x="536" y="240" class="s">then the pages that notice a refusal</text>
+<text x="536" y="256" class="s">are told (on: refusal)</text>
+<rect x="40" y="460" width="420" height="44" rx="8" class="bx"/><rect x="40" y="460" width="420" height="44" rx="8" class="ke" style="fill:none"/>
+<text x="54" y="480" class="h tke">10  record: a signed write commit, page file kept</text><text x="54" y="496" class="s">then reactions run, depth first</text>
+<path d="M24 59 V482 H40" class="ln"/>
+<path id="gp" d="M24 59 V482 H40" fill="none" stroke="none"/>
+<circle r="7" class="dot-ad"><animateMotion dur="8s" repeatCount="indefinite"><mpath href="#gp"/></animateMotion></circle>
+<path id="rp" d="M24 289 H24" fill="none" stroke="none"/>
+<circle cx="500" cy="243" r="6" class="dot-re"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.5;0.55;0.8;1" dur="8s" repeatCount="indefinite"/><animate attributeName="cx" values="500;500;500;560;560" keyTimes="0;0.5;0.55;0.8;1" dur="8s" repeatCount="indefinite"/></circle>
+<text x="536" y="330" class="s">a refusal never changes a page</text>
+<text x="536" y="346" class="s">and the writer reads the reason and writes again</text>
+</svg>

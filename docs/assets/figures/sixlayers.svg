@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 684" width="880" height="684" role="img" aria-labelledby="t">
+<title id="t">The six layers of conky, from Git at the bottom to the edge at the top, with built and planned parts</title>
+<style>
+:root{--paper:#fbfaf7;--ink:#141413;--mute:#595854;--sunken:#f1f0ec;--raised:#ffffff;--hair:#c9c8c3;--mint:#2a7763;--coral:#a43000;--green:#04996d;--yellow:#9c7900;--teal:#025b6a}
+@media (prefers-color-scheme: dark){:root{--paper:#030620;--ink:#f2f2ef;--mute:#a3a7ad;--sunken:#0b1038;--raised:#070b2c;--hair:#2c3568;--mint:#7bc5af;--coral:#fa7851;--green:#83fbc8;--yellow:#fed56b;--teal:#4c9bad}}
+svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+text{fill:var(--ink);font-size:12px}
+.s{fill:var(--mute);font-size:10px}
+.h{font-size:13px;font-weight:700}
+.c{text-anchor:middle}
+.e{text-anchor:end}
+.bx{fill:var(--raised);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.band{fill:var(--sunken);stroke:var(--hair);stroke-width:1}
+.pl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.lnm{fill:none;stroke:var(--hair);stroke-width:1.2;stroke-dasharray:3 3}
+.ad{fill:none;stroke:var(--yellow);stroke-width:2}
+.re{fill:none;stroke:var(--coral);stroke-width:2}
+.he{fill:none;stroke:var(--teal);stroke-width:2}
+.ke{fill:none;stroke:var(--green);stroke-width:2}
+.th{fill:none;stroke:var(--mint);stroke-width:2}
+.dot-ad{fill:var(--yellow)}.dot-re{fill:var(--coral)}.dot-he{fill:var(--teal)}.dot-ke{fill:var(--green)}.dot-th{fill:var(--mint)}
+.tre{fill:var(--coral)}.tke{fill:var(--green)}.tad{fill:var(--yellow)}.the{fill:var(--teal)}.tth{fill:var(--mint)}
+text.tre,text.tke,text.tad,text.the,text.tth{font-weight:700}
+</style>
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="currentColor" stroke-width="1.4"/></marker></defs>
+<text x="440.0" y="24" class="h c">Six layers, each standing on the one below</text>
+<rect x="20" y="44" width="840" height="140" rx="10" class="band"/>
+<circle cx="46" cy="68" r="13" class="bx"/><text x="46" y="72" class="c h">6</text>
+<text x="70" y="72" class="h">The edge</text>
+<text x="148" y="72" class="s">the command line, connectors, presenters, exports</text>
+<rect x="36" y="88" width="84.4" height="24" rx="6" class="bx"/><text x="78.2" y="104" class="c m s">cli.command</text>
+<rect x="126.4" y="88" width="65.2" height="24" rx="6" class="bx"/><text x="159.0" y="104" class="c m s">cli.demo</text>
+<rect x="197.60000000000002" y="88" width="84.4" height="24" rx="6" class="bx"/><text x="239.8" y="104" class="c m s">cli.present</text>
+<rect x="288.0" y="88" width="116.4" height="24" rx="6" class="bx"/><text x="346.2" y="104" class="c m s">connect.terminal</text>
+<rect x="410.4" y="88" width="90.80000000000001" height="24" rx="6" class="bx"/><text x="455.79999999999995" y="104" class="c m s">connect.post</text>
+<rect x="507.2" y="88" width="97.2" height="24" rx="6" class="bx"/><text x="555.8" y="104" class="c m s">export.notion</text>
+<rect x="610.4" y="88" width="110.0" height="24" rx="6" class="bx"/><text x="665.4" y="104" class="c m s">export.obsidian</text>
+<rect x="726.4" y="88" width="58.800000000000004" height="24" rx="6" class="bx"/><text x="755.8" y="104" class="c m s">theatre</text>
+<rect x="36" y="118" width="116.4" height="24" rx="6" class="bx"/><text x="94.2" y="134" class="c m s">vault.assimilate</text>
+<rect x="158.4" y="118" width="116.4" height="24" rx="6" class="pl"/><text x="216.60000000000002" y="134" class="c m s">connect.protocol</text>
+<rect x="280.8" y="118" width="52.400000000000006" height="24" rx="6" class="pl"/><text x="307.0" y="134" class="c m s">screen</text>
+<rect x="339.20000000000005" y="118" width="84.4" height="24" rx="6" class="pl"/><text x="381.40000000000003" y="134" class="c m s">screen.page</text>
+<rect x="429.6" y="118" width="97.2" height="24" rx="6" class="pl"/><text x="478.20000000000005" y="134" class="c m s">screen.update</text>
+<rect x="532.8000000000001" y="118" width="78.0" height="24" rx="6" class="pl"/><text x="571.8000000000001" y="134" class="c m s">test.bench</text>
+<rect x="616.8000000000001" y="118" width="84.4" height="24" rx="6" class="pl"/><text x="659.0000000000001" y="134" class="c m s">test.resume</text>
+<rect x="707.2" y="118" width="78.0" height="24" rx="6" class="pl"/><text x="746.2" y="134" class="c m s">test.trial</text>
+<rect x="36" y="148" width="78.0" height="24" rx="6" class="pl"/><text x="75.0" y="164" class="c m s">docs.pages</text>
+<rect x="120.0" y="148" width="90.80000000000001" height="24" rx="6" class="pl"/><text x="165.4" y="164" class="c m s">history.said</text>
+<rect x="216.8" y="148" width="103.60000000000001" height="24" rx="6" class="pl"/><text x="268.6" y="164" class="c m s">screen.desktop</text>
+<rect x="326.40000000000003" y="148" width="84.4" height="24" rx="6" class="pl"/><text x="368.6" y="164" class="c m s">screen.live</text>
+<rect x="20" y="194" width="840" height="80" rx="10" class="band"/>
+<circle cx="46" cy="218" r="13" class="bx"/><text x="46" y="222" class="c h">5</text>
+<text x="70" y="222" class="h">Characters</text>
+<text x="164" y="222" class="s">pages that ask a model, providers, answers that are pages</text>
+<rect x="36" y="238" width="110.0" height="24" rx="6" class="bx"/><text x="91.0" y="254" class="c m s">provider.detect</text>
+<rect x="152.0" y="238" width="97.2" height="24" rx="6" class="bx"/><text x="200.6" y="254" class="c m s">answer.format</text>
+<rect x="255.2" y="238" width="90.80000000000001" height="24" rx="6" class="bx"/><text x="300.6" y="254" class="c m s">answer.cache</text>
+<rect x="352.0" y="238" width="103.60000000000001" height="24" rx="6" class="pl"/><text x="403.8" y="254" class="c m s">character.face</text>
+<rect x="461.6" y="238" width="103.60000000000001" height="24" rx="6" class="pl"/><text x="513.4" y="254" class="c m s">character.self</text>
+<rect x="571.2" y="238" width="90.80000000000001" height="24" rx="6" class="pl"/><text x="616.6" y="254" class="c m s">pattern.make</text>
+<rect x="668.0" y="238" width="110.0" height="24" rx="6" class="pl"/><text x="723.0" y="254" class="c m s">character.habit</text>
+<rect x="20" y="284" width="840" height="80" rx="10" class="band"/>
+<circle cx="46" cy="308" r="13" class="bx"/><text x="46" y="312" class="c h">4</text>
+<text x="70" y="312" class="h">Spaces</text>
+<text x="132" y="312" class="s">within, rules and reflexes handed down, leaving judged</text>
+<rect x="36" y="328" width="46.0" height="24" rx="6" class="bx"/><text x="59.0" y="344" class="c m s">space</text>
+<rect x="88.0" y="328" width="97.2" height="24" rx="6" class="bx"/><text x="136.6" y="344" class="c m s">space.context</text>
+<rect x="20" y="374" width="840" height="80" rx="10" class="band"/>
+<circle cx="46" cy="398" r="13" class="bx"/><text x="46" y="402" class="c h">3</text>
+<text x="70" y="402" class="h">Reflexes</text>
+<text x="148" y="402" class="s">CEL rules, watch entries, measures, pressure</text>
+<rect x="36" y="418" width="39.6" height="24" rx="6" class="bx"/><text x="55.8" y="434" class="c m s">rule</text>
+<rect x="81.6" y="418" width="142.0" height="24" rx="6" class="bx"/><text x="152.6" y="434" class="c m s">rule.* (9 functions)</text>
+<rect x="229.6" y="418" width="46.0" height="24" rx="6" class="bx"/><text x="252.6" y="434" class="c m s">watch</text>
+<rect x="281.6" y="418" width="84.4" height="24" rx="6" class="pl"/><text x="323.8" y="434" class="c m s">seal.signer</text>
+<rect x="372.0" y="418" width="84.4" height="24" rx="6" class="pl"/><text x="414.2" y="434" class="c m s">rule.origin</text>
+<rect x="462.4" y="418" width="65.2" height="24" rx="6" class="pl"/><text x="495.0" y="434" class="c m s">rule.was</text>
+<rect x="20" y="464" width="840" height="80" rx="10" class="band"/>
+<circle cx="46" cy="488" r="13" class="bx"/><text x="46" y="492" class="c h">2</text>
+<text x="70" y="492" class="h">Pages and history</text>
+<text x="220" y="492" class="s">the page format, the write path, trailers, refusals</text>
+<rect x="36" y="508" width="39.6" height="24" rx="6" class="bx"/><text x="55.8" y="524" class="c m s">page</text>
+<rect x="81.6" y="508" width="39.6" height="24" rx="6" class="bx"/><text x="101.39999999999999" y="524" class="c m s">read</text>
+<rect x="127.19999999999999" y="508" width="46.0" height="24" rx="6" class="bx"/><text x="150.2" y="524" class="c m s">embed</text>
+<rect x="179.2" y="508" width="46.0" height="24" rx="6" class="bx"/><text x="202.2" y="524" class="c m s">write</text>
+<rect x="231.2" y="508" width="46.0" height="24" rx="6" class="bx"/><text x="254.2" y="524" class="c m s">event</text>
+<rect x="283.2" y="508" width="46.0" height="24" rx="6" class="bx"/><text x="306.2" y="524" class="c m s">vault</text>
+<rect x="335.2" y="508" width="46.0" height="24" rx="6" class="bx"/><text x="358.2" y="524" class="c m s">error</text>
+<rect x="387.2" y="508" width="84.4" height="24" rx="6" class="pl"/><text x="429.4" y="524" class="c m s">write.group</text>
+<rect x="477.6" y="508" width="39.6" height="24" rx="6" class="pl"/><text x="497.40000000000003" y="524" class="c m s">link</text>
+<rect x="523.2" y="508" width="52.400000000000006" height="24" rx="6" class="pl"/><text x="549.4000000000001" y="524" class="c m s">rename</text>
+<rect x="581.6" y="508" width="90.80000000000001" height="24" rx="6" class="pl"/><text x="627.0" y="524" class="c m s">write.serial</text>
+<rect x="20" y="554" width="840" height="80" rx="10" class="band"/>
+<circle cx="46" cy="578" r="13" class="bx"/><text x="46" y="582" class="c h">1</text>
+<text x="70" y="582" class="h">Git</text>
+<text x="108" y="582" class="s">the repository, signed commits, clone, bundle, ssh-keygen, git fsck</text>
+<rect x="36" y="598" width="33.2" height="24" rx="6" class="bx"/><text x="52.6" y="614" class="c m s">key</text>
+<rect x="75.2" y="598" width="39.6" height="24" rx="6" class="bx"/><text x="95.0" y="614" class="c m s">seal</text>
+<rect x="120.80000000000001" y="598" width="71.6" height="24" rx="6" class="pl"/><text x="156.60000000000002" y="614" class="c m s">core.rust</text>
+<rect x="198.4" y="598" width="78.0" height="24" rx="6" class="pl"/><text x="237.4" y="614" class="c m s">key.rotate</text>
+<rect x="36" y="640" width="26" height="14" rx="4" class="bx"/><text x="70" y="652" class="s">built</text>
+<rect x="120" y="640" width="26" height="14" rx="4" class="pl"/><text x="154" y="652" class="s">planned or an idea</text>
+<text x="856" y="652" class="s e">Every chip is a part.* id of reference/architecture.md</text>
+</svg>

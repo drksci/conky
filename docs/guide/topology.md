@@ -2,52 +2,166 @@
 kind: guide
 title: Topology
 status: current
-date: 2026-11-20
+date: 2026-11-29
 source: maintainers
 ---
 
 # Topology
 
-Seven plates of the same system, drawn with the same marks. Solid is built and dotted is planned. Each is a schematic, and the complete inventory behind them is the [architecture index](../reference/architecture.md).
+## Overview
 
-## 1. The whole
+This page says where things live when conky runs on a real machine, and which of them travel. Four words carry it. A **vault** is the Git folder of pages, and it is the whole truth. A **space** is a page that other pages belong to, and it exists inside a vault. A **theatre** is one running system: a vault together with the settings that are true only of the machine it runs on. A **connector** is a process beside a vault that reaches the outside world and writes as its own actor.
 
-The parts on the left are the whole alphabet. The cross-section on the right is made of nothing else. Deeper is more fundamental, and the outside docks at the edge.
+<p align="center"><img src="../assets/figures/theatres.svg" alt="Two theatres, alpha and beta. Each holds a vault with pages, public keys, a space with rules and a peer page, and beside the vault a settings file, a private key folder and a cache. Under each vault sit a connector and a provider. A sealed outbox bundle runs from alpha to beta." width="760"></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/figures/fig-topology.dark.svg"><img src="../../docs/assets/figures/fig-topology.light.svg" alt="A parts alphabet beside a cross-section of Conky: git at the centre, then pages, reflexes, spaces, characters and an outer edge where connectors, models and people plug in." width="800"></picture></p>
+Schematic: inside each theatre the green frame is what travels. Everything outside it stays on the machine. The bundle is the only thing that crosses.
 
-## 2. The flows
+## Philosophy
 
-One change, followed all the way round. A refusal is recorded and nothing else happens. An answer is a write, so it goes round the same loop, twelve deep at most.
+The arrangement comes from two tenets. [A vault travels alone](../philosophy.md#a-vault-travels-alone) says that a vault, cloned or bundled anywhere, verifies and holds no private key, so everything that is not the truth is kept outside it. The [edge layer](../primitives/edge.md) says that the outside arrives as pages, written by connectors that hold no state ([decision 0021](../decisions/0021-the-outside-arrives-as-pages.md)). The result is a clean split: what is in the history is shared and checkable, and what is on the machine is private and disposable.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/figures/fig-flows.dark.svg"><img src="../../docs/assets/figures/fig-flows.light.svg" alt="A seven-lane swimlane of one change: a stimulus is perceived, a page is written, the rules are checked, the change is signed and appended, watchers notice, a prompt goes to a provider and the answer comes back as a write, with a refusal branch and planned steps dotted." width="800"></picture></p>
+## Paradigms
 
-## 3. The functions
+| Mental model | Meaning here |
+|---|---|
+| Inside the history, or beside it | Anything that must be believed is a signed commit. Anything built to be faster or nicer is derived data beside the vault: safe to delete, rebuilt from the vault alone. |
+| A part that says what it is, and a part that says where it runs | A provider page says which model, and lives in the vault. The secret and the machine's command live on the machine. |
+| Reach flows down, letters flow across | Spaces hand rules, context and reactions down inside one vault. Between two theatres only letters cross, and the receiver judges each by its own rules. |
 
-What each part computes. Rules and measures are pure. The model call is the only step that is not.
+## What is in the history, and what is not
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/figures/fig-functions.dark.svg"><img src="../../docs/assets/figures/fig-functions.light.svg" alt="Six definitions with small diagrams: pages are rebuilt from history, a rule is a pure test, a measure is recorded as a write, a watch turns a change into a write, a model answers a prompt built from embeds, and a lens maps both ways; then one change drawn as write, rule, seal, watch, write." width="800"></picture></p>
+| Thing | Lives in | Travels with the vault | Edited by |
+|---|---|---|---|
+| Pages and their history | `pages/` and Git objects in the vault | Yes | `conky write`, never by hand |
+| Public keys of every author | `keys/allowed_signers` in the vault | Yes | The first write of each author |
+| Private keys | `~/.conky/keys`, or `--keys DIR`, or `keys:` in `marionette.md` | No, never | `conky` makes a key on an author's first write |
+| Settings of this machine | `marionette.md` beside the vault, excluded from Git | No | A person |
+| The cache of costly answers | `~/.conky/cache` | No | The runtime |
+| Outboxes for peers | `<vault>.outboxes/` beside the vault | No, it is derived | `conky connect post send` |
+| Exports for other apps | `dist/obsidian/`, `dist/notion/`, excluded from Git | No | `conky export` |
+| Secrets | The environment, such as `ANTHROPIC_API_KEY` | No | A person |
 
-## 4. Archetypes
+> [!IMPORTANT]
+> A vault that is cloned or bundled arrives without `marionette.md`, keys, cache and secrets, and runs on defaults. That is by design: the vault is complete, and the machine is not part of it.
 
-Everything is a page. The kinds differ only in what they carry and who makes them.
+## A vault
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/figures/fig-archetypes.dark.svg"><img src="../../docs/assets/figures/fig-archetypes.light.svg" alt="One page shape wearing twelve hats: character, space, provider, screen, hands and daybook are built; tool and clock are planned; team, pattern, lens and go-between are made by a character." width="800"></picture></p>
+A vault is a Git repository on `main`. Each page is `pages/<name>.md`, and `keys/allowed_signers` lists the public key of every author. `conky init DIR` makes it, and any command inside the folder finds it by walking upward to the nearest Git repository, so you rarely repeat `--vault`. See [the vault format](../reference/vault.md).
 
-## 5. Who changes what
+## Spaces inside a vault
 
-Behaviour is added by writing pages, never by changing the runtime. Three laws hold on every write: reach flows down, rules only tighten, spending is conserved. The third is not built.
+A space is just a page. Pages name their space with `within`, and a space may be within another space, to any depth. The outermost space is the page named `theatre`. When a vault has that page, every other page lies within it, and its rules and words reach all of them last, after the nearer spaces.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/figures/fig-who-changes.dark.svg"><img src="../../docs/assets/figures/fig-who-changes.light.svg" alt="Three bands: what is changed by writing a page, the small fixed runtime with its write loop, and what sits beside the vault; below them, three laws drawn on nested membranes." width="800"></picture></p>
+A space hands things down to its members: rules (`each`), context (its words, shown to members that ask), reactions (`watch` entries written `each`), and asks, which are handed down only when the space has a budget ([decision 0070](../decisions/0070-a-space-with-a-budget-hands-asks-down.md)). The nearest space wins a disagreement. A page can lie within several spaces, and every one of them binds it.
 
-## 6. Compositions
+<p align="center"><img src="../assets/figures/spaces.svg" alt="Nested spaces, from the theatre down through camp and den to member pages, handing down rules, context, reactions and asks." width="760"></p>
 
-Bigger things are sums of the same parts, made by characters. None of these is machinery in the runtime.
+Schematic: a space is a role inside a vault. Nothing about a space is stored outside the pages.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/figures/fig-compositions.dark.svg"><img src="../../docs/assets/figures/fig-compositions.light.svg" alt="Six recipes written as sums of parts: pattern, approval, budget, go-between, character and breakpoint." width="800"></picture></p>
+In practice, spaces are where you put limits. A house rule is an `each` rule on a space. A budget is a field on a space. A shared voice is the space's body. Read more in [spaces](../primitives/spaces.md).
 
-## 7. The same shape at every depth
+## A theatre
 
-A character is itself a space. What it keeps are pages inside it, and the shape repeats down to a single case.
+A theatre is the outermost thing a conky system lives in: one vault together with `marionette.md`, the settings that are true only of the machine it runs on. The file is optional Markdown with frontmatter, at the root of the vault's folder. It is added to `.git/info/exclude` and never committed, and `verify` fails if the history ever holds it.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/figures/fig-recursion.dark.svg"><img src="../../docs/assets/figures/fig-recursion.light.svg" alt="One membrane drawn five times, each zooming into a member of the last: a vault, a space, a character, the habit a character keeps, and one case with its when, then, because and expect." width="800"></picture></p>
+```markdown
+---
+name: kitchen
+domain: example.org
+keys: ../keys-kitchen
+provider: none
+---
+Settings true only of this machine. Nothing reads this text.
+```
+
+```console
+$ conky --vault house theatre
+theatre: kitchen.example.org
+vault: house
+settings file: house/marionette.md
+identity: appears with the first write
+name: kitchen (marionette.md)
+domain: example.org (marionette.md)
+keys: /home/you/house/../keys-kitchen (marionette.md)
+cache: /home/you/.conky/cache (default)
+provider: none (marionette.md)
+model: not set (default)
+carrier: local (default)
+outboxes: /home/you/house.outboxes (default)
+secret ANTHROPIC_API_KEY: not set
+secret OPENAI_API_KEY: not set
+```
+
+Each line says which source a value came from: `flag`, `environment`, `marionette.md` or `default`. The precedence is that order. After the first write the theatre also has a full name, `<name>-<short id>.<domain>`, where the short id is the first eight characters of the vault's first commit. A secret is never printed, only whether its variable is set. A settings key whose name holds `secret`, `token`, `password` or `api_key` is refused.
+
+> [!NOTE]
+> The `name` and `domain` are printed, and the post connector uses the name of a peer page, but nothing else reads them yet. They are a place for the identity of a theatre, not a network address.
+
+## Connectors
+
+A connector runs beside the vault, as its own process. It holds no state, signs with its own key, and obeys every rule. Stop it, and start another, and nothing is lost, because what it did is in the history. Two are built.
+
+| Connector | Reaches | Writes as | Learn it |
+|---|---|---|---|
+| Terminal | A program in a pseudo-terminal | `terminal`: the `screen` page; the `hands` page is written by whoever plays | [Playing a program](programs.md) |
+| Post | Another theatre, through a Git bundle | `post` for the outbox; the peer's name on arrival | [Connectors](../reference/connectors.md#the-post-connector) |
+
+A third thing sits at the edge without being a connector: `conky export` writes a folder another program can open, from the committed pages. It is derived data, rebuilt each time.
+
+## Two theatres
+
+Two theatres meet through letters. A letter is a page written within a **peer page**, which is a page in your vault named for the other theatre. Run these first on the sender's side and then on the receiver's side, with two vaults, `alpha` and `beta`, in one folder:
+
+```console
+$ conky --vault alpha write beta --body "The other theatre. Letters for it wait within this page." --as ann
+written (commit d1efe90)
+$ conky --vault alpha write hello within=beta text="Greetings from alpha." --as ann
+written (commit 7d9357f)
+$ conky --vault alpha connect post send beta
+hello (7d9357f): carried
+published 1 commit to /home/you/alpha.outboxes/beta.bundle
+key of post: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKmwFzJ2/8Q8g8A0gxabaTop8381GhaURMRLioDEZODj
+tell the receiver this key by another route, so they can pin it on the peer page
+```
+
+The sender wrote a page within `beta`, which is the peer page and so the space that theatre's letters land in. `send` carried it into an outbox, a small vault of its own beside `alpha`, and published the outbox as a Git bundle. The receiver pins the sender's key after checking it by another route, then takes the letters in:
+
+```console
+$ conky --vault beta connect post take alpha --from alpha.outboxes/beta.bundle
+error: alpha pins no key, so nothing was taken. The bundle is signed by post: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKmwFzJ2/8Q8g8A0gxabaTop8381GhaURMRLioDEZODj. Check that key with the other party by another route, and only then run: conky write alpha key='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKmwFzJ2/8Q8g8A0gxabaTop8381GhaURMRLioDEZODj' --as YOU
+$ conky --vault beta write alpha 'key=ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKmwFzJ2/8Q8g8A0gxabaTop8381GhaURMRLioDEZODj' --as bob
+written (commit 8ab4a6d)
+$ conky --vault beta connect post take alpha --from alpha.outboxes/beta.bundle
+hello (8ca327b): written (commit 7537d35)
+$ conky --vault beta connect post take alpha --from alpha.outboxes/beta.bundle
+nothing new from alpha
+$ conky --vault beta read hello
+---
+within: alpha
+text: Greetings from alpha.
+---
+```
+
+Take is safe to repeat. The letter arrived as an ordinary write by `alpha` into the page `alpha`, judged by beta's own rules, with `Cause` naming the commit it came from in alpha. Rules do not cross: only fields and the body do.
+
+> [!WARNING]
+> A bundle is not encrypted. Whoever can fetch it can read every page, every version, every refusal and the public keys in that outbox. Use one outbox for each recipient when letters must stay apart.
+
+Only the `local` carrier exists: it writes the bundle to a path, so a shared folder, a mail attachment or a removable drive carries the letter. Announcing and finding peers are not built.
+
+## Layouts in practice
+
+| Layout | Shape | Good for |
+|---|---|---|
+| One vault, one machine | `conky init`, keys in `~/.conky/keys`, no `marionette.md` | Learning, a single character, a script. |
+| A vault with a program | One vault, a terminal connector writing `screen`, a page or a person writing `hands` | Playing a game or a wizard, with every key in the history. |
+| A vault handed over | `conky assimilate FOLDER` on another machine, with a new author and key | Resuming a stopped vault with no access to the original author's key. |
+| Two theatres | Two vaults, a peer page in each, `connect post` between them | Keeping each side's rules while sharing selected pages. |
+
+In every layout, the vault can be copied, bundled or cloned with the tools already installed, and checked with `conky verify` on the other side.
+
+## Where to go next
+
+- The same ideas in plain words: [a tour](tour.md).
+- The layers from Git to the edge, one page each: [the stack](../primitives/README.md).
+- The complete inventory behind every figure: the [architecture index](../reference/architecture.md).

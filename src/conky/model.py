@@ -591,6 +591,12 @@ def ask(found: Provider, secret: str | None, prompt: str, keys_dir: Path) -> Ans
         ) from exc
     except (OSError, http.client.HTTPException) as exc:
         reason = getattr(exc, "reason", exc)
+        if isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError):
+            # A timeout has already cost its whole wait, so it is not passing (decision 0069).
+            raise ModelError(
+                f"{where} gave no answer in {TIMEOUT} seconds: check its url and the network, "
+                "then ask again"
+            ) from exc
         raise ModelError(
             f"cannot reach {where} ({type(reason).__name__}): check its url and the network, "
             "then ask again",

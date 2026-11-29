@@ -91,28 +91,28 @@ FLOWS = (
         "flow.write.accept",
         "An accepted write",
         "A write that holds becomes one signed commit, and then the pages that watch it react.",
-        "vault-format.md#a-write",
+        "vault.md#a-write",
     ),
     Flow(
         "flow.write.refuse",
         "A refused write",
         "A refusal is an empty signed commit with the reason and the attempt, and it triggers "
         "no reactions.",
-        "vault-format.md#a-refusal",
+        "vault.md#a-refusal",
     ),
     Flow(
         "flow.watch.react",
         "A reaction cascade with the depth bound",
         "After a commit pages react in name order, depth first, and nesting past 12 is a "
         "recorded refusal.",
-        "rules-and-reactions.md#reactions",
+        "rules.md#reactions",
     ),
     Flow(
         "flow.watch.measure",
         "A measure and pressure",
         "A page watching itself writes its own number as an event, and a threshold sets a "
         "state others watch.",
-        "rules-and-reactions.md#measures",
+        "rules.md#measures",
         "R2",
     ),
     Flow(
@@ -120,7 +120,7 @@ FLOWS = (
         "Asking a model",
         "A named provider is tried first, then detected models in order, then a plain "
         "sentence that a later model replaces.",
-        "rules-and-reactions.md#asking-a-model",
+        "rules.md#asking-a-model",
         "R26",
     ),
     Flow(
@@ -128,7 +128,7 @@ FLOWS = (
         "An answer that is pages",
         "The answer is written first, then each page lands as a write by the asker inside "
         "the named space.",
-        "rules-and-reactions.md#an-answer-that-is-pages",
+        "rules.md#an-answer-that-is-pages",
         "R29",
     ),
     Flow(
@@ -148,27 +148,27 @@ FLOWS = (
         "flow.space.move",
         "Joining and leaving a space",
         "A write to `within` is judged by the rules of the spaces after it and before it.",
-        "rules-and-reactions.md#rules-and-spaces",
+        "rules.md#rules-and-spaces",
         "R29",
     ),
     Flow(
         "flow.vault.verify",
         "Verify",
         "Verify stops at the first problem and checks seals and shape, not rules.",
-        "vault-format.md#what-verify-checks",
+        "vault.md#what-verify-checks",
     ),
     Flow(
         "flow.vault.rebuild",
         "Rebuild",
         "A hand edit blocks the next write and fails verify, and rebuild restores the pages "
         "from the history.",
-        "vault-format.md#rebuild",
+        "vault.md#rebuild",
     ),
     Flow(
         "flow.vault.clone",
         "Clone and leave",
         "A vault travels by plain Git, verifies without the author's key, and keeps no secret.",
-        "vault-format.md#reading-with-plain-git",
+        "vault.md#reading-with-plain-git",
     ),
     Flow(
         "flow.vault.assimilate",
@@ -182,7 +182,7 @@ FLOWS = (
         "Reading a page and the history",
         "Reading resolves embeds and changes nothing, and the log is the history one line at "
         "a time.",
-        "vault-format.md#pages",
+        "vault.md#pages",
     ),
 )
 

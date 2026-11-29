@@ -150,7 +150,7 @@ The caution is the build-nothing-before-use rule. A general MCP connector is a b
 
 ## The open problem, either way
 
-A screenshot is an image. A page is Markdown with frontmatter, and the vault's authority is its Git history. Model pages today send text only: a prompt may embed a field of a page, and the [terminal guide](../guide/playing-a-program.md) already notes that it cannot even embed the body of the screen page. The provider documents read for conky mention no image input. So a party cannot yet see a canvas game, whichever shape is chosen. Both vendor shapes above return the screenshot to the model as the result of an action. Conky has no equivalent.
+A screenshot is an image. A page is Markdown with frontmatter, and the vault's authority is its Git history. Model pages today send text only: a prompt may embed a field of a page, and the [terminal guide](../guide/programs.md) already notes that it cannot even embed the body of the screen page. The provider documents read for conky mention no image input. So a party cannot yet see a canvas game, whichever shape is chosen. Both vendor shapes above return the screenshot to the model as the result of an action. Conky has no equivalent.
 
 What would have to exist:
 

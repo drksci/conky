@@ -147,7 +147,7 @@ Quartz is a static-site generator that turns Markdown in `content/` into a websi
 
 ## Where conky stands
 
-Stated against the rubric. Conky's page form is from `docs/reference/vault-format.md` and `src/conky/page.py`, read on 2026-11-22.
+Stated against the rubric. Conky's page form is from `docs/reference/vault.md` and `src/conky/page.py`, read on 2026-11-22.
 
 1. Storage. A page is a Markdown file with YAML frontmatter in a Git repository, parsed with YAML 1.2 booleans, so a vault opens in any editor. A name is 1 to 64 characters of lowercase letters, digits, `-` and `_`, and pages sit flat in `pages/` with no folders.
 2. Identity and address. The page name is the identity. There is no block id and no rename that rewrites links; a rename is not described in the vault format.
@@ -159,7 +159,7 @@ Stated against the rubric. Conky's page form is from `docs/reference/vault-forma
 8. UI and live update. Not described in the vault format. Obsidian's Local REST API states an SSE stream of vault events, and Notion sends signed webhooks with ids only.
 9. Collaboration and concurrency. Writes are commits to one history. Merge and conflict behaviour between clones was not read for this digest.
 10. Self-documentation. `docs/reference/vocabulary.md` lists the runtime's names and a test checks it against the code. Whether pages describe their own kinds inside a vault was not read.
-11. Openness. The vault format is specified in `docs/reference/vault-format.md` and held stable by a golden vault. The licence was not read for this digest.
+11. Openness. The vault format is specified in `docs/reference/vault.md` and held stable by a golden vault. The licence was not read for this digest.
 
 ## Forecasts
 
@@ -201,4 +201,4 @@ Each was written before reading, in the spec for this digest.
 - [any-sync](https://github.com/anyproto/any-sync) and [Anytype developers](https://developers.anytype.io/)
 - [Quartz](https://quartz.jzhao.xyz/)
 - [CommonMark](https://spec.commonmark.org/), [GFM](https://github.github.com/gfm/), [YAML 1.2.2](https://yaml.org/spec/1.2.2/) and [MCP](https://modelcontextprotocol.io/specification/latest)
-- Conky: [vault format](../reference/vault-format.md), [vocabulary](../reference/vocabulary.md) and [Obsidian view](../ideas/obsidian-view.md)
+- Conky: [vault format](../reference/vault.md), [vocabulary](../reference/vocabulary.md) and [Obsidian view](../ideas/obsidian-view.md)

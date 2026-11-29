@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-labelledby="t">
+<title id="t">Two theatres, each a vault with its own settings file and keys beside it; an outbox bundle carries letters from one to the other, and a terminal connector and a model sit at the edge of each</title>
+<style>
+:root{--paper:#fbfaf7;--ink:#141413;--mute:#595854;--sunken:#f1f0ec;--raised:#ffffff;--hair:#c9c8c3;--mint:#2a7763;--coral:#a43000;--green:#04996d;--yellow:#9c7900;--teal:#025b6a}
+@media (prefers-color-scheme: dark){:root{--paper:#030620;--ink:#f2f2ef;--mute:#a3a7ad;--sunken:#0b1038;--raised:#070b2c;--hair:#2c3568;--mint:#7bc5af;--coral:#fa7851;--green:#83fbc8;--yellow:#fed56b;--teal:#4c9bad}}
+svg{color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+text{fill:var(--ink);font-size:12px}
+.s{fill:var(--mute);font-size:11px}
+.h{font-size:13px;font-weight:700}
+.c{text-anchor:middle}
+.bx{fill:var(--raised);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.band{fill:var(--sunken);stroke:var(--hair);stroke-width:1}
+.pl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.ad{fill:none;stroke:var(--yellow);stroke-width:2}
+.re{fill:none;stroke:var(--coral);stroke-width:2}
+.he{fill:none;stroke:var(--teal);stroke-width:2}
+.ke{fill:none;stroke:var(--green);stroke-width:2}
+.th{fill:none;stroke:var(--mint);stroke-width:2}
+.bad{fill:var(--yellow);stroke:none}.bre{fill:var(--coral);stroke:none}.bhe{fill:var(--teal);stroke:none}.bke{fill:var(--green);stroke:none}.bth{fill:var(--mint);stroke:none}
+.fad{fill:none;stroke:var(--yellow);stroke-width:2}
+</style>
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="currentColor" stroke-width="1.4"/></marker></defs>
+<text x="440" y="22" class="h c">Theatres, vaults and what sits beside them</text>
+<rect x="20" y="44" width="400" height="320" rx="14" class="band"/>
+<text x="36" y="66" class="h">theatre: alpha</text>
+<rect x="40" y="84" width="250" height="170" rx="12" class="bx"/>
+<text x="54" y="104" class="h">vault (Git repository)</text>
+<rect x="40" y="84" width="250" height="170" rx="12" class="ke"/>
+<rect x="56" y="116" width="100" height="34" rx="6" class="bx"/>
+<text x="106" y="138" class="c m">pages/</text>
+<rect x="170" y="116" width="104" height="34" rx="6" class="bx"/>
+<text x="222" y="138" class="c m">keys/ (public)</text>
+<rect x="56" y="162" width="218" height="34" rx="6" class="bx"/>
+<text x="165" y="184" class="c">space, rules, peer page</text>
+<text x="56" y="226" class="s">history: signed commits</text>
+<rect x="310" y="84" width="96" height="50" rx="8" class="bx"/>
+<text x="358" y="106" class="h c m">marionette.md</text>
+<text x="358" y="124" class="s c">this machine</text>
+<rect x="310" y="146" width="96" height="50" rx="8" class="bx"/>
+<text x="358" y="166" class="h c m">~/.conky/keys</text>
+<text x="358" y="184" class="s c">private keys</text>
+<rect x="310" y="208" width="96" height="46" rx="8" class="bx"/>
+<text x="358" y="228" class="h c">cache</text>
+<text x="358" y="244" class="s c">derived</text>
+<rect x="40" y="272" width="116" height="40" rx="8" class="bx"/>
+<text x="98" y="290" class="h c">connector</text>
+<text x="98" y="304" class="s c">terminal, post</text>
+<rect x="170" y="272" width="116" height="40" rx="8" class="bx"/>
+<text x="228" y="290" class="h c">provider</text>
+<text x="228" y="304" class="s c">model</text>
+<rect x="40" y="272" width="116" height="40" rx="8" class="he"/>
+<rect x="170" y="272" width="116" height="40" rx="8" class="th"/>
+<path d="M98 272 V254" class="ln"/>
+<path d="M228 272 V254" class="ln"/>
+<text x="40" y="340" class="s">derived or machine-only: outside the history</text>
+<rect x="460" y="44" width="400" height="320" rx="14" class="band"/>
+<text x="476" y="66" class="h">theatre: beta</text>
+<rect x="480" y="84" width="250" height="170" rx="12" class="bx"/>
+<text x="494" y="104" class="h">vault (Git repository)</text>
+<rect x="480" y="84" width="250" height="170" rx="12" class="ke"/>
+<rect x="496" y="116" width="100" height="34" rx="6" class="bx"/>
+<text x="546" y="138" class="c m">pages/</text>
+<rect x="610" y="116" width="104" height="34" rx="6" class="bx"/>
+<text x="662" y="138" class="c m">keys/ (public)</text>
+<rect x="496" y="162" width="218" height="34" rx="6" class="bx"/>
+<text x="605" y="184" class="c">space, rules, peer page</text>
+<text x="496" y="226" class="s">history: signed commits</text>
+<rect x="750" y="84" width="96" height="50" rx="8" class="bx"/>
+<text x="798" y="106" class="h c m">marionette.md</text>
+<text x="798" y="124" class="s c">this machine</text>
+<rect x="750" y="146" width="96" height="50" rx="8" class="bx"/>
+<text x="798" y="166" class="h c m">~/.conky/keys</text>
+<text x="798" y="184" class="s c">private keys</text>
+<rect x="750" y="208" width="96" height="46" rx="8" class="bx"/>
+<text x="798" y="228" class="h c">cache</text>
+<text x="798" y="244" class="s c">derived</text>
+<rect x="480" y="272" width="116" height="40" rx="8" class="bx"/>
+<text x="538" y="290" class="h c">connector</text>
+<text x="538" y="304" class="s c">terminal, post</text>
+<rect x="610" y="272" width="116" height="40" rx="8" class="bx"/>
+<text x="668" y="290" class="h c">provider</text>
+<text x="668" y="304" class="s c">model</text>
+<rect x="480" y="272" width="116" height="40" rx="8" class="he"/>
+<rect x="610" y="272" width="116" height="40" rx="8" class="th"/>
+<path d="M538 272 V254" class="ln"/>
+<path d="M668 272 V254" class="ln"/>
+<text x="480" y="340" class="s">derived or machine-only: outside the history</text>
+<rect x="400" y="374" width="80" height="0" rx="8" class="bx"/>
+<path d="M290 364 V392 H590 V364" class="ad" marker-end="url(#ar)"/>
+<text x="440" y="410" class="s c">outbox bundle, sealed with one pinned key</text>
+<circle r="5" class="bad"><animateMotion dur="7s" repeatCount="indefinite" path="M290 392 H590"/></circle>
+</svg>

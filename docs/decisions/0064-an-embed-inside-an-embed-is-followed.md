@@ -13,7 +13,7 @@ arch:
 
 ## Context
 
-- A prompt can embed a page, `![[senses]]`, and that page's body can embed a field of another, `![[ear#heard]]`. Until now the inner embed reached the model as the raw text `![[ear#heard]]`, because an embedded body was inserted as stored and not resolved again ([vault-format](../reference/vault-format.md)). Nothing tested that sentence.
+- A prompt can embed a page, `![[senses]]`, and that page's body can embed a field of another, `![[ear#heard]]`. Until now the inner embed reached the model as the raw text `![[ear#heard]]`, because an embedded body was inserted as stored and not resolved again ([vault-format](../reference/vault.md)). Nothing tested that sentence.
 - A character composed from pages needs one page to gather what other pages wrote, so that a prompt stays one line. The only way round it was to copy the text by hand into the page that embeds it.
 - Nothing looped only because nothing was followed. Following embeds makes a loop possible, and a page may be written before what it embeds exists, so a loop cannot be refused when it is written.
 

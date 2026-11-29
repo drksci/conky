@@ -3,7 +3,7 @@ kind: idea
 title: Keys that change hands
 status: idea
 date: 2026-11-20
-source: "project/open-questions.md (how keys are rotated and revoked) and the verify step in reference/vault-format.md"
+source: "project/open-questions.md (how keys are rotated and revoked) and the verify step in reference/vault.md"
 arch:
   items:
   - kind: part
