@@ -155,6 +155,7 @@ The runtime also searches the `PATH` for programs and uses the home directory fo
 | `set` | Fields to write, each from an expression. |
 | `ask` | A question to put to a model, in place of `set`. |
 | `each` | Wraps a whole watch entry of a space, which every page within the space has as if it carried the entry itself. |
+| `codec` | Applies a codec page, in place of `set` or `ask`: `from` names the page read, `to` the page written, and `by` the codec page. |
 
 ## Watch relations
 

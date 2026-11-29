@@ -1,0 +1,11 @@
+# A codec reflex that names no page to write has nowhere to put what it reads.
+pages:
+  desk: {}
+write:
+  page: desk
+  set:
+    watch:
+      - on: ticket
+        when: "true"
+        codec: {from: ticket}
+refused: shape

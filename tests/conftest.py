@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from conky import Vault
+from conky import Vault, model
 
 AT = "2026-01-01T00:00:00Z"
 ISOLATION = {
@@ -62,6 +62,12 @@ def vault(tmp_path: Path, keys_dir: Path) -> Vault:
 def no_detected_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep every test from reaching a model that happens to be set up on this machine."""
     monkeypatch.setenv("CONKY_PROVIDER", "none")
+
+
+@pytest.fixture(autouse=True)
+def no_waiting_between_tries(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a retried provider from sleeping in a test (decision 0069)."""
+    monkeypatch.setattr(model, "WAITS", (0, 0))
 
 
 @pytest.fixture(autouse=True)

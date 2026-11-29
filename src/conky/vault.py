@@ -768,7 +768,7 @@ class Vault:
             ):
                 return (
                     f"a space can be given reflexes that ask only when the space has a "
-                    f"budget to hand down: give {name} a budget, or use set instead of ask"
+                    f"budget to hand down: give {name} a budget, or the entry must use set"
                 )
         return None
 
@@ -1465,8 +1465,7 @@ class Vault:
                         actor,
                         at,
                         cause,
-                        f"{Refusal.MODEL}: no model from {failed[0]} answered: "
-                        f"{failed[1][0][1] if failed[1] else 'all tries failed'}",
+                        f"{Refusal.MODEL}: {failed[1][0][1] if failed[1] else 'all tries failed'}",
                         depth,
                     )
             except model.ModelError as exc:

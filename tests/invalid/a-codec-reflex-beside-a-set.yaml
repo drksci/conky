@@ -1,0 +1,12 @@
+# A codec reflex is a whole reaction: it does not share an entry with set.
+pages:
+  desk: {}
+write:
+  page: desk
+  set:
+    watch:
+      - on: ticket
+        when: "true"
+        set: {seen: "1"}
+        codec: {from: ticket, to: desk}
+refused: shape
