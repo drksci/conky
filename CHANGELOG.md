@@ -4,6 +4,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+- The docs site's home page is a landing page: a hero with the one command and three buttons, the five ideas and the book's parts as cards, with nothing the sidebar already lists. A link written in HTML, or to a file that is not a page, now works on the site: a page opens as a site route, a data file as itself, and a file outside `docs/` on GitHub. The README's own links into the docs open the site. A pass of the impeccable slop detector over the rendered pages found faded pagination labels, a dark-mode button hover and two glows, now fixed; mermaid diagrams follow the reader's light or dark scheme, and a diagram no longer picks up the copy button's text.
+
 - Fixed: an HTTP provider that times out is no longer asked again. Its timeout surfaced as an unreachable service and was tried three times, against decision 0069; it now reads `gave no answer in 60 seconds` and is tried once, as a command's timeout already was.
 - Fixed: a relative `--keys` directory works. The vault makes it absolute once, when it opens; before, a new actor's first write failed because `ssh-keygen` ran inside the key directory and resolved the path a second time.
 - A page in `docs/examples/` may tell an experiment's story in conky's own words, with nothing of the experiment itself ([decision 0072](docs/decisions/0072-an-example-may-tell-an-experiment-story.md)), and the docs site, its layout and its single-file figures are recorded ([decision 0073](docs/decisions/0073-the-docs-are-a-site-served-from-docs.md)). The codec page is annotated as a built archetype, and the command list names `theatre`.
