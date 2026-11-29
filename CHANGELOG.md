@@ -4,6 +4,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+- Fixed: an HTTP provider that times out is asked once, as decision 0069 says, where it was asked three times as if unreachable and could hold a character for three minutes. Its refusal now says it gave no answer in the time allowed, not that it could not be reached ([decision 0069](docs/decisions/0069-a-failed-provider-is-asked-again.md)).
 - A space that has a budget may hand `ask` entries down to pages within it: `each: {on: ..., when: ..., ask: {prompt: ..., into: ...}}` is accepted on a space with a budget, and a page within the space has the entry only when it too has a budget. A space without a budget is still refused, as the old wall required ([decision 0070](docs/decisions/0070-a-space-with-a-budget-hands-asks-down.md)).
 
 - An answer refused for its shape, such as a page block whose header names no page, is asked again once with the reason after the prompt, as an answer refused by a rule already was. A second refusal writes the entry's `otherwise` text or stops, and a refusal for `limit` or `cycle` is not retried. The card `a-clerk-notices-what-changed` gives its memory page seven asks and allows 17 calls ([decision 0067](docs/decisions/0067-an-answer-refused-for-its-shape-is-asked-again.md)).

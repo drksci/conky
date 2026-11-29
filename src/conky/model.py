@@ -148,8 +148,8 @@ class ModelError(Exception):
 
     `passing` is true when the failure is the provider's own and may pass on retry:
     for a command, a non-zero exit or empty output; for HTTP, unreachable, 408, 429 or
-    5xx. Everything else (a missing page, a bad secret, a program that cannot start) is
-    not passing and is not retried.
+    5xx. Everything else (a missing page, a bad secret, a program that cannot start, a
+    timeout) is not passing and is not retried.
     """
 
     def __init__(self, message: str, *, passing: bool = False) -> None:
@@ -591,6 +591,13 @@ def ask(found: Provider, secret: str | None, prompt: str, keys_dir: Path) -> Ans
         ) from exc
     except (OSError, http.client.HTTPException) as exc:
         reason = getattr(exc, "reason", exc)
+        # A slow reply raises the timeout bare and a slow connection wraps it in a URLError.
+        # Either way it is not passing: it has already cost its whole wait.
+        if isinstance(reason, TimeoutError):
+            raise ModelError(
+                f"{where} gave no answer in {TIMEOUT} seconds: check that its url answers "
+                "and the service is up, then ask again"
+            ) from exc
         raise ModelError(
             f"cannot reach {where} ({type(reason).__name__}): check its url and the network, "
             "then ask again",

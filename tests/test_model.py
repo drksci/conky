@@ -433,7 +433,7 @@ def broken(stand: Stand, how: str, monkeypatch: pytest.MonkeyPatch) -> tuple[str
     if how == "timeout":
         stand.delay = 1.0
         monkeypatch.setattr(model, "TIMEOUT", 0.2)
-        return "helper", ["cannot reach", "then ask again"]
+        return "helper", ["gave no answer in 0.2 seconds", "then ask again"]
     if how == "not-an-answer":
         stand.raw = b'{"unexpected": true}'
         return "helper", ["no answer text", "check that api matches"]
@@ -488,6 +488,22 @@ def test_every_failure_is_a_model_refusal_and_nothing_else_is_affected(
     assert vault.read("desk").fields["summary"].startswith("No model was around")
     assert refusal["Page"] == "desk"
     vault.verify()
+
+
+@arch.holds("slot.tries")
+def test_a_provider_that_times_out_is_asked_once(
+    vault: Vault, stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A timeout has already cost its whole wait, so it is not passing and not asked again."""
+    monkeypatch.setattr(model, "WAITS", (0, 0))
+    monkeypatch.setattr(model, "TIMEOUT", 0.2)
+    stand.delay = 1.0
+    provider(vault, stand)
+    desk(vault)
+    assert new_ticket(vault).ok
+    assert len(stand.requests) == 1
+    assert "gave no answer in 0.2 seconds" in last_refusal(vault)["Reason"]
+    assert vault.read("desk").fields["summary"].startswith("No model was around")
 
 
 @arch.holds("flow.vault.clone")

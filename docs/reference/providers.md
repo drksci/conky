@@ -116,13 +116,13 @@ After that order, `conky model` prints what this machine offers, one finding to 
 
 ## When a provider fails
 
-A provider that fails for a passing reason is asked again. A passing reason is one that is the provider's own and may succeed later: for a command, a non-zero exit or empty output; for HTTP, unreachable, 408, 429 and 5xx. A timeout is not passing, because the wait has already been spent and three of them would hold a character for minutes. A page missing or malformed, a secret not found, a program that cannot start (not found, not executable), a command not set up, a reply that is not valid JSON, and HTTP 4xx other than 408 and 429 are not passing: asking again cannot help.
+A provider that fails for a passing reason is asked again. A passing reason is one that is the provider's own and may succeed later: for a command, a non-zero exit or empty output; for HTTP, a connection refused or lost, 408, 429 and 5xx. A timeout is not passing, for a command or for HTTP, because the wait has already been spent and three of them would hold a character for minutes: a provider that times out is asked once, and its refusal says it gave no answer in the time allowed. A page missing or malformed, a secret not found, a program that cannot start (not found, not executable), a command not set up, a reply that is not valid JSON, and HTTP 4xx other than 408 and 429 are not passing: asking again cannot help.
 
 Each provider is asked up to `TRIES` (3) times. The waits between retries are `WAITS` (2 seconds before the second try, 8 seconds before the third). The moment of the question is taken once, so a successful try is cached under the key of the first: the same question asked again by a replay of the same event is answered from the cache, not sent again. A failed try is never cached.
 
 For a named provider page, one `model:` refusal is recorded after its last failed try, carrying the reason of the last failure. A failed try of a detected choice is not recorded. A try that fails is not counted as an ask under a budget, because it records no answer.
 
-The worst case for a command that times out three times is about six minutes. The waits are the constants `TRIES` and `WAITS` in `src/conky/model.py`; a test sets both to zero so no test ever sleeps.
+Because a timeout is not retried, a provider that times out holds a question for one timeout (120 seconds for a command, 60 for HTTP), not three. A failure that is retried adds at most 2 + 8 seconds of waiting. The waits are the constants `TRIES` and `WAITS` in `src/conky/model.py`; a test sets both to zero so no test ever sleeps.
 
 ## When no model answers
 
