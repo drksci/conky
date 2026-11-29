@@ -433,7 +433,7 @@ def broken(stand: Stand, how: str, monkeypatch: pytest.MonkeyPatch) -> tuple[str
     if how == "timeout":
         stand.delay = 1.0
         monkeypatch.setattr(model, "TIMEOUT", 0.2)
-        return "helper", ["cannot reach", "then ask again"]
+        return "helper", ["gave no answer in 0.2 seconds", "then ask again"]
     if how == "not-an-answer":
         stand.raw = b'{"unexpected": true}'
         return "helper", ["no answer text", "check that api matches"]
@@ -487,6 +487,8 @@ def test_every_failure_is_a_model_refusal_and_nothing_else_is_affected(
     assert vault.read("zzz").fields == {"seen": "new"}
     assert vault.read("desk").fields["summary"].startswith("No model was around")
     assert refusal["Page"] == "desk"
+    if how == "timeout":
+        assert len(stand.requests) == 1, "a timeout is not passing, so it is tried once"
     vault.verify()
 
 

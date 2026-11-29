@@ -144,7 +144,8 @@ A provider that fails for a passing reason is asked again ([decision 0069](../de
 |---|---|---|
 | A command exits non-zero | Yes | The program may succeed on the next run. |
 | A command prints no answer | Yes | Same. |
-| HTTP: the service is unreachable, or the request times out | Yes | A timeout of an HTTP request surfaces as an operating-system error, which `model.ask` treats as unreachable. |
+| HTTP: the service is unreachable | Yes | Reported as `cannot reach <provider> (<error>)`. |
+| HTTP: the request times out after `TIMEOUT` | No | Reported as `gave no answer in 60 seconds`. It has already spent its whole wait. |
 | HTTP 408, 429 and any 5xx | Yes | The codes of RFC 9110 that mean try again. |
 | A command runs longer than 120 seconds | No | The wait has already been spent, and three of them would hold a character for six minutes. |
 | A program that cannot be started, a command not set up or one that cannot be split, a secret not found | No | Asking again cannot help. |
@@ -153,7 +154,7 @@ A provider that fails for a passing reason is asked again ([decision 0069](../de
 | HTTP 4xx other than 408 and 429 | No | Same. |
 
 > [!IMPORTANT]
-> A timeout is retried for an HTTP provider and is not retried for a command. A request that times out after `TIMEOUT` (60 seconds) is reported as `cannot reach <provider> (TimeoutError)` with `passing=True`, so it is tried again, up to `TRIES`. A command that runs past `COMMAND_TIMEOUT` is reported as `gave no answer in 120 seconds` and is not passing. Earlier versions of this page said no timeout was retried. The code retries the HTTP one.
+> A timeout is never retried. An HTTP request silent past `TIMEOUT` (60 seconds) and a command past `COMMAND_TIMEOUT` (120 seconds) are both reported as `gave no answer in N seconds` and are not passing, as decision 0069 sets out.
 
 Each provider is asked up to `TRIES` (3) times. The waits between tries are `WAITS` (2 seconds before the second try, 8 seconds before the third), slept in `Vault._try_provider` and never in a rule, a measure or a watch expression. They are not random, so two runs wait the same. The moment of the question is taken once, so a successful try is cached under the key of the first: the same question asked again by a replay of the same event is answered from the cache, not sent again. A failed try is never cached.
 
@@ -175,7 +176,7 @@ Each failure is a `ModelError` whose message says what to do next. They are writ
 | `command 'X' takes no effort: remove effort from the page ...` | No |
 | `provider 'X' cannot start 'prog': install it or correct CONKY_COMMAND_X, then ask again` | No |
 | `provider 'X' cannot run 'prog' (<error>)` | No |
-| `provider 'X' gave no answer in 120 seconds` | No |
+| `provider 'X' gave no answer in 120 seconds` (a command) or `in 60 seconds` (HTTP) | No |
 | `provider 'X' exited with status N` | Yes |
 | `provider 'X' printed no answer` | Yes |
 | `provider 'X' answered HTTP N` | Only for 408, 429 and 5xx |

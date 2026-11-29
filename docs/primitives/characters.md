@@ -22,7 +22,7 @@ cat > echo.py <<'EOF'
 import sys
 print("A short reply to: " + sys.stdin.read().strip()[:40])
 EOF
-K="$PWD/keys"                                  # an absolute path: keys are made here on first use
+K=keys                                         # keys are made here on first use
 conky --keys "$K" init v
 export CONKY_COMMAND_ECHO="python3 $PWD/echo.py"
 conky --vault v --keys "$K" write helper api=command command=echo --as maya
@@ -459,7 +459,7 @@ A provider that fails for a passing reason is asked again. A failure is passing 
 | HTTP 4xx other than 408 and 429 | No | No |
 
 > [!IMPORTANT]
-> A timeout is retried for a service and not for a program. An HTTP request that times out surfaces as an operating-system error, which `model.ask` treats as unreachable and so as passing: it is tried again, up to `TRIES`. A command that runs past `COMMAND_TIMEOUT` raises a `ModelError` that is not passing, so it is not tried again. The reason for the second is that it has already spent its whole wait, and three of them would hold a character for six minutes.
+> A timeout is never tried again, for a service or a program. An HTTP request silent past `TIMEOUT` (60 seconds) is reported as `gave no answer in 60 seconds`, and a command past `COMMAND_TIMEOUT` (120 seconds) as `gave no answer in 120 seconds`; neither is passing. A timeout has already spent its whole wait, and three of them would hold a character for minutes (decision 0069). An unreachable service, which fails at once, is passing and is tried again.
 
 The moment of the question is taken once, before the first try, so a try that answers is cached under the key a replay of the same event looks up. A failed try is never cached and is not an ask under a budget, because it records no answer. For a named provider, one `model:` refusal is recorded after its last failed try, with the reason of the last failure. A failed try of a detected choice is not recorded. The constants are set to zero by the test fixture, so no test sleeps.
 
