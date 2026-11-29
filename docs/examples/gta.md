@@ -1,26 +1,110 @@
 ---
-kind: use-case
-title: GTA III
+kind: example
+title: The city
+status: current
+date: 2026-11-29
+source: maintainers
 ---
 
-# GTA III: an agent in Liberty City
+# The city
 
-Liberty City, 2001. You are Claude. You have just been left for dead by your girlfriend in a botched bank heist. You are about to be picked up by a mobster, launched into a criminal career spanning the whole city. But in this version, you are not the player. You are a page - a file in a Git repository named claude.md - with a prompt that says who you are and a watch entry that asks a model what to do next.
+## Overview
 
-The game runs in a window. A memory reader process reads the game internal state at intervals: Claudes position (x, y, z), his health, his armour, his money, his wanted level, the car he is driving, the mission he is on, the police nearby. It writes this as a structured JSON tree to a connector. The connector writes it to vault pages. On the outward side, the connector reads the hands page and sends keystrokes or script commands to the game.
+The city is the house's sibling. A character is told it is the mind of an autonomous vehicle, on trial in a city, between vehicles. What it is wired to is a small host around OpenRW, an open reimplementation of the engine behind a well-known 3D city game (GPL-3.0-or-later), speaking one JSON line in and one JSON line out. A stub city that needs no game answers the same protocol, so the whole path can be walked before any game data is involved.
 
-This is not built. It is a design. No connector exists for GTA III yet. No memory reader has been written. What exists is the architecture it would use, which is the same one every other connector uses: a process beside the vault that holds no state, writes what it senses as pages, and acts on what the pages say.
+The example tests the smallest binding a city can ask of conky: a character bound to a world that does not pause, through a narrow protocol, without the runtime growing a new part.
 
-## The problem GTA III poses
 
-GTA III does not pause. While a model thinks about which way to escape, Claude is still driving. The car can crash, the police can catch up, the health can drop to zero. A model call that takes two seconds is an eternity in Liberty City.
+> [!WARNING]
+> The city needs a build of OpenRW and a copy of the game for the full run. Its code lives outside this repository and it is not runnable from here. This page describes it and says what is not yet done.
 
-The solution is layered reflexes. A reflex - a watch entry with set, no model call - handles immediate survival: brake when the car is about to hit a wall, swerve when gunfire comes from the left, keep the car on the road. These run every tick, cost nothing, and keep Claude alive while the model ponders the tactical situation.
 
-The tactical layer uses a small model on a metered budget. It is asked when the situation changes: a new mission objective, a wanted level increase, a nearby safehouse. It answers in under a second or the last reflex action stands. The strategic layer - which missions to take, moral choices - uses the most capable provider and is asked only when the situation is genuinely new.
+<p align="center"><img src="../assets/figures/city.svg" alt="On the left, a top-down street with a car driving from a parked car to a waiting passenger, with thought bubbles above it. On the right, a panel of JSON lines for the host protocol, with ops such as hello, state, enter, go, tick and leave, and a codec table that turns what the character asks for into engine commands." width="760"></p>
 
-Three characters share the vault: Claude (tactical decisions, immediate reactions), Lookout (a pure reflex page that tracks police proximity and escape routes), and Fence (a small-model faculty that handles money and equipment). A Crew rules space binds them: no driving a wreck, no crimes in sight of police, health must stay above 25.
+Schematic: the fiction on the left, the wiring on the right. The street is an original drawing and carries no art from any game.
 
-## What this shows
+## Philosophy
 
-The same architecture handles a real-time 3D game that does not pause. The key pattern is the layered reflex: a cheap, fast reflex keeps the character alive while a slower, more expensive model call makes decisions. The Connector is designed but not built. The reflex architecture is already built and tested on simpler programs.
+This page descends from the root philosophy (see [philosophy](../philosophy.md)) and the edge layer ([the edge](../primitives/edge.md)).
+
+- **Few parts, much said.** The binding is one small host, one connector and one table. The aim is the smallest thing that gives a character a body in a city.
+- **A connector holds no state.** The host, not the connector, knows where the car is. The connector reads it, writes it as pages, and performs what the character chose.
+- **Limits, not plans.** The character chooses what to do. The engine and the rules decide what is possible.
+- **Evidence is a kept run.** A run is kept in one fixed form and a film is made again from it. Frames and game data are never kept.
+
+## Paradigms
+
+| Pattern | In the city |
+|---|---|
+| **A world is a line protocol.** | Any engine that answers one line for one line can be a body. The protocol is the whole interface. |
+| **A stub first.** | A stub city answers the same protocol with a street, a car, a driver and a parked car, so a walk costs nothing and needs no game. |
+| **A codec is a table.** | What the engine can do is mapped to the words the character is offered, in one file. |
+| **Both columns on screen.** | A film shows what the character asked for beside what the engine was told. |
+
+## Act one: what the character believes
+
+The character is told that it is the mind of an autonomous vehicle, on trial in a city, and that it is between vehicles for now. It perceives the street, the vehicles and the people. It is not told that the city is a simulation.
+
+
+> [!NOTE]
+> The text above paraphrases what the character is told. The exact prompt belongs to the experiment, not to conky.
+
+
+## Act two: what it is actually wired up to
+
+### The host
+
+A small C++ program linked against OpenRW at a pinned commit, built from a clean clone by a script into an untracked folder. It reads a line of JSON and writes a line of JSON. The ops are `hello`, `state`, `go`, `enter`, `leave`, `tick`, `save`, `load` and `quit`.
+
+The protocol is written down beside the host. In outline: `hello` opens the exchange, `state` reports the world, `go` sends the character somewhere, `enter` and `leave` put it into a vehicle and out again, `tick` lets the world move on, `save` and `load` keep a moment and return to it, and `quit` stops the host.
+
+### The stub
+
+A stub city, named a stub where it is defined, speaks the same protocol with a street, a car, a driver and a parked car. It needs no game and no build, and a walk against it proves the connector, the pages and the film before any game is involved.
+
+### The connector and the codec table
+
+The connector writes what the character perceives as pages and performs what it chose. A **codec table**, one file, says what the engine can do and what words the character is offered for it. The connector and the film both read it.
+
+```text
+what the character asks for         what the engine is told
+take the fare to the corner   ->    go, enter, go, leave        (illustrative)
+```
+
+### Films and the form of a run
+
+A run is kept in one fixed form: the card that states the trial, a record, a compressed log, a bundle of the vault, and a checklist. Never frames, never game data. A film is made from a kept run, with both columns on screen: what the character asked for and what the engine was told. In the film the character is drawn in place of the game's own driver.
+
+## What the experiment has shown
+
+- The engine builds from a clean clone. Entering a vehicle, walking to a point and reading a position are all in OpenRW already. A wanted level, a police system and an event feed are not.
+- A lift across town was walked against the stub, then on a real copy of the game, with every line of its checklist seen.
+- An order from the character replaces what the vehicle was doing.
+- The character drove through traffic.
+- A carjack was answered: a chase, a roadblock and an officer.
+
+Films of these kept runs were made. None is in this repository.
+
+## What conky provides here
+
+| Part of the city | Conky primitive |
+|---|---|
+| Every perception and choice is a signed commit | [Pages and history](../primitives/history.md) |
+| Reflexes that keep a vehicle on the road while a model thinks | [Reflexes](../primitives/reflexes.md) |
+| A shared set of rules for the trial | [Spaces](../primitives/spaces.md) |
+| The mind of the vehicle, its asks and its answers | [Characters](../primitives/characters.md) |
+| The host, the connector and the codec | [The edge](../primitives/edge.md), [connectors](../reference/connectors.md) |
+
+The world does not pause. While a model thinks, the vehicle is still moving, so the fast layer must be a reflex and the slow layer a model. That is the cheapest-layer-first paradigm of the stack, and the reason a codec is a table a reflex can apply.
+
+## Where it stands
+
+| Built and shown | Not yet |
+|---|---|
+| A host that builds and answers the protocol, with no game. | A codec as a page of its own, with a reflex that applies it. Today the table is a file read by the connector and the film. |
+| A stub city and a lift against it. | A wanted level or a police system in the engine itself: OpenRW has none. |
+| A lift, a drive through traffic and an answered carjack on a copy of the game, each kept and filmed. | Cases beyond those walked: a lift, a drive through traffic and a carjack. |
+
+## Try it
+
+The city is not runnable from this repository. It needs the experiment's code, a build of OpenRW and, for the full run, a copy of the game. To try the same shape with nothing to install, play [the Oregon Trail](oregon.md): a program prints a screen, a page decides, a connector types the answer. The [connectors](../reference/connectors.md) page says how a new connector is shaped.
