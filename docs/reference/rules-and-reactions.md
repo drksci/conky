@@ -5,12 +5,6 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Stage section](../primitives#stage) for the philosophy and the [vocabulary](vocabulary) for every name. The four-layer stack: Stage, Backstage, Basement, Router - this page describes Stage (rules, watches) and parts of Basement (refusals, write path).
-
----
-
 
 # Rules and reactions
 
@@ -207,6 +201,20 @@ watch:
 - The cost is one evaluation of each entry per member per event, and one write for each member whose `when` holds. The depth limit of 12 applies to the whole chain, so a handed-down entry that feeds itself ends in a refusal for `cycle`.
 - To find which entry fired for a write in the history, read the commit's `Cause` and the `watch` of the spaces the page lies within; the commit is the member's, and the entry is the space's.
 
+### A codec reflex
+
+A watch entry may carry `codec` in place of `set` and `ask`: a mapping with `from` (the page read), `to` (the page written, the watcher by default) and `by` (the page that holds the bindings). Without `by`, the nearest space above the source page whose `kind` is `codec` is used. A codec page is a page with `kind: codec` and a `bindings` list; each binding has `from`, a JSON Pointer into the source page's fields (`/a/b/0`), and `to`, the field of the target to write.
+
+```yaml
+watch:
+  - on: raw
+    codec: {from: raw, to: view, by: the-codec}
+```
+
+- A binding is applied only when its value differs from what the target already holds, and a pointer that finds nothing is skipped. When nothing differs, nothing is written.
+- The write is signed by the watcher like any reflex and costs no model call. Its commit records `Cause` (the change that triggered it), `Read` (the source page when it is not the target) and `From` (the codec page).
+- An entry with a value that is not a mapping of page names, or with `codec` beside `set` or `ask`, is refused when written, for `shape`. A codec page whose `bindings` is not a list does nothing.
+
 ### Noticing a refusal
 
 An entry with `on: refusal` reacts to a refused write of any kind, after the refusal commit is recorded ([decision 0039](../decisions/0039-an-event-can-be-noticed.md)). A page is told when the refused write was to it and it exists, when it was the actor, or when the page written lies within it, by its kept `within` or else the one the write attempted, at any depth. In the entry, `event.kind` is `refused`, `event.reason` is the reason on one line, `event.by` is the actor, `other_name` is the page the write was to and `other` is the changes attempted, with no body. The reaction is an ordinary write by the watching page, caused by the refusal, one level deeper. A refusal recorded past the depth limit tells nobody, and a reaction that is itself refused may tell others within the same limit. The refused write returns the same result as before.
@@ -316,7 +324,7 @@ A page may carry `budget: {asks: 5}`, the most times it may ask a model since th
 - **Past it, a refusal.** When the asks spent have reached `asks`, no model is called, and a refusal for `limit` is recorded on the page, saying how many asks were allowed and that writing the budget again refills it. A cached answer is not looked for. An entry with `on: refusal` hears it like any refusal.
 - **Handed down.** A member with no `budget` of its own takes that of the nearest space above it that has one, the theatre last. It is a default for each member and not a pool: two members of a space with `asks: 1` ask once each. A shared pool is not built.
 - **Read.** A condition reads `asks.spent` and `asks.left`. With no budget, `asks.spent` is 0 and `asks.left` is 1000000. A prompt embeds `![[PAGE#asks]]`, which says `3 of 5 asks left`, and for a page with no budget reads the field called `asks` as before. The embed resolves in a prompt, not when a page is read.
-- **Not lowered.** An answer may not set `budget` on a page it writes, and may still not add an `ask` to its space; a space still may not hand down an `ask`.
+- **Not lowered.** An answer may not set `budget` on a page it writes, and may still not add an `ask` to its space. A space with a budget may hand down an `ask` entry, to the members that have a budget.
 
 ```yaml
 budget: {asks: 20}

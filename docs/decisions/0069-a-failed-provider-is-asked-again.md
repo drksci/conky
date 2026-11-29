@@ -2,7 +2,7 @@
 kind: decision
 title: A provider that fails for a passing reason is asked again
 status: accepted
-date: 2026-12-06
+date: 2026-11-29
 source: maintainers
 arch:
   covers:
@@ -15,7 +15,7 @@ arch:
 
 ## Context
 
-- The spec `conky-workspace/specs/118-a-failed-provider-is-asked-again.md` identified that a provider that fails for a transient reason was never retried. The lab's connector lost four turns in forty seconds to a transient `claude` failure in run 9, each one costing the asking page its answer and writing a plain sentence. The GAP was confirmed by probing a clean clone of conky where a command that exits 1 once and answers on the second try was run once and the page was given the plain sentence.
+- A provider that fails for a transient reason was never retried. A command provider that failed four times in forty seconds cost the asking page four answers, each replaced by the plain sentence. A command that exits 1 once and answers on the second try was run once, and the page was given the plain sentence.
 - Conky's law "It always works" says a missing or failing piece lowers the result and says so, and a fallback is tried in a stated order. The order among providers existed (named page, then detection, then the plain sentence), but no provider was tried more than once.
 - Prior art: a retry policy with a maximum number of attempts and a set of retryable status codes (gRPC's retry policy, HTTP `Retry-After` and the 408, 429 and 5xx codes in RFC 9110 and RFC 6585), with capped backoff but no randomness so that two runs wait the same.
 
@@ -40,7 +40,7 @@ arch:
 
 ## Consequences
 
-- A passing failure on a named provider now records one `model:` refusal after the last try, with the attempt text in a trailer, instead of one refusal per try (the architect's amendment to the spec).
+- A passing failure on a named provider now records one `model:` refusal after the last try, with the attempt text in a trailer, instead of one refusal per try.
 - The worst case for a command that times out three times is about six minutes. A timeout is not passing, so the worst case for a command that exits non-zero three times in quick succession is 2 + 8 seconds of wait, about ten seconds.
 - No new form, field, key or page word. No card: a card's pages cannot make a live provider fail on cue.
 - Every test of the fallback path (`tests/test_command.py`, `tests/test_model.py`) now runs the provider up to `TRIES` times. Where the test sets `COMMAND_TIMEOUT` to 1 and runs a command that sleeps for 30, it succeeds: the timeout is not passing, so it is not retried. The test of a command that exits non-zero (the parametrize `test_every_failure_is_a_model_refusal_that_says_what_to_do` with `how="exit"`) passes unchanged: the one refusal is recorded after the last try.

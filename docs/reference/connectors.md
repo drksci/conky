@@ -5,12 +5,6 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Basement section](../primitives#basement--runtime-connectors-cli) and [Router section](../primitives#router--letters-peers-carriers) for the philosophy. The [vocabulary](vocabulary) lists every name.
-
----
-
 
 # Connectors
 

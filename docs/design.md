@@ -2,7 +2,7 @@
 kind: design
 title: Design
 status: current
-date: 2026-11-20
+date: 2026-11-29
 source: maintainers
 ---
 # Design
@@ -33,10 +33,10 @@ Conky has five parts: page, space, rule, watch and key. Nearly everything propos
 
 | # | Capability | State |
 |---|---|---|
-| 1 | Spaces hand down rules, context and reactions, and a page may join several spaces | Rules, context, reactions with `set` and several spaces are built. Asks handed down are not. |
+| 1 | Spaces hand down rules, context and reactions, and a page may join several spaces | Rules, context, reactions and several spaces are built. An `ask` is handed down only to members that have a budget. |
 | 2 | Time as an ordinary change: a clock page | Not built. |
 | 3 | Several pages changed in one commit, with rules that can see the whole group | Not built. |
-| 4 | Rules that can see who signed a change and how it arose | Not built. |
+| 4 | Rules that can see who signed a change and how it arose | A rule reads `event` with who acted and what caused it ([0053](decisions/0053-a-rule-sees-who-acts-and-a-name-cannot-be-borrowed.md)). Approvals and the gatekeeper are not built. |
 | 5 | Trying a change on a throwaway branch | Not built. |
 | 6 | Pages that ask a model, with a budget | Asking is built. A budget counted in asks is built ([0058](decisions/0058-a-budget-the-runtime-holds.md)); time, tokens and money are not. |
 | 7 | Tables beside a page | Not built. |
@@ -44,10 +44,10 @@ Conky has five parts: page, space, rule, watch and key. Nearly everything propos
 
 Outside the eight is how two vaults relate, which is an open question.
 
-1. **Handing down.** A space hands down its rules, its context and its `set` reactions, and a page may join several spaces. Asks handed down are not built. A pattern is then a space, and permission and identity ride on the same chain. See [what a space hands down](ideas/inheritance.md), [permission that stays out of the way](ideas/gatekeeper.md) and [a seed, an identity and a face](ideas/seeds-and-faces.md).
+1. **Handing down.** A space hands down its rules, its context and its `set` reactions, and a page may join several spaces. An `ask` is handed down only to members that have a budget. A pattern is then a space, and permission and identity ride on the same chain. See [what a space hands down](ideas/inheritance.md), [permission that stays out of the way](ideas/gatekeeper.md) and [a seed, an identity and a face](ideas/seeds-and-faces.md).
 2. **Time.** There is no hidden timer. Time passes when a clock page is written, and anything that depends on time watches that page. See [the clock](ideas/clock.md) and [staleness](ideas/staleness.md).
 3. **Groups.** Git can commit several files together, but a write changes one page per commit today. A write that changes several pages, and a rule over the whole group, which a ledger-like pattern needs, are not built. See [patterns](ideas/patterns.md).
-4. **Who signed.** A rule should be able to see who signed a change and what caused it, so approvals and permission need no new mechanism. See [approvals](ideas/approvals.md).
+4. **Who signed.** A rule sees who signed a change and what caused it, so approvals and permission need no new mechanism; the approvals themselves are not built. See [approvals](ideas/approvals.md).
 5. **Trying first.** A change is applied on a throwaway branch, the consequences are reported and the branch is discarded. See [dry run](ideas/dry-run.md).
 6. **Asking a model.** A page can ask a model and write the answer as an ordinary signed change. Asking is built and tested against stand-in servers. An entry that names a space with `writes` can take an answer that is pages, each an ordinary write by the asking page inside that space ([an answer that is pages](reference/rules-and-reactions.md#an-answer-that-is-pages)). A page may declare a budget of asks, counted from the history; past it an ask is refused for `limit`, and writing the budget again refills it ([0058](decisions/0058-a-budget-the-runtime-holds.md)). Budgets in time, tokens or money are not built. Asking is how a page thinks, and budgets bound the cost, not avoidance of the model: reflexes are free, so thought goes into character ([decision 0020](decisions/0020-everything-is-somebody.md), [a page with a self](ideas/character.md)). See [pages that ask a model](ideas/model-pages.md) and [background minds](ideas/background-minds.md).
 7. **Tables.** Tabular data sits as Parquet beside its page, so it travels with the vault. See [tables](ideas/tables.md).
@@ -83,7 +83,7 @@ In roadmap order:
 1. Seeds, faces and a self for every page.
 2. The clock, then budgets for model pages and the first background mind, then staleness and relief.
 3. Several pages in one commit, with rules that see the group.
-4. Rules that see who signed, with approvals and the gatekeeper.
+4. Approvals and the gatekeeper. A rule already sees who signed a change (`event.by`, [decision 0053](decisions/0053-a-rule-sees-who-acts-and-a-name-cannot-be-borrowed.md)).
 5. Dry run.
 6. Rename with link repair, then tables stored as Parquet beside their page ([decision 0003](decisions/0003-data-beside-pages.md)).
 7. Derived data: trace summaries, the people's view and the A2UI screen.

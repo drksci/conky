@@ -5,12 +5,6 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Ontology section](../primitives#ontology--vocabulary) for a concept map. This page is the authoritative list of every name the runtime exposes.
-
----
-
 
 # Vocabulary
 

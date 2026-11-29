@@ -5,12 +5,6 @@ status: current
 date: 2026-11-20
 source: maintainers
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Basement section](../primitives#basement--runtime-connectors-cli) for the philosophy behind signing and the write path. The [vocabulary](vocabulary) lists every trailer and error name.
-
----
-
 
 # Vault format
 

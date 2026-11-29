@@ -5,12 +5,6 @@ status: current
 date: 2026-11-21
 source: src/conky/tokens.json, decisions 0046, 0048 and 0061
 ---
-> **Stack:** This document is part of the reference layer. For the big picture, start with [primitives](../primitives) or the [vocabulary](vocabulary).
-
-See the [primitives Self-documenting section](../primitives#self-documenting-architecture) for how figures and tokens relate to the architecture. This page specifies every visual token.
-
----
-
 
 # Design
 

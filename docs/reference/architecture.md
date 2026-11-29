@@ -199,10 +199,11 @@ A slot is a named place that something plugs into. Where a constant is the list,
 | <a id="slot.probe"></a>`slot.probe` | probe | <a id="slot.probe.variables"></a>`variables`, <a id="slot.probe.programs"></a>`programs`, <a id="slot.probe.address"></a>`address`, <a id="slot.probe.host"></a>`host`, <a id="slot.probe.rooms"></a>`rooms` | [providers.md#what-conky-model-found](providers.md#what-conky-model-found) | `conky.model.PROBE` |
 | <a id="slot.choice"></a>`slot.choice` | provider choice | <a id="slot.choice.anthropic"></a>`anthropic`, <a id="slot.choice.openai"></a>`openai`, <a id="slot.choice.claude"></a>`claude`, <a id="slot.choice.codex"></a>`codex`, <a id="slot.choice.none"></a>`none` | [providers.md#detection](providers.md#detection) | `conky.model.CHOICES` |
 | <a id="slot.shape"></a>`slot.shape` | provider shape | <a id="slot.shape.openai"></a>`openai`, <a id="slot.shape.anthropic"></a>`anthropic`, <a id="slot.shape.command"></a>`command` | [providers.md#the-wire-formats](providers.md#the-wire-formats) | `conky.model.APIS` |
+| <a id="slot.tries"></a>`slot.tries` | provider tries | <a id="slot.tries.3"></a>`3` | [providers.md#when-a-provider-fails](providers.md#when-a-provider-fails) | `conky.model.TRIES`<br>`conky.model.WAITS` |
 | <a id="slot.refusal"></a>`slot.refusal` | refusal | <a id="slot.refusal.cycle"></a>`cycle`, <a id="slot.refusal.shape"></a>`shape`, <a id="slot.refusal.rule"></a>`rule`, <a id="slot.refusal.watch"></a>`watch`, <a id="slot.refusal.model"></a>`model`, <a id="slot.refusal.limit"></a>`limit` | [rules-and-reactions.md#refusals](rules-and-reactions.md#refusals) | `conky.vault.Refusal` |
 | <a id="slot.key"></a>`slot.key` | reserved key | <a id="slot.key.within"></a>`within`, <a id="slot.key.rules"></a>`rules`, <a id="slot.key.watch"></a>`watch` | [vocabulary.md#reserved-keys](vocabulary.md#reserved-keys) | `conky.page.RESERVED`<br>`conky.page.BUDGET_KEYS`<br>`conky.page.CONTEXT_CAP`<br>`conky.page.MEMBERS_CAP`<br>`conky.page.EMBED_DEPTH`<br>`conky.page.SHOWS_KEYS` |
 | <a id="slot.trailer"></a>`slot.trailer` | trailer | <a id="slot.trailer.kind"></a>`Kind`, <a id="slot.trailer.page"></a>`Page`, <a id="slot.trailer.cause"></a>`Cause`, <a id="slot.trailer.reason"></a>`Reason`, <a id="slot.trailer.attempt"></a>`Attempt`, <a id="slot.trailer.bodybytes"></a>`Body-Bytes`, <a id="slot.trailer.from"></a>`From`, <a id="slot.trailer.model"></a>`Model`, <a id="slot.trailer.modelname"></a>`Model-Name`, <a id="slot.trailer.effort"></a>`Effort`, <a id="slot.trailer.tokensin"></a>`Tokens-In`, <a id="slot.trailer.tokensout"></a>`Tokens-Out`, <a id="slot.trailer.read"></a>`Read`, <a id="slot.trailer.cache"></a>`Cache`, <a id="slot.trailer.budget"></a>`Budget` | [vault-format.md#commits](vault-format.md#commits) | `conky.vault.Trailer` |
-| <a id="slot.watch"></a>`slot.watch` | watch key | <a id="slot.watch.on"></a>`on`, <a id="slot.watch.when"></a>`when`, <a id="slot.watch.set"></a>`set`, <a id="slot.watch.ask"></a>`ask`, <a id="slot.watch.each"></a>`each` | [vocabulary.md#watch-keys](vocabulary.md#watch-keys) | `conky.page.WATCH_KEYS`<br>`conky.page.RELATIONS` |
+| <a id="slot.watch"></a>`slot.watch` | watch key | <a id="slot.watch.on"></a>`on`, <a id="slot.watch.when"></a>`when`, <a id="slot.watch.set"></a>`set`, <a id="slot.watch.ask"></a>`ask`, <a id="slot.watch.each"></a>`each`, <a id="slot.watch.codec"></a>`codec` | [vocabulary.md#watch-keys](vocabulary.md#watch-keys) | `conky.page.WATCH_KEYS`<br>`conky.page.RELATIONS` |
 
 ## 6. Data kinds
 
@@ -273,6 +274,7 @@ One chain: a stimulus arrives, it is noticed, thought happens when state cannot 
 | Think | <a id="stage.think.retry"></a>`stage.think.retry` | An answer refused for a rule or its shape is asked again once, with the reason; a second refusal writes the entry's `otherwise` text or stops. | [rules-and-reactions.md#when-an-answer-is-refused](rules-and-reactions.md#when-an-answer-is-refused) | `conky.vault.Vault._ask` | - | - | built |
 | Think | <a id="stage.think.budget"></a>`stage.think.budget` | A page's asks are counted from the history, and an ask past its budget is refused for limit before any model is called. | [rules-and-reactions.md#a-budget](rules-and-reactions.md#a-budget) | `conky.vault.Vault._budget` | - | R17 | building |
 | Think | <a id="stage.think.context"></a>`stage.think.context` | Context richer than the embeds of one prompt, and a model's answer marked as an unchecked claim, are open questions. | [model-pages.md](../ideas/model-pages.md) | - | enforced | R17 | idea |
+| Act | <a id="stage.act.codec"></a>`stage.act.codec` | A codec reflex reads fields from a source page and writes them to a target page. | [0071-a-codec-turns-one-tree-into-another-by-reflex.md](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md) | `conky.vault.Vault._apply_codec` | - | - | built |
 | Act | <a id="stage.act.field"></a>`stage.act.field` | The answer is written to `into` by the asking page. | [rules-and-reactions.md#asking-a-model](rules-and-reactions.md#asking-a-model) | `conky.vault.Vault._answered` | - | R4 | built |
 | Act | <a id="stage.act.hands"></a>`stage.act.hands` | The connector types what a hands page says. | [connectors.md#the-hands-page](connectors.md#the-hands-page) | `conky.connect._typed` | - | - | built |
 | Act | <a id="stage.act.page"></a>`stage.act.page` | Each page is a write by the asker inside the named space. | [rules-and-reactions.md#an-answer-that-is-pages](rules-and-reactions.md#an-answer-that-is-pages) | `conky.vault.Vault._land` | - | R29 | built |
@@ -480,7 +482,7 @@ sequenceDiagram
     end
     lane.runtime->>lane.outside: find the secret by name: the environment, then the key directory
     lane.runtime->>lane.outside: look up the cache by the question and its moment, a hit skips the call
-    lane.runtime->>lane.provider: one call, no retry: an HTTP post or a local program
+    lane.runtime->>lane.provider: one call, with up to TRIES retries for a passing failure
     alt refusal
         lane.runtime-->>lane.history: the named provider failed: a model refusal on the asking page
     end
@@ -1440,6 +1442,9 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0066-a-character-is-born-with-a-memory-and-a-sense-for-what-changed](../decisions/0066-a-character-is-born-with-a-memory-and-a-sense-for-what-changed.md) | accepted | [`kind.mind`](#kind.mind) |
 | [0067-an-answer-refused-for-its-shape-is-asked-again](../decisions/0067-an-answer-refused-for-its-shape-is-asked-again.md) | accepted | [`stage.think.retry`](#stage.think.retry) |
 | [0068-what-lands-in-this-repository](../decisions/0068-what-lands-in-this-repository.md) | accepted | - |
+| [0069-a-failed-provider-is-asked-again](../decisions/0069-a-failed-provider-is-asked-again.md) | accepted | [`law.fallback.always`](#law.fallback.always), [`stage.think.provider`](#stage.think.provider), [`slot.tries`](#slot.tries) |
+| [0070-a-space-with-a-budget-hands-asks-down](../decisions/0070-a-space-with-a-budget-hands-asks-down.md) | accepted | [`law.reflex.down`](#law.reflex.down), [`law.budget.held`](#law.budget.held) |
+| [0071-a-codec-turns-one-tree-into-another-by-reflex](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md) | accepted | [`stage.act.codec`](#stage.act.codec) |
 
 ### Unplaced
 
