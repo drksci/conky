@@ -148,6 +148,7 @@ The runtime also searches the `PATH` for programs and uses the home directory fo
 | `when` | The expression that must hold for the entry to act. |
 | `set` | Fields to write, each from an expression. |
 | `ask` | A question to put to a model, in place of `set`. |
+| `codec` | Fields to copy from one page to another by the bindings of a codec page, in place of `set` or `ask`. |
 | `each` | Wraps a whole watch entry of a space, which every page within the space has as if it carried the entry itself. |
 
 ## Watch relations
