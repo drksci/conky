@@ -203,3 +203,36 @@ def test_codec_write_carries_the_cause_of_the_source_change(vault: Vault, tmp_pa
     assert "Cause" in found, "the codec write must record which source commit caused it"
     # And the resident field was written by the reflex
     assert vault.read("resident").fields.get("temperature") == 2
+
+
+def test_codec_write_records_what_it_read_and_the_codec_page(vault: Vault, tmp_path) -> None:
+    """The codec's write to the target records Read: source and From: codec page."""
+    vault.write("senses", {"temp": 1}, actor="alice", at="2026-12-06T12:00:00Z")
+    vault.write(
+        "my-codec",
+        {
+            "kind": "codec",
+            "bindings": [{"from": "/temp", "to": "temperature"}],
+        },
+        actor="alice",
+        at="2026-12-06T12:00:01Z",
+    )
+    vault.write(
+        "senses",
+        {
+            "watch": [
+                {
+                    "on": "senses",
+                    "when": "true",
+                    "codec": {"from": "senses", "to": "resident", "by": "my-codec"},
+                }
+            ]
+        },
+        actor="alice",
+        at="2026-12-06T12:00:02Z",
+    )
+    vault.write("senses", {"temp": 3}, actor="alice", at="2026-12-06T12:00:03Z")
+    # The resident write is the current HEAD
+    found = trailers(git(vault.path, "log", "-1", "--format=%B"))
+    assert found.get("Read") == "senses", "the codec write should name its source as Read"
+    assert found.get("From") == "my-codec", "the codec write should name the codec page as From"

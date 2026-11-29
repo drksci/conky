@@ -1206,7 +1206,12 @@ class Vault:
                 changes[to_field] = source_val
         if not changes:
             return
-        self._write(target, changes, None, actor, at, cause, depth + 1)
+        trailers_: list[tuple[str, str]] = []
+        if source != target:
+            trailers_.append((Trailer.READ, source))
+        if codec_name is not None:
+            trailers_.append((Trailer.FROM, codec_name))
+        self._write(target, changes, None, actor, at, cause, depth + 1, (trailers_, ""))
 
     @arch.stage(
         "notice",
