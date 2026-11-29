@@ -65,7 +65,7 @@ From [design](../design.md) and the [reference](../reference/vault-format.md):
 - Cost is recorded as token counts when a provider reports them. Nothing bounds it, and a model's answer is stored like any other field, with nothing marking it as unchecked.
 - The runtime's lines to a model are one page, `src/conky/voice.md`, narrated in the third person. With the new wording the card `a-keeper-binds-itself`, drawn five times with a small model through the plain command line, passed 4 of 5 and met its bar of 4; the rule was written on the space in all five, and the one miss was a page name with a space in it. Before the rewording the same card passed 3 of 5. Five draws each is a pilot and supports no claim that the wording caused the difference.
 - Nothing has been benchmarked to the standard of a result. Two pilots have run unscripted on one small model ([results](../research/results.md)); they show the apparatus works and support no claim. The first pilot found that a small model answered the wrong question when the page instruction came last, which was fixed. The fetched game stops on one unreadable answer, which ends a run early in either arm. its [protocol](../research/benchmark-protocol.md) is fixed before any live run.
-- Nothing in the project has been audited for security. See [SECURITY.md](../../.github/SECURITY.md).
+- Nothing in the project has been audited for security. See [SECURITY.md](https://github.com/drksci/conky/blob/main/.github/SECURITY.md).
 
 ## Known gaps
 

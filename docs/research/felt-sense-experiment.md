@@ -106,7 +106,7 @@ The same in every condition: the task sentence with its slots filled, then "Work
 
 ## How it is run
 
-Through the benchmark's meter, which counts calls and tokens and records and replays every model call, so nothing is paid for twice ([decision 0030](../decisions/0030-pay-once.md), [the bench](../../bench/README.md)).
+Through the benchmark's meter, which counts calls and tokens and records and replays every model call, so nothing is paid for twice ([decision 0030](../decisions/0030-pay-once.md), [the bench](https://github.com/drksci/conky/blob/main/bench/README.md)).
 
 - Present: `bench.meter.Meter` with `cache_mode` of `record` or `replay`, its own `cache` directory and `replay_from`, a budget of calls and tokens, a trace file, and a model name that it enforces; `bench.backends.ConkyModel`, which reaches a model through `conky.model`; and `--cache-mode replay --replay-from` for a replay that is never reported as a new result. The meter counts repeats of an identical request within a run, so three repeats of one prompt are three recorded calls.
 - Needed, and not built: a generator for the three tasks and the renderings above, a runner that posts each prompt to the meter in the seeded order, and an analysis for the paired differences. They are specified here closely enough to implement, and would sit beside the existing runner without changing it.

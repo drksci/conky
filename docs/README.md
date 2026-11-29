@@ -6,7 +6,7 @@ Three layers. Read down only as far as you need.
 2. **The guide** in `guide/` explains the ideas plainly, then walks through the command line.
 3. **The technical layer** is the reference in `reference/`, [design.md](design.md), the decision records in `decisions/` and the research in `research/`.
 
-Every document starts with frontmatter (`kind`, `title`, `status`, `date`, `source`). `scripts/check_docs.py` checks it and every link.
+The pages are also published as a site (layout in `_layouts/`, styles in `assets/css/site.css`, navigation in `_data/nav.yml`); build it locally with `jekyll build --source docs`. Every document starts with frontmatter (`kind`, `title`, `status`, `date`, `source`). `scripts/check_docs.py` checks it and every link.
 
 ## Layer 2: the guide
 
@@ -29,6 +29,13 @@ Every document starts with frontmatter (`kind`, `title`, `status`, `date`, `sour
 - [reference/vocabulary.md](reference/vocabulary.md): Vocabulary
 - [reference/design.md](reference/design.md): Design: the tokens and rules every front-page figure is drawn from
 - [reference/architecture.md](reference/architecture.md): Architecture index, generated from the code and the documents
+
+### Examples
+
+Pages of the published site, which are not checked as documents here.
+
+- [examples/README.md](examples/README.md): the examples index
+- [index.md](index.md): the landing page of the site
 
 ### Design
 

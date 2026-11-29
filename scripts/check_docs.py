@@ -43,6 +43,8 @@ def checked_documents() -> list[Path]:
     for path in sorted(DOCS.rglob("*.md")):
         if path == DOCS / "README.md":
             continue
+        if path == DOCS / "index.md" or DOCS / "examples" in path.parents:
+            continue  # pages of the published site, outside the folders checked here
         found.append(path)
     return found
 

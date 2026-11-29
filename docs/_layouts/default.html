@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% assign root = page.path | split: '/' | size | minus: 1 %}{% capture base %}{% if root > 0 %}{% for i in (1..root) %}../{% endfor %}{% endif %}{% endcapture %}
+<title>{% if page.url == '/' or page.url == '/index.html' %}Conky: the unharnessed harness{% else %}{{ page.title | default: site.title }} · Conky{% endif %}</title>
+<link rel="stylesheet" href="{{ base }}assets/css/site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ base }}index.html"><img src="{{ base }}assets/conky-mark.png" alt="" width="24" height="24">conky</a>
+  <a class="gh" href="https://github.com/drksci/conky">GitHub</a>
+  <input type="checkbox" id="navtoggle" class="navtoggle" aria-label="Menu">
+  <label for="navtoggle" class="navbtn">Menu</label>
+  <nav class="side" aria-label="Documentation">
+    {% for group in site.data.nav %}
+    <h2>{{ group.title }}</h2>
+    <ul>{% for item in group.items %}{% capture cur %}/{{ item.url }}{% endcapture %}<li><a href="{{ base }}{{ item.url }}"{% if page.url == cur %} aria-current="page"{% endif %}>{{ item.title }}</a></li>{% endfor %}</ul>
+    {% endfor %}
+  </nav>
+</header>
+<main>
+{{ content }}
+<footer><a href="{{ base }}index.html">Documentation home</a></footer>
+</main>
+</body>
+</html>

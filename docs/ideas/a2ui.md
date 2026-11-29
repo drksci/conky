@@ -60,7 +60,7 @@ arch:
 
 ## Idea
 
-A page can be shown to people as a screen, described in the A2UI format. Nothing is built, and the wireframe in the [README](../../README.md) is a sketch, not the output of any code.
+A page can be shown to people as a screen, described in the A2UI format. Nothing is built, and the wireframe in the [README](https://github.com/drksci/conky/blob/main/README.md) is a sketch, not the output of any code.
 
 In the A2UI specification (v1.0, read on 2026-11-20), an interface is declarative JSON, not code: a flat list of components that refer to each other by identifier, drawn by a renderer from a catalog the application chose. Updates arrive as a stream of messages that add components or change bound values. A user action goes back as a message with the event name, the source component and its resolved context. Details are in [protocols for agents, tools and interfaces](../research/protocols.md#a2ui-in-detail).
 
