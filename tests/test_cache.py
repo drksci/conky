@@ -180,7 +180,8 @@ def test_a_failed_call_and_the_plain_sentence_are_never_kept(helped: Vault, stan
     assert entries(helped.cache.directory) == []
     stand.status = 200
     assert not ask(helped, cause).plain
-    assert len(stand.requests) == 2
+    # A 500 is a passing failure, so it is tried model.TRIES times (decision 0069), then one answer.
+    assert len(stand.requests) == model.TRIES + 1
     assert len(entries(helped.cache.directory)) == 1
 
 

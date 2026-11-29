@@ -154,6 +154,7 @@ The runtime also searches the `PATH` for programs and uses the home directory fo
 | `when` | The expression that must hold for the entry to act. |
 | `set` | Fields to write, each from an expression. |
 | `ask` | A question to put to a model, in place of `set`. |
+| `codec` | Applies a codec page in place of `set` or `ask`: `from` names the source page, `to` the target (the watching page if left out), `by` the codec page whose `bindings` map one tree onto the other, by reflex and with no model call. See [decision 0071](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md). |
 | `each` | Wraps a whole watch entry of a space, which every page within the space has as if it carried the entry itself. |
 
 ## Watch relations

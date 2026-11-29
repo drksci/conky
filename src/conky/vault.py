@@ -55,9 +55,7 @@ CACHE_HIT = "hit"
 UNLIMITED = 1_000_000
 
 
-@arch.slot(
-    "slot.trailer", "trailer", "A key of a commit's trailer block.", doc="vault.md#commits"
-)
+@arch.slot("slot.trailer", "trailer", "A key of a commit's trailer block.", doc="vault.md#commits")
 class Trailer(StrEnum):
     """The keys of a commit's trailer block."""
 
