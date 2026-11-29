@@ -307,13 +307,16 @@ def _ask_ok(value: Any) -> bool:
 
 def _codec_ok(value: Any) -> bool:
     """Check a codec reflex value: from (source page), to (target page), by (codec page name)."""
-    return (
+    return bool(
         isinstance(value, dict)
         and isinstance(value.get("from"), str)
-        and bool(NAME.match(value["from"]))
+        and NAME.match(value["from"]) is not None
         and isinstance(value.get("to"), str)
-        and bool(NAME.match(value["to"]))
-        and ("by" not in value or (isinstance(value["by"], str) and NAME.match(value["by"])))
+        and NAME.match(value["to"]) is not None
+        and (
+            "by" not in value
+            or (isinstance(value["by"], str) and NAME.match(value["by"]) is not None)
+        )
     )
 
 
