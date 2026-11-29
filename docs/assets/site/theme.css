@@ -316,7 +316,7 @@ aside.sidebar { padding-top: 16px !important; }
 .markdown-body .btn-primary:hover { background: #1a7f37; border-color: #1a7f37; }
 @media (prefers-color-scheme: dark) {
   .markdown-body .btn-primary { background: #238636; border-color: #2ea043; }
-  .markdown-body .btn-primary:hover { background: #2ea043; }
+  .markdown-body .btn-primary:hover { background: #1f6f2f; border-color: #238636; }
 }
 
 .markdown-body .cards { display: grid; gap: 12px; margin: 16px 0 24px; }
@@ -326,9 +326,9 @@ aside.sidebar { padding-top: 16px !important; }
   display: flex; flex-direction: column; gap: 6px;
   padding: 16px; color: var(--fg);
   background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
-  transition: border-color .15s, box-shadow .15s;
+  transition: border-color .15s, background-color .15s;
 }
-.markdown-body a.card:hover { border-color: var(--fg-accent); box-shadow: 0 0 0 3px var(--accent-muted); text-decoration: none; }
+.markdown-body a.card:hover { border-color: var(--fg-accent); background: var(--bg-muted); text-decoration: none; }
 .markdown-body .card-kicker { font-size: 12px; font-weight: 500; color: var(--fg-muted); text-transform: uppercase; letter-spacing: .04em; }
 .markdown-body .card-title { font-size: 16px; font-weight: 600; color: var(--fg-accent); }
 .markdown-body .card-static .card-title { color: var(--fg); }
@@ -341,3 +341,20 @@ aside.sidebar { padding-top: 16px !important; }
   .markdown-body .hero { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
   .markdown-body .hero-title { font-size: 32px; }
 }
+
+/* The pagination plugin fades its labels with opacity, which fails contrast. */
+.pagination-item-label, .pagination-item-title, .pagination-item-subtitle,
+.pagination-item a, .pagination-item:not(:last-child) a .pagination-item-label { opacity: 1 !important; }
+/* docsify's loading bar: a flat line in the accent colour, with no glow. */
+.progress { box-shadow: none !important; background: var(--fg-accent) !important; height: 2px !important; }
+
+/* Mermaid draws in fixed colours once; these make every diagram follow the reader's scheme. */
+.markdown-body .mermaid svg { background: transparent !important; }
+.markdown-body .mermaid :is(text, .label, .nodeLabel, .edgeLabel, .cluster-label) { fill: var(--fg) !important; color: var(--fg) !important; }
+.markdown-body .mermaid :is(.node rect, .node circle, .node polygon, .node path, .cluster rect) {
+  fill: var(--bg-muted) !important; stroke: var(--border) !important;
+}
+.markdown-body .mermaid :is(.flowchart-link, .edgePath path, .relation) { stroke: var(--fg-muted) !important; }
+.markdown-body .mermaid :is(marker path, .arrowheadPath) { fill: var(--fg-muted) !important; stroke: var(--fg-muted) !important; }
+.markdown-body .mermaid .edgeLabel, .markdown-body .mermaid .edgeLabel rect { background: var(--bg) !important; fill: var(--bg) !important; }
+.markdown-body .mermaid .edgeLabel span, .markdown-body .mermaid .edgeLabel p { padding: 1px 4px; }

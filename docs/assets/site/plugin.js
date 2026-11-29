@@ -141,7 +141,8 @@
         blocks.forEach(function (pre) {
           var div = document.createElement('div');
           div.className = 'mermaid';
-          div.textContent = pre.textContent;
+          var code = pre.querySelector('code');
+          div.textContent = (code || pre).textContent;
           pre.replaceWith(div);
         });
         if (blocks.length) {
