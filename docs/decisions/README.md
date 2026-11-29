@@ -117,4 +117,6 @@ One numbered record per decision, each with its context, the decision and its co
 | 0069 | [A provider that fails for a passing reason is asked again](0069-a-failed-provider-is-asked-again.md) | accepted | 2026-12-06 |
 | 0070 | [A space with a budget hands asks down](0070-a-space-with-a-budget-hands-asks-down.md) | accepted | 2026-11-29 |
 | 0071 | [A codec turns one tree into another by reflex](0071-a-codec-turns-one-tree-into-another-by-reflex.md) | accepted | 2026-11-29 |
+| 0072 | [An example may tell an experiment's story](0072-an-example-may-tell-an-experiment-story.md) | accepted | 2026-11-29 |
+| 0073 | [The docs are a site served from docs](0073-the-docs-are-a-site-served-from-docs.md) | accepted | 2026-11-29 |
 

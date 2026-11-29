@@ -72,9 +72,6 @@ Fourteen subcommands, in the order the parser declares them.
 | [`export`](#export) | yes | no (writes a folder) | Show the vault as a folder another app opens. |
 | [`assimilate`](#assimilate) | no | makes a new vault | Take over a stopped vault. |
 
-> [!NOTE]
-> The [architecture index](architecture.md#part.cli.command) lists the commands of `part.cli.command` as `init write ask model read log verify rebuild connect demo assimilate cache export`. It omits `theatre`, which `cli.py` defines and runs. This page follows the parser.
-
 ## Global options
 
 ```text

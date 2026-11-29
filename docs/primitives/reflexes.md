@@ -461,7 +461,7 @@ Writing `temp: 75` to `senses` writes `resident.temperature = 75` and `resident.
 Without `by`, the entry uses the nearest space above the source whose `kind` is `codec`. A pointer that leads nowhere is skipped, and a missing source or codec page does nothing and refuses nothing. A binding cannot compute: values that need computing are computed by a `set` entry on the target afterwards. The complete rules are in [reference/rules](../reference/rules.md#the-codec-reflex).
 
 > [!NOTE]
-> [Decision 0071](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md) says only bindings whose source changed are re-run, by comparing the page with how it was before the write. The code compares each binding's value with what the *target* already holds, which gives the same writes in the common case. The architecture index still lists [`kind.codec`](../reference/architecture.md#kind.codec) as an idea although the reflex is built.
+> [Decision 0071](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md) says only bindings whose source changed are re-run, by comparing the page with how it was before the write. The code compares each binding's value with what the *target* already holds, which gives the same writes in the common case.
 
 ## Budgets and limits
 
