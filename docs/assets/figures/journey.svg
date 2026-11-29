@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="t">
+<title id="t">A write passes the edge, the page gate, the page&#x27;s rules, the rules of its spaces and the signed commit, then watch entries run and an ask may follow</title>
+<style>
+:root{--paper:#fbfaf7;--ink:#141413;--mute:#595854;--sunken:#f1f0ec;--raised:#ffffff;--hair:#c9c8c3;--mint:#2a7763;--coral:#a43000;--green:#04996d;--yellow:#9c7900;--teal:#025b6a}
+@media (prefers-color-scheme: dark){:root{--paper:#030620;--ink:#f2f2ef;--mute:#a3a7ad;--sunken:#0b1038;--raised:#070b2c;--hair:#2c3568;--mint:#7bc5af;--coral:#fa7851;--green:#83fbc8;--yellow:#fed56b;--teal:#4c9bad}}
+svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+text{fill:var(--ink);font-size:12px}
+.s{fill:var(--mute);font-size:10px}
+.h{font-size:13px;font-weight:700}
+.c{text-anchor:middle}
+.e{text-anchor:end}
+.bx{fill:var(--raised);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.band{fill:var(--sunken);stroke:var(--hair);stroke-width:1}
+.pl{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.lnm{fill:none;stroke:var(--hair);stroke-width:1.2;stroke-dasharray:3 3}
+.ad{fill:none;stroke:var(--yellow);stroke-width:2}
+.re{fill:none;stroke:var(--coral);stroke-width:2}
+.he{fill:none;stroke:var(--teal);stroke-width:2}
+.ke{fill:none;stroke:var(--green);stroke-width:2}
+.th{fill:none;stroke:var(--mint);stroke-width:2}
+.dot-ad{fill:var(--yellow)}.dot-re{fill:var(--coral)}.dot-he{fill:var(--teal)}.dot-ke{fill:var(--green)}.dot-th{fill:var(--mint)}
+.tre{fill:var(--coral)}.tke{fill:var(--green)}.tad{fill:var(--yellow)}.the{fill:var(--teal)}.tth{fill:var(--mint)}
+text.tre,text.tke,text.tad,text.the,text.tth{font-weight:700}
+</style>
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="currentColor" stroke-width="1.4"/></marker></defs>
+<text x="480.0" y="22" class="h c">One write, through all six layers, and the reactions it causes</text>
+<rect x="20" y="40" width="920" height="62" rx="10" class="band"/>
+<text x="36" y="64" class="h">6  The edge</text>
+<rect x="20" y="116" width="920" height="62" rx="10" class="band"/>
+<text x="36" y="140" class="h">5  Characters</text>
+<rect x="20" y="192" width="920" height="62" rx="10" class="band"/>
+<text x="36" y="216" class="h">4  Spaces</text>
+<rect x="20" y="268" width="920" height="62" rx="10" class="band"/>
+<text x="36" y="292" class="h">3  Reflexes</text>
+<rect x="20" y="344" width="920" height="62" rx="10" class="band"/>
+<text x="36" y="368" class="h">2  Pages and history</text>
+<rect x="20" y="420" width="920" height="62" rx="10" class="band"/>
+<text x="36" y="444" class="h">1  Git</text>
+<text x="266" y="66" class="s">conky write names a page, an actor, fields</text>
+<text x="354" y="370" class="s">the gate: names, clean tree, shape</text>
+<text x="442" y="294" class="s">the page&#x27;s own rules</text>
+<text x="530" y="218" class="s">each rules of the spaces above</text>
+<text x="618" y="446" class="s">one signed commit on main</text>
+<text x="706" y="294" class="s">watch entries that hold, run</text>
+<text x="794" y="142" class="s">an ask: the one paid step</text>
+<path d="M250 62 V366 H338 V290 H426 V214 H514 V442 H602 V290 H690 V138 H778" class="ln"/>
+<path d="M778 138 H838 V366 H346" class="th" stroke-dasharray="5 4" marker-end="url(#ar)" style="color:var(--mint)"/>
+<text x="846" y="252.0" class="s tth">the answer is</text><text x="846" y="266.0" class="s tth">a new write:</text><text x="846" y="280.0" class="s tth">back at 2</text>
+<circle cx="250" cy="62" r="11" class="ad" style="fill:var(--raised)"/><text x="250" y="66" class="c s">1</text>
+<circle cx="338" cy="366" r="11" class="ad" style="fill:var(--raised)"/><text x="338" y="370" class="c s">2</text>
+<circle cx="426" cy="290" r="11" class="ad" style="fill:var(--raised)"/><text x="426" y="294" class="c s">3</text>
+<circle cx="514" cy="214" r="11" class="ad" style="fill:var(--raised)"/><text x="514" y="218" class="c s">4</text>
+<circle cx="602" cy="442" r="11" class="ke" style="fill:var(--raised)"/><text x="602" y="446" class="c s">5</text>
+<circle cx="690" cy="290" r="11" class="he" style="fill:var(--raised)"/><text x="690" y="294" class="c s">6</text>
+<circle cx="778" cy="138" r="11" class="th" style="fill:var(--raised)"/><text x="778" y="142" class="c s">7</text>
+<path id="trav" d="M250 62 V366 H338 V290 H426 V214 H514 V442 H602 V290 H690 V138 H778" fill="none" stroke="none"/>
+<circle r="5" class="dot-ad"><animateMotion dur="9s" repeatCount="indefinite"><mpath href="#trav"/></animateMotion></circle>
+<circle cx="60" cy="542" r="5" class="dot-ad"/><text x="72" y="546" class="s">the write</text>
+<circle cx="150" cy="542" r="5" class="dot-ke"/><text x="162" y="546" class="s">the commit that keeps it</text>
+<circle cx="330" cy="542" r="5" class="dot-he"/><text x="342" y="546" class="s">a reaction: a write by the watching page, up to depth 12</text>
+</svg>
