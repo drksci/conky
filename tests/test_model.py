@@ -540,7 +540,8 @@ def test_conky_ask_writes_the_answer_as_the_actor(
     seen = capsys.readouterr()
     assert "No model answered. To give Conky one" in seen.err
     assert "No model was around to answer" in seen.out
-    assert "model: cannot reach" in message(vault, "HEAD~1")[1]["Reason"]
+    reason = message(vault, "HEAD~1")[1]["Reason"]
+    assert reason.startswith("model: ") and "cannot reach provider 'helper'" in reason
     with pytest.raises(SystemExit) as stopped:
         run(tmp_path, "ask", "desk", "summary", "--provider", "ghost", "--as", "bob")
     assert stopped.value.code == 2
