@@ -30,9 +30,6 @@ Schematic: the six layers of [the architecture index](../reference/architecture.
 > [!NOTE]
 > The six layers are a way of reading the design, not a set of packages. `git.py` is layer 1. The page format and the write path are in `page.py` and `vault.py`, which also hold the space walk and the reaction loop. Rules are in `rules.py`, models in `model.py`, `answer.py` and `cache.py`, and the edge in `cli.py`, `connect.py`, `post.py`, `theatre.py`, `export.py`, `present.py`, `assimilate.py` and `demo.py`. The layer an element belongs to is the one the architecture index gives it, and where the index gives none (a law, a slot) this page assigns the nearest.
 
-> [!WARNING]
-> Older pages and figures count the system differently: five parts and eight capabilities in `design.md`, nine parts and six rings in the project README, four layers (stage, backstage, basement, router) in the page this one replaces, seven layers in one figure. The code and the generated index hold six layers. When a count elsewhere disagrees, use this one.
-
 ## Philosophy
 
 The stack inherits the fifteen tenets of [the philosophy](../philosophy.md). Each layer is where some of them are held, and the layer pages restate the ones that bear on them.

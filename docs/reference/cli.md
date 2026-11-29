@@ -137,7 +137,7 @@ conky write <page> [field=value ...] [--body TEXT] --as <actor>
 Writes fields and a body to a page as one signed commit by `actor`. `--as` is required, and the key of `actor` is made on its first write.
 
 - Each `field=value` sets one field. The value is read as YAML, so `cups=40` is a number, `open=false` is a boolean and `'rules=["page.cups >= 0"]'` is a list. Quote values the shell would change.
-- The reserved names `within`, `rules` and `watch` set the page's space, rules and watch entries. Setting one to nothing clears it. Others are `budget` and `kind` ([vault format](vault.md#reserved-keys)).
+- The reserved names `within`, `rules` and `watch` set the page's space, rules and watch entries. Setting one to nothing clears it. Others are `budget` and `kind` ([vault format](vault.md#reserved-keys-and-special-fields)).
 - `--body` replaces the body. Without it the body stays as it is.
 - Fields not named stay as they are.
 - `page` and `actor` are names: 1 to 64 of lowercase letters, digits, `-` and `_`, starting with a letter or digit.
