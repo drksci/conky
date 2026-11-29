@@ -101,7 +101,7 @@ The world does not pause. While a model thinks, the vehicle is still moving, so 
 
 | Built and shown | Not yet |
 |---|---|
-| A host that builds and answers the protocol, with no game. | A codec as a page of its own, with a reflex that applies it. Today the table is a file read by the connector and the film. |
+| A host that builds and answers the protocol, with no game. | The table written as a codec page, so that the codec reflex of [reflexes](../primitives/reflexes.md#the-codec-reflex), which is built, applies it. Today the table is a file read by the connector and the film. |
 | A stub city and a lift against it. | A wanted level or a police system in the engine itself: OpenRW has none. |
 | A lift, a drive through traffic and an answered carjack on a copy of the game, each kept and filmed. | Cases beyond those walked: a lift, a drive through traffic and a carjack. |
 
