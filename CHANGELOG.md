@@ -4,6 +4,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+- Two support buttons in the README and the examples index: one funds the next example, Leisure Suit Larry (planned, with its own page), and one supports conky's time and materials. GitHub's Sponsor button points at the same Ko-fi page.
 - The docs site's home page is a landing page: a hero with the one command and three buttons, the five ideas and the book's parts as cards, with nothing the sidebar already lists. A link written in HTML, or to a file that is not a page, now works on the site: a page opens as a site route, a data file as itself, and a file outside `docs/` on GitHub. The README's own links into the docs open the site. A pass of the impeccable slop detector over the rendered pages found faded pagination labels, a dark-mode button hover and two glows, now fixed; mermaid diagrams follow the reader's light or dark scheme, and a diagram no longer picks up the copy button's text.
 
 - Fixed: an HTTP provider that times out is no longer asked again. Its timeout surfaced as an unreachable service and was tried three times, against decision 0069; it now reads `gave no answer in 60 seconds` and is tried once, as a command's timeout already was.
