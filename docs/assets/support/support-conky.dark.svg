@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 64" width="392" height="64" role="img" aria-labelledby="t">
+<title id="t">Support conky: time and materials</title>
+<!-- To show a running total, change the second line to "time &amp; materials, so far $X". -->
+<style>
+:root{--paper:#030620;--ink:#f2f2ef;--mute:#a3a7ad;--raised:#070b2c;--pen:#83fbc8}
+svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+.box{fill:var(--raised);stroke:var(--pen);stroke-width:2.4}
+.tab{fill:var(--pen);stroke:none}
+.g{fill:none;stroke:var(--paper);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.go{fill:none;stroke:var(--pen);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.a{fill:var(--ink);font-weight:700}
+.b{fill:var(--mute)}
+.fz15{font-size:15px}
+.fz12{font-size:12px}
+</style>
+<rect class="box" x="1.2" y="1.2" width="389.6" height="61.6"/>
+<rect class="tab" x="1.2" y="1.2" width="62" height="61.6"/>
+<path class="g" d="M32 45C20 37 19 28 24 24c3-2 6-1 8 3c2-4 5-5 8-3c5 4 4 13-8 21z"/>
+<text class="a fz15" x="78" y="28">Support conky</text>
+<text class="b m fz12" x="78" y="48">time &amp; materials</text>
+<path class="go" d="M352 26l10 6l-10 6M340 32h22"/>
+</svg>

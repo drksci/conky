@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 64" width="392" height="64" role="img" aria-labelledby="t">
+<title id="t">Donate to fund the next example, Leisure Suit Larry</title>
+<!-- The glyph is a git branch. -->
+<style>
+:root{--paper:#fbfaf7;--ink:#141413;--mute:#595854;--raised:#ffffff;--pen:#a43000}
+svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+.box{fill:var(--raised);stroke:var(--pen);stroke-width:2.4}
+.tab{fill:var(--pen);stroke:none}
+.g{fill:none;stroke:var(--paper);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.go{fill:none;stroke:var(--pen);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.a{fill:var(--ink);font-weight:700}
+.b{fill:var(--mute)}
+.fz15{font-size:15px}
+.fz12{font-size:12px}
+</style>
+<rect class="box" x="1.2" y="1.2" width="389.6" height="61.6"/>
+<rect class="tab" x="1.2" y="1.2" width="62" height="61.6"/>
+<g class="g"><circle cx="24" cy="21" r="4"/><circle cx="24" cy="43" r="4"/><circle cx="40" cy="27" r="4"/><path d="M24 25v14M40 31c0 6-16 4-16 8"/></g>
+<text class="a fz15" x="78" y="28">Donate</text>
+<text class="b m fz12" x="78" y="48">Leisure Suit Larry</text>
+<path class="go" d="M352 26l10 6l-10 6M340 32h22"/>
+</svg>

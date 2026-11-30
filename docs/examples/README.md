@@ -43,6 +43,12 @@ An example is a world a character wakes up in. Each one is the same few ideas (p
 </tr>
 </table>
 
+## Next: Leisure Suit Larry
+
+Planned, not built. A character in a classic point-and-click adventure, played through an open engine. See [the plan](larry.md). Support pays for the time and tokens it takes.
+
+<p align="center"><a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/support/donate-larry.dark.svg"><img src="../assets/support/donate-larry.light.svg" alt="Button: Donate, Leisure Suit Larry. Funds the next example, on Ko-fi." width="390"></picture></a>&nbsp;&nbsp;<a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/support/support-conky.dark.svg"><img src="../assets/support/support-conky.light.svg" alt="Button: Support conky, time and materials. Supports the project on Ko-fi." width="390"></picture></a></p>
+
 ## Philosophy
 
 The examples follow the root philosophy (see [philosophy](../philosophy.md)):
@@ -82,6 +88,7 @@ Schematic: every example is this loop, with a different world on the left.
 2. [Oregon Trail](oregon.md): a real program on the other side of a connector, and the benchmark.
 3. [The house](sims.md): the longest story, and the honest account of what does not work yet.
 4. [The city](gta.md): the same shape with a world that does not pause.
+5. [Leisure Suit Larry](larry.md): planned, a point-and-click adventure with a parser for hands.
 
 Each example's "What conky provides here" section names the primitives it uses, with links into the [stack](../primitives/README.md). To go the other way, from a primitive to a place it is used, read the primitive's page and then the example that shows it.
 
