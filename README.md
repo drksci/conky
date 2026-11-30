@@ -42,6 +42,15 @@ Schematic: the first beat as a graph of pages. Every arrow reaches its page exce
 
 <br>
 
+### Next: Leisure Suit Larry
+
+The next example would drop a character into a classic point-and-click adventure, played through an open engine the way the house example is. It is planned, not built. Support pays for the time and the tokens it takes, and the first button funds this example.
+
+<p align="center"><a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/donate-larry.dark.svg"><img src="docs/assets/support/donate-larry.light.svg" alt="Button: Donate, Leisure Suit Larry. Funds the next example, on Ko-fi." width="390"></picture></a>&nbsp;&nbsp;<a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/support-conky.dark.svg"><img src="docs/assets/support/support-conky.light.svg" alt="Button: Support conky, time and materials. Supports the project on Ko-fi." width="390"></picture></a></p>
+
+[The plan and its adapters](https://github.com/drksci/conky/issues?q=is%3Aissue+Leisure+Suit+Larry) · [The example page](docs/examples/larry.md)
+
+<br>
 
 ### tl;dr
 
