@@ -4,6 +4,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+- The city example page plays the film of its second live walk, with a poster frame, and says what the model wrote and what code made (decision 0080).
 - An example page may play one film of a kept run, once reviewed, committed with its poster under `docs/assets/films/` ([decision 0080](docs/decisions/0080-an-example-may-show-its-film.md)).
 - The city example page explains the gap its codec table holds open between what the character reads and what the engine is told, and the ladder the world climbs while the character's choices stay its own. It says that two live walks of the ladder were made on a small model, each filmed from its kept run, and what is not yet shown. Its code and records live outside this repository.
 - The sitcom example page describes four characters in a railway lost property office who play a scene with no script: a scene as a space, a cue as a write, laughs counted by rules, and a refusal kept as a commit, with an original schematic. It says that three live scenes were walked and one filmed, and what is not yet done. Its code and records live outside this repository.
