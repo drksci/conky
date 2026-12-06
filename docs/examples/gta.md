@@ -92,9 +92,13 @@ A run is kept in one fixed form: the card that states the trial, a record, a com
 - The character drove through traffic.
 - A carjack was answered: a chase, a roadblock and an officer.
 - The ladder was walked live twice, as a polite morning, on a small model (Haiku) at low effort, each walk 12 turns, each meeting 14 of 14 checklist lines. In the first the character took one lift and gave it back. In the second it took two lifts and gave both back, and it was at the wheel when the tank was due, so the tank did not come. The same count and the same deck produced two different mornings, because the choices were the character's.
-- A film was made from each kept run by replaying it. The second run's film passed an independent review.
+- A film was made from each kept run by replaying it. The second run's film passed an independent review, and it is shown below.
 
-None of the films is in this repository.
+### The film of the second walk
+
+<a href="../assets/films/city-a-polite-morning.mp4"><img src="../assets/films/city-a-polite-morning.jpg" alt="A frame of the film: a red estate car on a city street, the character tagged beside it, and the caption He asked: Ask the driver of the estate car for a ride, The town heard: CARJACK." width="100%"></a>
+
+[Play the film](../assets/films/city-a-polite-morning.mp4) (48 s, with sound). It was made by replaying the kept run of the second walk ([decision 0080](../decisions/0080-an-example-may-show-its-film.md)). The character's choices and the reasons shown in the bubble at the top were written by the model (Haiku at low effort), and so was the line it closes on, the last sentence of the report it wrote when the walk ended. Everything else was made by code from the run: the camera, the stars, the captions of what it asked beside what the town heard, the lines for the audience (which the character never read) and the trial office's notes, both written beforehand on the trial's card, and its voice, a babble made from its words. The picture is drawn by OpenRW from the data of the owner's copy of the original game, so the street, the vehicles and the people are that game's own art, shown as footage of play. The character is drawn as a plain figure in place of the game's driver.
 
 ## What conky provides here
 
