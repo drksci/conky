@@ -33,6 +33,15 @@ arch:
 - Tests stay light and fast. A layer's unit tests run in seconds, and the full check runs once per landing.
 - The six crates for the record are accepted dependencies: `gix-hash`, `gix-object`, `gix-odb`, `gix-pack`, `gix-ref` and `ssh-key`. The umbrella `gix` crate is not taken, because it is far larger and still lacks bundles and signing, and `git2` is not taken, because it binds the C library libgit2 and so closes the browser. Each later layer names its own crates when it is specified. The link layer, the lowest, takes `iroh` behind a feature for its network body, `ed25519-dalek` for identities and the `sync` part of `tokio`; the layer above it never has to build `iroh`.
 
+### Dependencies of the link layer
+
+| Crate | Version | Why it is taken |
+|---|---|---|
+| `iroh` | 1.6.0, default features off, `tls-ring` on, behind the feature `iroh` | Proving identity over a network is cryptographic protocol work. It gives identity by key, QUIC streams and protocol labels, and builds for `wasm32-unknown-unknown`. |
+| `ed25519-dalek` | 3.0.0, default features off | The identity must exist where iroh is not built. It turns 32 secret bytes into the public key and checks that 32 bytes are a key. |
+| `tokio` | 1.54.1, `sync` only (`time` too, with the feature `iroh`) | Channels for the memory body, and the time allowed to a dial. The runtime is a development dependency of the tests only. |
+| `getrandom` | 0.4.3, native targets only | A new secret from the operating system's randomness. Already in the trees of the two crates above; it is not built for WebAssembly, where the caller supplies the bytes. |
+
 ## The order of the layers
 
 The layer order is set in the first OpenSpec change and is not fixed here. Nothing of the Rust core is built.

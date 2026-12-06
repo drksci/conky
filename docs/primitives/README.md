@@ -22,6 +22,7 @@ This page is the map. It says what the six layers are, why they are stacked this
 | 4. Spaces | [spaces.md](spaces.md) | `within`, rules, context, reflexes and asks handed down, joining and leaving, the theatre. |
 | 5. Characters | [characters.md](characters.md) | Asks, providers, detection, the cache, answers that are pages, budgets. |
 | 6. The edge | [edge.md](edge.md) | The command line, the terminal and post connectors, presenters, exports, the theatre file, assimilation. |
+| Rust core, layer 0 | [link.md](link.md) | The link of the Rust rebuild: bytes between endpoints named and proven by key, with a memory body and a network body. Not one of the six layers of the reference. |
 
 <p align="center"><img src="../assets/figures/sixlayers.svg" alt="Six horizontal bands stacked from Git at the bottom to the edge at the top. Each band lists the built parts of that layer as solid boxes and the planned or idea parts as dashed boxes." width="760"></p>
 

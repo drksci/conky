@@ -2,11 +2,51 @@
 # Run every check. Run before each push; the pre-push hook does it too.
 #   scripts/check         everything, tests in parallel
 #   scripts/check quick   only the tests that the code changed since the last run can affect
+# The Rust core in rust/ is checked where cargo is installed (CONKY_SKIP_RUST=1 leaves it out).
 set -e
 cd "$(dirname "$0")/.."
+
+rust_check() {
+    if [ -n "$CONKY_SKIP_RUST" ]; then
+        echo "rust: skipped, CONKY_SKIP_RUST is set"
+        return
+    fi
+    if ! command -v cargo >/dev/null 2>&1; then
+        echo "rust: skipped, cargo is not installed (install rustup from https://rustup.rs to check rust/)"
+        return
+    fi
+    (
+        cd rust
+        if [ "$1" = quick ]; then
+            cargo test -q
+            return
+        fi
+        cargo fmt --check
+        cargo clippy --all-targets -- -D warnings
+        cargo test -q
+        # With defaults nothing leaves the machine: iroh's port mapping must not be built in.
+        if cargo tree -p conky-link -e features,normal | grep -qi portmap; then
+            echo "rust: conky-link builds a port mapper; turn off the iroh feature that brings it in"
+            exit 1
+        fi
+        # Every layer builds for the browser, and for a component without its network body.
+        for target in wasm32-unknown-unknown wasm32-wasip2; do
+            if command -v rustup >/dev/null 2>&1 && ! rustup target list --installed | grep -qx "$target"; then
+                echo "rust: $target check skipped, run: rustup target add $target"
+            elif [ "$target" = wasm32-wasip2 ]; then
+                cargo check -q -p conky-link --target "$target" --no-default-features
+            else
+                cargo check -q -p conky-link --target "$target"
+            fi
+        done
+    )
+    echo "rust: formatted, linted, tested and checked for the WebAssembly targets"
+}
+
 ruff check .
 ruff format --check .
 mypy
+rust_check "$1"
 if [ "$1" = quick ]; then
     pytest -q --testmon
 else

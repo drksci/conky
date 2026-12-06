@@ -40,8 +40,8 @@ A process SHALL be able to hold any number of endpoints at once. No endpoint SHA
 
 #### Scenario: Closing one leaves the others
 
-- **WHEN** three endpoints are open in one process and one is closed
-- **THEN** a connection between the other two still carries bytes
+- **WHEN** three endpoints are open in one process, each connected to both of the others, and one is closed
+- **THEN** the other two see the connection to it end, and the connection between them still carries bytes, before and after the close
 
 ### Requirement: One contract has a memory body and a network body
 
@@ -73,7 +73,7 @@ Dialling SHALL name the identity of the endpoint wanted. A connection SHALL be m
 #### Scenario: The wrong endpoint answers
 
 - **WHEN** A dials B's identity at the address of endpoint C, which holds a different key
-- **THEN** no connection is made, no stream is opened, and A's error says that the endpoint at that address is not the one named
+- **THEN** no connection is made, no stream is opened, and A's error is the wrong-endpoint error, which says that the endpoint at that address is not the one named and is not the error for nothing answering
 
 ### Requirement: Reachable does not mean admitted
 
@@ -121,6 +121,24 @@ Either end of a connection SHALL be able to open a stream that carries bytes bot
 
 - **WHEN** two streams on one connection are written to in alternation
 - **THEN** each is read at the other end with only its own bytes, in order
+
+### Requirement: A stream splits into halves that work at once
+
+A stream SHALL split into an owned reading half and an owned writing half. Each half SHALL be usable from its own task while the other is in use, and finishing the writing half SHALL finish the stream's writing side as finishing the whole stream does.
+
+#### Scenario: A stream splits into halves
+
+- **WHEN** both ends of one stream are split, and each end's writing half sends one megabyte in one task while its reading half reads in another
+- **THEN** each end reads exactly the bytes the other wrote, in order, and then the end of the stream
+
+### Requirement: Work on the link can be spawned
+
+Every future the contract returns SHALL be `Send`, and the endpoint, connection, stream and its halves SHALL be `Send` and `'static`, so that code generic over a body can run its work as tasks on a multi-thread runtime.
+
+#### Scenario: The futures can be spawned
+
+- **WHEN** generic code dials, accepts, opens and accepts streams, writes, reads and closes, each in a spawned task on a multi-thread runtime
+- **THEN** it compiles for both bodies and the bytes arrive
 
 ### Requirement: A failure is said and never looks like an end
 
