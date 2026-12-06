@@ -4,32 +4,33 @@ use conky_cell::{Cell, Description, frontmatter};
 use conky_link::Endpoint;
 use conky_port::{Board, Kind};
 
-use crate::{Plug, Result, plugs::not_a_slot};
+use crate::{Plug, Result, plugs::not_facing_out};
 
-/// The key of a slot's entry that holds what fills it.
+/// The key of an entry that holds what fills a slot or where an output leads.
 const KEY: &str = "plug";
 const FIELD: &str = "ports";
 
-/// Plugs `slot` of `cell` to `plug`, or re-points it if it was plugged. Only the slot's `plug`
-/// line changes. The new description is kept in the cell's home before this returns, and a
-/// running cell takes it at its next open of the slot. The cell may be stopped or running.
-pub fn plug<E: Endpoint>(cell: &Cell<E>, slot: &str, plug: &Plug) -> Result<()> {
-    rewire(cell, slot, Some(plug))
+/// Plugs `port`, an output or a slot of `cell`, to `plug`, or re-points it if it was plugged.
+/// Only the port's `plug` line changes. The new description is kept in the cell's home before
+/// this returns, and a running cell takes it at its next open of the port. The cell may be
+/// stopped or running.
+pub fn plug<E: Endpoint>(cell: &Cell<E>, port: &str, plug: &Plug) -> Result<()> {
+    rewire(cell, port, Some(plug))
 }
 
-/// Empties `slot` of `cell`: its `plug` line is removed. A slot that holds no plug is left as it
-/// is and nothing is rewritten.
-pub fn unplug<E: Endpoint>(cell: &Cell<E>, slot: &str) -> Result<()> {
-    if !Entry::of(&cell.description(), slot)?.plugged {
+/// Empties `port`, an output or a slot of `cell`: its `plug` line is removed. A port that holds
+/// no plug is left as it is and nothing is rewritten.
+pub fn unplug<E: Endpoint>(cell: &Cell<E>, port: &str) -> Result<()> {
+    if !Entry::of(&cell.description(), port)?.plugged {
         return Ok(());
     }
-    rewire(cell, slot, None)
+    rewire(cell, port, None)
 }
 
-fn rewire<E: Endpoint>(cell: &Cell<E>, slot: &str, plug: Option<&Plug>) -> Result<()> {
+fn rewire<E: Endpoint>(cell: &Cell<E>, port: &str, plug: Option<&Plug>) -> Result<()> {
     let mut refused = None;
     let kept = cell.rewrite(|now| {
-        rewritten(now, slot, plug).map_err(|e| {
+        rewritten(now, port, plug).map_err(|e| {
             let said = e.to_string();
             refused = Some(e);
             conky_cell::Error::BadRewrite { why: said }
@@ -41,9 +42,9 @@ fn rewire<E: Endpoint>(cell: &Cell<E>, slot: &str, plug: Option<&Plug>) -> Resul
     }
 }
 
-/// The text of `now` with the `plug` line of `slot` set, or removed for `None`.
-fn rewritten(now: &Description, slot: &str, plug: Option<&Plug>) -> Result<String> {
-    let entry = Entry::of(now, slot)?;
+/// The text of `now` with the `plug` line of `port` set, or removed for `None`.
+fn rewritten(now: &Description, port: &str, plug: Option<&Plug>) -> Result<String> {
+    let entry = Entry::of(now, port)?;
     let value = plug.map(Plug::to_text);
     let under = frontmatter::set_key(&entry.under, entry.index, KEY, value.as_deref())
         .map_err(conky_cell::Error::BadFurther)?;
@@ -54,22 +55,26 @@ fn rewritten(now: &Description, slot: &str, plug: Option<&Plug>) -> Result<Strin
     Ok(new.to_text())
 }
 
-/// A slot's entry in the `ports` field of a description.
+/// The entry of an output or a slot in the `ports` field of a description.
 struct Entry {
     board: Board,
     /// The lines under the `ports` field.
     under: String,
-    /// Where the slot's entry is among them, counted from 0 in the order written.
+    /// Where the port's entry is among them, counted from 0 in the order written.
     index: usize,
     plugged: bool,
 }
 
 impl Entry {
-    /// The entry of `slot`, or the error that says it is not a slot of the board.
-    fn of(description: &Description, slot: &str) -> Result<Self> {
+    /// The entry of `port`, or the error that says it is not an output or a slot of the board.
+    fn of(description: &Description, port: &str) -> Result<Self> {
         let board = Board::of(description)?;
-        if !board.of_kind(Kind::Slot).any(|port| port.name() == slot) {
-            return Err(not_a_slot(&board, slot));
+        if !board
+            .of_kind(Kind::Out)
+            .chain(board.of_kind(Kind::Slot))
+            .any(|p| p.name() == port)
+        {
+            return Err(not_facing_out(&board, port));
         }
         // The board was read from these lines, so the field is there and has the form.
         let under = description
@@ -79,8 +84,8 @@ impl Entry {
         let entries = frontmatter::read_entries(under).map_err(conky_cell::Error::BadFurther)?;
         let index = entries
             .iter()
-            .position(|entry| entry.iter().any(|(k, v)| k == "name" && v == slot))
-            .ok_or_else(|| not_a_slot(&board, slot))?;
+            .position(|entry| entry.iter().any(|(k, v)| k == "name" && v == port))
+            .ok_or_else(|| not_facing_out(&board, port))?;
         Ok(Self {
             plugged: entries[index].iter().any(|(k, _)| k == KEY),
             under: under.to_owned(),

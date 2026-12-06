@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use conky_cell::{Cell, Dial, Error as CellError};
 use conky_link::{Address, Connection, Endpoint, Identity};
-use conky_port::{Board, Opened, Reason, open_from};
+use conky_port::{Board, Kind, Opened, Reason, open_from};
 
 use crate::{Error, Plug, Plugs, Result, SlotDefault, plugs::not_a_slot};
 
@@ -54,24 +54,26 @@ impl fmt::Debug for Settings {
     }
 }
 
-/// Why a slot gave its default.
+/// Why a port gave its default.
 #[derive(Clone, PartialEq, Eq, Debug)]
 #[non_exhaustive]
 pub enum Why {
-    /// The slot holds no plug, so no dial was made.
+    /// The port holds no plug, so no dial was made.
     Empty,
     /// The plug was tried and could not be opened: the error it gave.
     Failed(conky_port::Error),
 }
 
-/// What an open of a slot gave in place of a stream: the default, and why.
+/// What an open of a slot or an output gave in place of a stream: the default, and why.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Defaulted {
-    /// The slot that was opened.
-    pub slot: String,
-    /// What the slot gives when nothing answers.
+    /// The port that was opened.
+    pub port: String,
+    /// What kind of port it is: an output or a slot.
+    pub kind: Kind,
+    /// What the port gives when nothing answers.
     pub default: SlotDefault,
-    /// The plug that was tried, if the slot held one.
+    /// The plug that was tried, if the port held one.
     pub tried: Option<Plug>,
     /// Why the plug was not used.
     pub why: Why,
@@ -79,12 +81,16 @@ pub struct Defaulted {
 
 impl fmt::Display for Defaulted {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let slot = &self.slot;
+        let port = &self.port;
         let default = self.default;
+        let what = match self.kind {
+            Kind::Out => "output",
+            _ => "slot",
+        };
         let (Some(plug), Why::Failed(error)) = (&self.tried, &self.why) else {
             return write!(
                 f,
-                "the slot `{slot}` is empty, so nothing answers it (default `{default}`): plug it if something should"
+                "the {what} `{port}` is empty, so nothing answers it (default `{default}`): plug it if something should"
             );
         };
         let next = match error {
@@ -93,7 +99,7 @@ impl fmt::Display for Defaulted {
                 board,
                 ..
             } => format!(
-                "re-plug the slot to a port the other cell's board lists ({})",
+                "re-plug the {what} to a port the other cell's board lists ({})",
                 board.listing().join("; ")
             ),
             conky_port::Error::Refused {
@@ -101,14 +107,16 @@ impl fmt::Display for Defaulted {
                 board,
                 ..
             } => format!(
-                "re-plug the slot to an input of its type, from the other cell's board ({})",
+                "re-plug the {what} to an input of its type, from the other cell's board ({})",
                 board.listing().join("; ")
             ),
             conky_port::Error::Refused { board, .. } => format!(
-                "re-plug the slot to an input the other cell's board lists ({})",
+                "re-plug the {what} to an input the other cell's board lists ({})",
                 board.listing().join("; ")
             ),
-            _ => "check that the settings give an address for that cell, that it is running and admits this cell, or re-plug the slot".into(),
+            _ => format!(
+                "check that the settings give an address for that cell, that it is running and admits this cell, or re-plug the {what}"
+            ),
         };
         let reason = match error {
             conky_port::Error::Refused { reason, .. } => {
@@ -118,7 +126,7 @@ impl fmt::Display for Defaulted {
         };
         write!(
             f,
-            "the slot `{slot}` is plugged to {plug} and {reason}, so nothing answers (default `{default}`): {next}"
+            "the {what} `{port}` is plugged to {plug} and {reason}, so nothing answers (default `{default}`): {next}"
         )
     }
 }
@@ -153,7 +161,7 @@ pub async fn open_slot<E: Endpoint>(
     deadline: impl Future<Output = ()> + Send,
 ) -> Result<Filled<E::Connection>> {
     let plugs = Plugs::of(&cell.description())?;
-    let Some(entry) = plugs.get(slot) else {
+    let Some(entry) = plugs.get(slot).filter(|e| e.port().kind() == Kind::Slot) else {
         return Err(not_a_slot(&Board::of(&cell.description())?, slot));
     };
     if !cell.is_running() {
@@ -161,7 +169,8 @@ pub async fn open_slot<E: Endpoint>(
     }
     let defaulted = |tried, why| {
         Ok(Filled::Default(Defaulted {
-            slot: slot.to_owned(),
+            port: slot.to_owned(),
+            kind: Kind::Slot,
             default: entry.default(),
             tried,
             why,

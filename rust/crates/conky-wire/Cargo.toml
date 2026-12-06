@@ -1,0 +1,21 @@
+[package]
+name = "conky-wire"
+description = "The wire: an output wired by its plug to another cell's input, and what flows along it, messages that each carry the hops they took."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+conky-cell = { path = "../conky-cell" }
+conky-link = { path = "../conky-link", default-features = false }
+conky-plug = { path = "../conky-plug" }
+conky-port = { path = "../conky-port" }
+
+[dev-dependencies]
+conky-link = { path = "../conky-link" }
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "macros", "time", "sync", "test-util"] }

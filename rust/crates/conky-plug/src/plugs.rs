@@ -1,4 +1,4 @@
-//! Every slot of a description, known as plugged or empty.
+//! Every output and slot of a description, known as plugged or empty.
 
 use core::fmt;
 
@@ -10,7 +10,8 @@ use crate::{Error, Misplaced, Plug, Result};
 /// The field of a description that declares the board, and holds each slot's plug.
 const FIELD: &str = "ports";
 
-/// What a slot gives when nothing answers it. At this layer there is one: nothing answers.
+/// What an output or a slot gives when nothing answers it. At this layer there is one: nothing
+/// answers.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum SlotDefault {
     /// Nothing answers, and the open says so.
@@ -36,7 +37,8 @@ impl fmt::Display for SlotDefault {
     }
 }
 
-/// One slot: its port and short name, what fills it, and what it gives when nothing does.
+/// One port that faces out, an output or a slot: its port and short name, what it is plugged to,
+/// and what it gives when nothing answers.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Slot {
     port: Port,
@@ -46,39 +48,42 @@ pub struct Slot {
 }
 
 impl Slot {
-    /// The slot's port.
+    /// The port.
     pub fn port(&self) -> &Port {
         &self.port
     }
 
-    /// The slot's short name on its board, such as `slot0`.
+    /// The short name on the board, such as `out0` or `slot0`.
     pub fn short_name(&self) -> &str {
         &self.short_name
     }
 
-    /// What fills the slot, or `None` when it is empty.
+    /// What the port is plugged to, or `None` when it is empty.
     pub fn plug(&self) -> Option<&Plug> {
         self.plug.as_ref()
     }
 
-    /// What the slot gives when nothing answers it.
+    /// What the port gives when nothing answers it.
     pub fn default(&self) -> SlotDefault {
         self.default
     }
 }
 
-/// The slots of one description, in the standard order. Reading needs nothing but the
-/// description, so whoever holds a cell, or is given its description over a link, knows what
-/// fills each slot.
+/// The outputs and slots of one description, outputs first, each kind in the standard order.
+/// Reading needs nothing but the description, so whoever holds a cell, or is given its
+/// description over a link, knows where each output leads and what fills each slot.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Plugs {
-    slots: Vec<Slot>,
+    /// The outputs, then the slots.
+    list: Vec<Slot>,
+    /// How many of `list` are outputs.
+    outputs: usize,
 }
 
 impl Plugs {
-    /// Reads the plugs of a description. A `plug` key on an entry that is not a slot's, or whose
-    /// value is not a plug, and a `default` that is not `none`, are refused. A cell with no slots
-    /// has none.
+    /// Reads the plugs of a description. A `plug` or `default` key on an entry that is not an
+    /// output's or a slot's, a `plug` whose value is not a plug, and a `default` that is not
+    /// `none`, are refused. A cell with no outputs and no slots has none.
     pub fn of(description: &Description) -> Result<Self> {
         let board = Board::of(description)?;
         let Some(field) = description.field(FIELD) else {
@@ -105,9 +110,17 @@ impl Plugs {
                 port: name.to_owned(),
                 why,
             };
+            if let (Kind::In, Some(given)) = (kind, get("default")) {
+                return Err(Error::BadDefault {
+                    port: name.to_owned(),
+                    given: given.to_owned(),
+                });
+            }
             let plug = match get("plug") {
                 None => None,
-                Some(_) if kind != Kind::Slot => return Err(misplaced(Misplaced::NotASlot(kind))),
+                Some(_) if kind == Kind::In => {
+                    return Err(misplaced(Misplaced::NotFacingOut(kind)));
+                }
                 Some(text) => Some(
                     Plug::from_text(text)
                         .map_err(|e| misplaced(Misplaced::NotAPlug(Box::new(e))))?,
@@ -122,34 +135,56 @@ impl Plugs {
             };
             written.push((name, plug, default));
         }
-        let slots = board
-            .of_kind(Kind::Slot)
-            .filter_map(|port| {
-                let (_, plug, default) = written.iter().find(|(name, ..)| *name == port.name())?;
-                Some(Slot {
-                    short_name: board.short_name(port)?,
+        let mut list = Vec::new();
+        let mut outputs = 0;
+        for kind in [Kind::Out, Kind::Slot] {
+            for port in board.of_kind(kind) {
+                let Some((_, plug, default)) =
+                    written.iter().find(|(name, ..)| *name == port.name())
+                else {
+                    continue;
+                };
+                let Some(short_name) = board.short_name(port) else {
+                    continue;
+                };
+                list.push(Slot {
+                    short_name,
                     port: port.clone(),
                     plug: plug.clone(),
                     default: *default,
-                })
-            })
-            .collect();
-        Ok(Self { slots })
+                });
+            }
+            if kind == Kind::Out {
+                outputs = list.len();
+            }
+        }
+        Ok(Self { list, outputs })
+    }
+
+    /// Every output, then every slot, in the standard order.
+    pub fn ports(&self) -> &[Slot] {
+        &self.list
+    }
+
+    /// The outputs in the standard order.
+    pub fn outputs(&self) -> &[Slot] {
+        &self.list[..self.outputs]
     }
 
     /// The slots in the standard order.
     pub fn slots(&self) -> &[Slot] {
-        &self.slots
+        &self.list[self.outputs..]
     }
 
-    /// The slot of this name.
+    /// The output or slot of this name.
     pub fn get(&self, name: &str) -> Option<&Slot> {
-        self.slots.iter().find(|slot| slot.port.name() == name)
+        self.list.iter().find(|slot| slot.port.name() == name)
     }
 
-    /// One line for each slot: `slot0 clock` and what fills it, or that it is empty.
+    /// One line for each output and slot: `out0 news` or `slot0 clock` and what it is plugged
+    /// to, or that it is empty.
     pub fn listing(&self) -> Vec<String> {
-        self.slots.iter().map(Slot::line).collect()
+        self.list.iter().map(Slot::line).collect()
     }
 }
 
@@ -165,6 +200,19 @@ impl Slot {
             self.port.name(),
             self.default
         )
+    }
+}
+
+/// The error for a port that is not an output or a slot of `board`: it names the port and lists
+/// the outputs and the slots.
+pub(crate) fn not_facing_out(board: &Board, port: &str) -> Error {
+    Error::NotFacingOut {
+        port: port.to_owned(),
+        ports: board
+            .of_kind(Kind::Out)
+            .chain(board.of_kind(Kind::Slot))
+            .filter_map(|p| Some(format!("{} {}", board.short_name(p)?, p.name())))
+            .collect(),
     }
 }
 

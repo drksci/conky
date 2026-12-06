@@ -171,7 +171,8 @@ pub async fn an_empty_slot_is_opened<B: Body>(body: &B) {
     let looked = lookups();
     let settings = Directory::new().settings(looked.clone());
     let got = defaulted(open(&cell, "store", &settings).await.unwrap());
-    assert_eq!(got.slot, "store");
+    assert_eq!(got.port, "store");
+    assert_eq!(got.kind, Kind::Slot);
     assert_eq!(got.default, conky_plug::SlotDefault::None);
     assert_eq!((got.tried, got.why), (None, Why::Empty));
     assert_eq!(*looked.lock().unwrap(), 0);
@@ -286,6 +287,7 @@ pub async fn known_over_a_link<B: Body>(body: &B) {
     let cell = made::<B>(1, "ada", &ada_board());
     let life = serving(body, &cell, &[2], Answerers::new()).await;
     plug(&cell, "clock", &plug_to(3, "tick")).unwrap();
+    plug(&cell, "news", &plug_to(3, "take")).unwrap();
     let asker = plain(body, 2, conky_link::Settings::new()).await;
     let told = conky_cell::ask(
         &asker,
@@ -304,6 +306,7 @@ pub async fn known_over_a_link<B: Body>(body: &B) {
         Some(&plug_to(3, "tick"))
     );
     assert_eq!(plugs.get("store").unwrap().plug(), None);
+    assert_eq!(plugs.get("news").unwrap().plug(), Some(&plug_to(3, "take")));
     stop::<B>(&cell, life).await;
 }
 
@@ -314,13 +317,17 @@ pub async fn an_error_about_a_slot<B: Body>(body: &B) {
     let line = err.to_string();
     assert!(!line.contains('\n'));
     assert!(line.contains("`clok`"));
-    assert!(line.contains("slot0 clock") && line.contains("slot1 store"));
-    assert!(line.contains("plug or open one of the slots"));
+    assert!(
+        line.contains("out0 news") && line.contains("slot0 clock") && line.contains("slot1 store")
+    );
+    assert!(line.contains("plug one of the ports listed"));
     let looked = lookups();
     let err = open(&cell, "clok", &Directory::new().settings(looked))
         .await
         .unwrap_err();
-    assert!(err.to_string().contains("slot0 clock"));
+    let line = err.to_string();
+    assert!(line.contains("slot0 clock") && !line.contains("out0 news"));
+    assert!(line.contains("plug or open one of the slots"));
 }
 
 pub async fn a_default_said_in_one_line<B: Body>(body: &B) {

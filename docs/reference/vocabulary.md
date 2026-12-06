@@ -143,13 +143,19 @@ Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an 
 | `answerer` | What is handed each stream opened to an input, with the port's name and the opener's proven identity. |
 | `conky/port/1` | The protocol label on which a port is opened: the first line of a stream names a port and a type, and the cell answers `ok` or refuses with a reason and its description. |
 | `conky/cell/1` | The protocol label of the one question a cell answers: describe yourself. |
-| `plug` | A cell's identity and one of its ports, written `<identity>/<port>`, kept as the key `plug` on a slot's entry in the `ports` field: what fills the slot ([the plug](../primitives/plug.md)). A slot with no `plug` key is empty. |
-| `unplug` | Empty a slot by removing its `plug` line from the cell's description. A slot that holds no plug is left alone. |
-| `replug` | Point a slot that is plugged at another port by replacing its `plug` line; it takes effect at the cell's next open of the slot. |
-| `default` | The key of a slot's entry that says what the slot gives when nothing answers it, written once; its one value is `none`, and an entry with no `default` key has it. |
-| `none` | A slot's default: nothing answers, and the open says why. |
+| `plug` | A cell's identity and one of its ports, written `<identity>/<port>`, kept as the key `plug` on the entry of a slot or an output in the `ports` field ([the plug](../primitives/plug.md)). On a slot it names what fills the slot; on an output it names where the output is wired. An entry with no `plug` key is empty. |
+| `unplug` | Empty a slot or an output by removing its `plug` line from the cell's description. A port that holds no plug is left alone. |
+| `replug` | Point a slot or an output that is plugged at another port by replacing its `plug` line; it takes effect at the cell's next open of the slot or of a wire on the output. |
+| `default` | The key of an output's or a slot's entry that says what the port gives when nothing answers it, written once; its one value is `none`, and an entry with no `default` key has it. An `in` entry holds none. |
+| `none` | The default of an output or a slot: nothing answers, and the open says why. |
 | `rewrite` | A change of a cell's description through the cell, stopped or running, one at a time and kept whole in its home. It keeps `cell: 1`, the identity and the name, has no history and is judged by no rule. |
 | `Dial` | The identity to reach, the addresses to try and the time a dial may take, as one value, used by the cell's and the port's calls that dial. |
+| `wire` | An output of one cell wired to an input of another: what the output's `plug` and the input on the other's board say, opened as one stream on `conky/port/1` and carrying messages ([the wire](../primitives/wire.md)). It writes no document. |
+| `message` | A body of up to 1,048,576 bytes and the list of hops it took, framed on a wire. A caller makes one with no hops; a message received keeps the ones it arrived with. |
+| `hop` | One crossing of a message: the port that faces out the message left by and the input it reached, two plugs. Each send adds one, a message crosses at most 16, and only the last is checked. |
+| `message <hops> <length>` | The head line of a frame, with the hop count and the body's length in decimal: then one line per hop, first first, and exactly the body. |
+| `done` | The line the receiving end of a wire writes once it has given the end, so that a finish that succeeds says every message was read. |
+| `refused: <reason>` | The line the receiving end writes when it refuses a frame, with the first reason that holds: `malformed` (a line out of form or too long, or the stream ends inside a message), `hops` (over 16 declared), `size` (a body over 1,048,576 bytes declared) or `route` (no hop, or a last hop not from the opener to this input). |
 | `rule` | An expression the runtime evaluates before a write is kept. |
 | `event` | A commit: one write or one refusal. In a rule it is the write being judged, with `kind`, `by`, `reason` and `id`; in a watch it is the event reacted to. |
 | `seal` | The signature on an event. |
