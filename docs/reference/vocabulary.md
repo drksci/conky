@@ -130,11 +130,18 @@ Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an 
 | `memory body` | The link body that connects endpoints inside one process and needs no network, no file system and no clock. |
 | `network body` | The link body, built on iroh, that connects endpoints across processes and machines. With default settings it listens on loopback only. |
 | `cell` | One keyed, named thing with a life of its own: the Rust core's unit ([the cell](../primitives/cell.md)). It is made once, opened after, and started and stopped as the same cell. |
-| `description` | What a cell is: its identity and its name, as lines of `field: value` the first of which is `cell: 1`. It travels and holds no address. |
+| `description` | What a cell is: a document in the form of a page whose frontmatter starts `cell: 1` and holds its identity and its name, and may hold fields a layer above declares, with a Markdown body. It travels and holds no address. In a folder home it is the file `description.md`. |
 | `home` | Where a cell is kept between runs on this machine: its secret and its description, and nothing else. |
 | `memory home` | The home that is a value the caller holds. It needs nothing and builds on every target. |
-| `folder home` | The home that is a folder holding two files, `secret` and `description`. Not built for the browser. |
+| `folder home` | The home that is a folder holding two files, `secret` and `description.md`. Not built for the browser. |
 | `life` | A started cell's work, handed to the caller to drive as a task or as the whole of a process. It ends when the cell is stopped. |
+| `port` | One socket of a cell: a name, a kind and a type ([the port](../primitives/port.md)). |
+| `board` | A cell's complete list of ports, in the standard order: inputs, then outputs, then slots. It is declared in the `ports` field of the description. |
+| `port kind` | What a port is for: `in` (the cell takes something in), `out` (the cell gives something out) or `slot` (something else must fill it). |
+| `type` | A port's label, such as `text/plain`. Two types are the same when their labels are equal. |
+| `short name` | A port's name on its board for showing it: the prefix of its kind and its index from 0, such as `in0`, `out0` and `slot0`. |
+| `answerer` | What is handed each stream opened to an input, with the port's name and the opener's proven identity. |
+| `conky/port/1` | The protocol label on which a port is opened: the first line of a stream names a port and a type, and the cell answers `ok` or refuses with a reason and its description. |
 | `conky/cell/1` | The protocol label of the one question a cell answers: describe yourself. |
 | `rule` | An expression the runtime evaluates before a write is kept. |
 | `event` | A commit: one write or one refusal. In a rule it is the write being judged, with `kind`, `by`, `reason` and `id`; in a watch it is the event reacted to. |

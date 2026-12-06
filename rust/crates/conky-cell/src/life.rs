@@ -1,4 +1,4 @@
-//! A cell's life: accept, answer every stream with the description, until stopped.
+//! A cell's life: accept, answer every connection by its label, until stopped.
 
 use core::{
     future::{Future, poll_fn},
@@ -10,13 +10,17 @@ use std::sync::Arc;
 use conky_link::{Connection, Endpoint, Stream, StreamWriter};
 use tokio::sync::Notify;
 
-use crate::LABEL;
+use crate::{
+    LABEL,
+    pool::{Held, Pool},
+};
 
 /// The most connections a cell holds at once. A caller past that waits unaccepted at the link
 /// until one closes. Bounding what a cell spends is the meter's layer; this is the stand-in.
 pub(crate) const MAX_HELD: usize = 32;
 
-type Held = Pin<Box<dyn Future<Output = ()> + Send>>;
+/// What answers the connections made for one further label.
+pub(crate) type Answer<C> = Arc<dyn Fn(C) -> Held + Send + Sync>;
 
 /// A cell's life, as work for the caller to drive: as a task, or as the whole of a process. It
 /// ends when the cell is stopped. The cell starts no thread and no runtime of its own.
@@ -24,8 +28,13 @@ type Held = Pin<Box<dyn Future<Output = ()> + Send>>;
 pub struct Life(Held);
 
 impl Life {
-    pub(crate) fn new<E: Endpoint>(endpoint: Arc<E>, stop: Arc<Notify>, text: Arc<[u8]>) -> Self {
-        Self(Box::pin(live(endpoint, stop, text)))
+    pub(crate) fn new<E: Endpoint>(
+        endpoint: Arc<E>,
+        stop: Arc<Notify>,
+        text: Arc<[u8]>,
+        labels: Vec<(String, Answer<E::Connection>)>,
+    ) -> Self {
+        Self(Box::pin(live(endpoint, stop, text, labels)))
     }
 }
 
@@ -45,16 +54,21 @@ impl core::fmt::Debug for Life {
 
 /// Each admitted connection is answered by a future of its own, and the life polls them together
 /// with the accept, in safe code and with no runtime.
-async fn live<E: Endpoint>(endpoint: Arc<E>, stop: Arc<Notify>, text: Arc<[u8]>) {
+async fn live<E: Endpoint>(
+    endpoint: Arc<E>,
+    stop: Arc<Notify>,
+    text: Arc<[u8]>,
+    labels: Vec<(String, Answer<E::Connection>)>,
+) {
     let mut stopped = pin!(stop.notified());
-    let mut held: Vec<Held> = Vec::new();
+    let mut held = Pool::new();
     loop {
         let mut accept = pin!(endpoint.accept());
         let step = poll_fn(|cx| {
             if stopped.as_mut().poll(cx).is_ready() {
                 return Poll::Ready(None);
             }
-            held.retain_mut(|answering| answering.as_mut().poll(cx).is_pending());
+            held.drive(cx);
             if held.len() < MAX_HELD
                 && let Poll::Ready(connection) = accept.as_mut().poll(cx)
             {
@@ -64,7 +78,15 @@ async fn live<E: Endpoint>(endpoint: Arc<E>, stop: Arc<Notify>, text: Arc<[u8]>)
         })
         .await;
         match step {
-            Some(Ok(connection)) => held.push(Box::pin(answer(connection, text.clone()))),
+            Some(Ok(connection)) => {
+                match labels
+                    .iter()
+                    .find(|(label, _)| label == connection.protocol())
+                {
+                    Some((_, answer)) => held.push_held(answer(connection)),
+                    None => held.push(answer(connection, text.clone())),
+                }
+            }
             _ => break,
         }
     }

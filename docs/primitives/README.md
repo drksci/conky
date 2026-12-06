@@ -23,6 +23,7 @@ This page is the map. It says what the six layers are, why they are stacked this
 | 5. Characters | [characters.md](characters.md) | Asks, providers, detection, the cache, answers that are pages, budgets. |
 | 6. The edge | [edge.md](edge.md) | The command line, the terminal and post connectors, presenters, exports, the theatre file, assimilation. |
 | Rust core, layer 1 | [cell.md](cell.md) | The cell of the Rust rebuild: one keyed, named thing that is kept in a home, started and stopped as the same one, and says what it is to those it admits. Not one of the six layers of the reference. |
+| Rust core, layer 2 | [port.md](port.md) | The port of the Rust rebuild: a cell's board of named, typed sockets, declared in its description and held at its edge, so that a stream reaches an input by name and type or is refused with the board. Not one of the six layers of the reference. |
 | Rust core, layer 0 | [link.md](link.md) | The link of the Rust rebuild: bytes between endpoints named and proven by key, with a memory body and a network body. Not one of the six layers of the reference. |
 
 <p align="center"><img src="../assets/figures/sixlayers.svg" alt="Six horizontal bands stacked from Git at the bottom to the edge at the top. Each band lists the built parts of that layer as solid boxes and the planned or idea parts as dashed boxes." width="760"></p>

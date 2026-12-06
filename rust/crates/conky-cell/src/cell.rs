@@ -7,14 +7,20 @@ use conky_link::{Address, Endpoint, Identity, Secret, Settings};
 use tokio::sync::Notify;
 
 use crate::{
-    Description, Error, Home, LABEL, Life, Result, ask::ask, description::check_name,
+    Description, Error, Home, LABEL, Labels, Life, Result, ask::ask, description::check_name,
     home::identity_of,
 };
 
 enum State<E> {
     Stopped,
-    Starting,
-    Running { endpoint: Arc<E>, stop: Arc<Notify> },
+    /// An endpoint is being opened; `stop_wanted` is set by a stop that arrives meanwhile.
+    Starting {
+        stop_wanted: bool,
+    },
+    Running {
+        endpoint: Arc<E>,
+        stop: Arc<Notify>,
+    },
 }
 
 /// One keyed, named thing. Generic over the link's [`Endpoint`], so that one cell runs on either
@@ -29,8 +35,23 @@ impl<E: Endpoint> Cell<E> {
     /// Makes a cell with this name and secret and keeps it in `home`. A name that is not one,
     /// or a home that holds anything of a cell, is refused and nothing is written.
     pub fn make(home: impl Home, name: &str, secret: [u8; 32]) -> Result<Self> {
+        Self::make_with(home, name, secret, "", "")
+    }
+
+    /// Makes a cell whose description also holds further fields, which a layer above declares,
+    /// and a body. Each further field is a field line and the lines under it, every line ended by
+    /// a line feed. A field named `cell`, `identity` or `name`, a field given twice, lines that
+    /// are not fields, a body that does not end with a line feed and a description of more than
+    /// 4096 bytes are refused, and nothing is written.
+    pub fn make_with(
+        home: impl Home,
+        name: &str,
+        secret: [u8; 32],
+        fields: &str,
+        body: &str,
+    ) -> Result<Self> {
         check_name(name)?;
-        let description = Description::new(identity_of(&secret), name)?;
+        let description = Description::with(identity_of(&secret), name, fields, body)?;
         if home.holds_any().unwrap_or(false) {
             return Err(Error::HomeHoldsCell {
                 home: format!("{home:?}"),
@@ -115,31 +136,60 @@ impl<E: Endpoint> Cell<E> {
         settings: Settings,
         open: impl AsyncFnOnce(&Secret, Settings) -> conky_link::Result<E>,
     ) -> Result<Life> {
+        self.start_with(settings, open, Labels::new()).await
+    }
+
+    /// Starts the cell as [`start`](Self::start) does, and also answers each further label a
+    /// layer above registers. A label that is the cell's own, or is given twice, is refused and
+    /// the cell is left stopped. A stop that arrives while the endpoint is being opened is
+    /// honoured: the endpoint is closed and the start is refused.
+    pub async fn start_with(
+        &self,
+        settings: Settings,
+        open: impl AsyncFnOnce(&Secret, Settings) -> conky_link::Result<E>,
+        labels: Labels<E>,
+    ) -> Result<Life> {
+        let labels = labels.checked()?;
+        let settings = labels.iter().fold(settings, |settings, (label, _)| {
+            settings.accept_protocol(label)
+        });
         {
             let mut state = self.state();
             if !matches!(*state, State::Stopped) {
                 return Err(Error::Running);
             }
-            *state = State::Starting;
+            *state = State::Starting { stop_wanted: false };
         }
         let opened = self.open_endpoint(settings, open).await;
-        let mut state = self.state();
-        match opened {
-            Ok(endpoint) => {
-                let endpoint = Arc::new(endpoint);
-                let stop = Arc::new(Notify::new());
-                let text: Arc<[u8]> = self.description.to_text().into_bytes().into();
-                *state = State::Running {
-                    endpoint: endpoint.clone(),
-                    stop: stop.clone(),
-                };
-                Ok(Life::new(endpoint, stop, text))
+        // What is to be closed after the lock is let go.
+        let (outcome, to_close) = {
+            let mut state = self.state();
+            let stop_wanted = matches!(*state, State::Starting { stop_wanted: true });
+            match opened {
+                Ok(endpoint) if stop_wanted => {
+                    *state = State::Stopped;
+                    (Err(Error::StoppedWhileStarting), Some(endpoint))
+                }
+                Ok(endpoint) => {
+                    let endpoint = Arc::new(endpoint);
+                    let stop = Arc::new(Notify::new());
+                    let text: Arc<[u8]> = self.description.to_text().into_bytes().into();
+                    *state = State::Running {
+                        endpoint: endpoint.clone(),
+                        stop: stop.clone(),
+                    };
+                    (Ok(Life::new(endpoint, stop, text, labels)), None)
+                }
+                Err(e) => {
+                    *state = State::Stopped;
+                    (Err(e), None)
+                }
             }
-            Err(e) => {
-                *state = State::Stopped;
-                Err(e)
-            }
+        };
+        if let Some(endpoint) = to_close {
+            endpoint.close().await;
         }
+        outcome
     }
 
     async fn open_endpoint(
@@ -161,6 +211,31 @@ impl<E: Endpoint> Cell<E> {
         Ok(endpoint)
     }
 
+    fn endpoint(&self) -> Result<Arc<E>> {
+        match &*self.state() {
+            State::Running { endpoint, .. } => Ok(endpoint.clone()),
+            _ => Err(Error::NotRunning),
+        }
+    }
+
+    /// For a layer above: dials the endpoint that holds the secret of `identity`, at one of
+    /// `addresses`, for `label`, from the cell's own endpoint, so that the other end is shown the
+    /// cell's identity. `within` is the time a dial may take. A cell that is not running refuses.
+    /// A refusal by the link keeps its meaning.
+    pub async fn dial(
+        &self,
+        identity: Identity,
+        addresses: &[Address],
+        label: &str,
+        within: Duration,
+    ) -> Result<E::Connection> {
+        let endpoint = self.endpoint()?;
+        endpoint
+            .dial(identity, addresses, label, within)
+            .await
+            .map_err(Error::Link)
+    }
+
     /// From a running cell: the description of another. See [`ask`](crate::ask()).
     pub async fn ask(
         &self,
@@ -169,22 +244,19 @@ impl<E: Endpoint> Cell<E> {
         within: Duration,
         deadline: impl Future<Output = ()> + Send,
     ) -> Result<Description> {
-        let endpoint = match &*self.state() {
-            State::Running { endpoint, .. } => endpoint.clone(),
-            _ => return Err(Error::NotRunning),
-        };
+        let endpoint = self.endpoint()?;
         ask(&*endpoint, identity, addresses, within, deadline).await
     }
 
     /// Stops the cell: the endpoint is closed and the life ends. Stopping a stopped cell does
-    /// nothing.
+    /// nothing. A stop while the cell is starting is remembered, and the start is refused.
     pub async fn stop(&self) {
         let running = {
             let mut state = self.state();
             match core::mem::replace(&mut *state, State::Stopped) {
                 State::Running { endpoint, stop } => Some((endpoint, stop)),
-                State::Starting => {
-                    *state = State::Starting;
+                State::Starting { .. } => {
+                    *state = State::Starting { stop_wanted: true };
                     None
                 }
                 State::Stopped => None,

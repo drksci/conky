@@ -4,22 +4,42 @@ use core::fmt;
 
 use conky_link::Identity;
 
-/// What is wrong with text that was read as a description.
+/// What is wrong with text that was read as a description, or given as part of one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Fault {
     /// The text is not UTF-8.
     NotText,
-    /// The first line is not `cell: 1`.
+    /// The first field is not `cell: 1`.
     FirstLine,
-    /// A line is not `field: value` with a lowercase field name.
+    /// The text does not start with a line `---`.
+    NoFrontmatter,
+    /// The frontmatter has no closing line `---`.
+    Unclosed,
+    /// The body does not end with a line feed.
+    BodyNotEnded,
+    /// A line of the frontmatter is not a field line or a line under a field.
     BadLine,
     /// A field that must appear is missing.
     Missing(&'static str),
-    /// A field that must appear once appears twice.
-    Twice(&'static str),
+    /// A field appears twice.
+    Twice(String),
+    /// A field that holds one value has lines under it.
+    UnderField(&'static str),
+    /// A further field has a name the description holds itself.
+    Reserved(&'static str),
     /// The identity is not one.
     Identity,
+    /// A plain value that is to be written between single quotes.
+    Unquoted,
+    /// A value between single quotes that is not closed, or has a quote that is not doubled.
+    BadQuote,
+    /// The lines under a field are not a block sequence of block mappings.
+    NotASequence,
+    /// The description would be longer than the limit.
+    TooLong,
+    /// The text is not YAML: what the reader said.
+    NotYaml(String),
 }
 
 /// What went wrong, in the cell's own words. No dependency's error text is passed on by itself.
@@ -38,6 +58,8 @@ pub enum Error {
         /// The limit, in bytes.
         limit: usize,
     },
+    /// Text offered as a further field or a body of a description is not one.
+    BadFurther(Fault),
     /// The home already holds something of a cell.
     HomeHoldsCell {
         /// The home, as text.
@@ -77,6 +99,13 @@ pub enum Error {
     },
     /// The cell is running already.
     Running,
+    /// A stop arrived while the cell was starting.
+    StoppedWhileStarting,
+    /// A protocol label cannot be registered: it is the cell's own, or it was given twice.
+    BadLabel {
+        /// The label.
+        label: String,
+    },
     /// The cell is not running.
     NotRunning,
     /// The endpoint that was opened is not the one of the cell's secret.
@@ -118,15 +147,31 @@ impl fmt::Display for Fault {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotText => f.write_str("it is not UTF-8 text"),
-            Self::FirstLine => f.write_str("its first line is not `cell: 1`"),
-            Self::BadLine => {
-                f.write_str("a line is not a lowercase field name, a colon, a space and a value")
-            }
+            Self::FirstLine => f.write_str("its first field is not `cell: 1`"),
+            Self::NoFrontmatter => f.write_str("page does not start with frontmatter"),
+            Self::Unclosed => f.write_str("frontmatter is not closed"),
+            Self::BodyNotEnded => f.write_str("the body does not end with a line feed"),
+            Self::BadLine => f.write_str(
+                "a line of the frontmatter is not a lowercase field name, a colon, a space and a value, and does not start with a space or a hyphen under a field",
+            ),
             Self::Missing(field) => write!(f, "the field `{field}` is missing"),
             Self::Twice(field) => write!(f, "the field `{field}` appears twice"),
+            Self::UnderField(field) => write!(f, "the field `{field}` has lines under it"),
+            Self::Reserved(field) => write!(f, "the field `{field}` is the description's own"),
             Self::Identity => f.write_str(
                 "its identity is not 64 lowercase hexadecimal characters that spell a public key",
             ),
+            Self::Unquoted => f.write_str(
+                "a value is plain and is to be written between single quotes, with each single quote in it doubled",
+            ),
+            Self::BadQuote => f.write_str(
+                "a value between single quotes is not closed or holds a single quote that is not doubled",
+            ),
+            Self::NotASequence => f.write_str(
+                "the lines are not a block sequence of block mappings, each entry beginning `- key: value`",
+            ),
+            Self::TooLong => f.write_str("the description would be longer than the limit"),
+            Self::NotYaml(why) => write!(f, "the frontmatter is not YAML ({why})"),
         }
     }
 }
@@ -140,11 +185,15 @@ impl fmt::Display for Error {
             ),
             Self::BadDescription(fault) => write!(
                 f,
-                "that is not a description ({fault}): a description is lines of `field: value`, the first being `cell: 1`, then `identity` and `name`, so ask the cell again or read its home"
+                "that is not a description ({fault}): a description is a document in the form of a page, a line `---`, frontmatter whose first field is `cell: 1` and that holds `identity` and `name`, a line `---` and a Markdown body ended by a line feed, so ask the cell again or read its home"
             ),
             Self::TooLong { limit } => write!(
                 f,
                 "the description is longer than {limit} bytes: a cell that sends more is not one to trust, so do not ask it again"
+            ),
+            Self::BadFurther(fault) => write!(
+                f,
+                "that is not a further field or a body ({fault}): a further field is a field line of a lowercase name, a colon, a space and a value, with any lines under it that start with a space or a hyphen, and it is not `cell`, `identity` or `name`; a body ends with a line feed and the whole description is at most 4096 bytes, so change what is given"
             ),
             Self::HomeHoldsCell { home } => write!(
                 f,
@@ -175,6 +224,14 @@ impl fmt::Display for Error {
                 "{path} could not be read: check that it is there and that this process may read it"
             ),
             Self::Running => write!(f, "the cell is running: stop it before it is started again"),
+            Self::StoppedWhileStarting => write!(
+                f,
+                "the cell was stopped while it was starting: start it again if it is wanted"
+            ),
+            Self::BadLabel { label } => write!(
+                f,
+                "the label `{label}` cannot be registered: a label is registered once, and `conky/cell/1` is the cell's own, so register each other label once"
+            ),
             Self::NotRunning => write!(
                 f,
                 "the cell is not running: start it, or ask from an endpoint that is open"

@@ -36,6 +36,13 @@ suite!(
     a_description_that_names_another_identity,
     an_answer_that_is_too_long,
     a_description_of_the_limit_is_accepted,
+    a_registered_label_is_answered,
+    a_label_nobody_registered,
+    a_label_that_cannot_be_registered,
+    stopping_ends_what_a_label_holds,
+    dialled_from_a_running_cell,
+    dialled_from_a_stopped_cell,
+    stopped_while_starting,
 );
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

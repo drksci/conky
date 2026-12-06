@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use conky_cell::{Description, Error, LABEL, LIMIT, ask};
+use conky_cell::{Cell, Description, Error, LABEL, LIMIT, Labels, ask};
 use conky_link::{
-    Connection, Endpoint, Error as LinkError, Settings, Stream, StreamReader, StreamWriter,
+    Connection, Endpoint, Error as LinkError, Secret, Settings, Stream, StreamReader, StreamWriter,
 };
 
 use super::*;
@@ -48,13 +48,13 @@ pub async fn the_link_carries_the_question<B: Body>(body: &B) {
     let answering = accepted.accept_stream().await.unwrap();
     let (_, mut writer) = answering.split();
     writer
-        .write(b"cell: 1\nidentity: x\nname: y\n")
+        .write(b"---\ncell: 1\nidentity: x\nname: y\n---\n")
         .await
         .unwrap();
     writer.finish().await.unwrap();
     assert_eq!(
         asking.read_to_end().await.unwrap(),
-        b"cell: 1\nidentity: x\nname: y\n"
+        b"---\ncell: 1\nidentity: x\nname: y\n---\n"
     );
     dialled.close().await;
 }
@@ -68,7 +68,7 @@ pub async fn where_it_runs_is_not_in_what_it_is<B: Body>(body: &B) {
         .unwrap();
     assert_eq!(told, stopped);
     let text = told.to_text();
-    assert_eq!(text.lines().count(), 3);
+    assert_eq!(text.lines().count(), 5);
     for address in addresses_text(&cell.addresses()) {
         assert!(!text.contains(&address), "{text} holds {address}");
     }
@@ -295,9 +295,9 @@ pub async fn an_answer_that_is_too_long<B: Body>(body: &B) {
 }
 
 pub async fn a_description_of_the_limit_is_accepted<B: Body>(body: &B) {
-    let mut text = Description::new(id(2), "ada").unwrap().to_text();
-    let rest = LIMIT - text.len();
-    text.push_str(&format!("pad: {}\n", "-".repeat(rest - 6)));
+    let bare = Description::new(id(2), "ada").unwrap().to_text();
+    let pad = format!("{}\n", "-".repeat(LIMIT - bare.len() - 1));
+    let text = Description::with(id(2), "ada", "", &pad).unwrap().to_text();
     assert_eq!(text.len(), LIMIT);
     let (liar, _task) = liar(body, 2, &[1], text.into_bytes()).await;
     let asker = plain(body, 1, Settings::new()).await;
@@ -305,4 +305,205 @@ pub async fn a_description_of_the_limit_is_accepted<B: Body>(body: &B) {
         .await
         .unwrap();
     assert_eq!(told.identity(), id(2));
+}
+
+// Further labels, the lent endpoint, and a stop during a start.
+
+const TEST_LABEL: &str = "conky/test/0";
+
+/// An answerer that writes back what it reads, on each stream of each connection.
+async fn echo<C: Connection>(connection: C) {
+    while let Ok(stream) = connection.accept_stream().await {
+        let (mut reader, mut writer) = stream.split();
+        let Ok(bytes) = reader.read_to_end().await else {
+            break;
+        };
+        if writer.write(&bytes).await.is_err() || writer.finish().await.is_err() {
+            break;
+        }
+    }
+}
+
+/// An answerer that holds each stream open and reads until the other end goes.
+async fn hold<C: Connection>(connection: C) {
+    while let Ok(stream) = connection.accept_stream().await {
+        let (mut reader, _writer) = stream.split();
+        let _ = reader.read_to_end().await;
+    }
+}
+
+/// A cell made and started with the label `conky/test/0`, driven as a task.
+async fn with_test_label<B: Body>(
+    body: &B,
+    hold_open: bool,
+) -> (Arc<Cell<B::E>>, tokio::task::JoinHandle<()>) {
+    let cell = made::<B>(1, "ada");
+    let labels = if hold_open {
+        Labels::<B::E>::new().at(TEST_LABEL, hold)
+    } else {
+        Labels::<B::E>::new().at(TEST_LABEL, echo)
+    };
+    let life = cell
+        .start_with(
+            admitting(&[2]),
+            async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
+            labels,
+        )
+        .await
+        .unwrap();
+    (cell, tokio::spawn(life))
+}
+
+pub async fn a_registered_label_is_answered<B: Body>(body: &B) {
+    let (cell, life) = with_test_label(body, false).await;
+    let endpoint = plain(body, 2, Settings::new()).await;
+    let connection = endpoint
+        .dial(cell.identity(), &cell.addresses(), TEST_LABEL, DIAL)
+        .await
+        .unwrap();
+    let mut stream = connection.open_stream().await.unwrap();
+    stream.write(b"ping").await.unwrap();
+    stream.finish().await.unwrap();
+    assert_eq!(stream.read_to_end().await.unwrap(), b"ping");
+    connection.close().await;
+    let told = ask(
+        &endpoint,
+        cell.identity(),
+        &cell.addresses(),
+        DIAL,
+        patience(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(told, *cell.description());
+    cell.stop().await;
+    life.await.unwrap();
+}
+
+pub async fn a_label_nobody_registered<B: Body>(body: &B) {
+    let (cell, life) = with_test_label(body, false).await;
+    let endpoint = plain(body, 2, Settings::new()).await;
+    let err = endpoint
+        .dial(cell.identity(), &cell.addresses(), "conky/other/0", DIAL)
+        .await
+        .unwrap_err();
+    assert_eq!(
+        err,
+        LinkError::ProtocolRefused {
+            label: "conky/other/0".into()
+        }
+    );
+    cell.stop().await;
+    life.await.unwrap();
+}
+
+pub async fn a_label_that_cannot_be_registered<B: Body>(body: &B) {
+    let cell = made::<B>(1, "ada");
+    for (labels, label) in [
+        (Labels::<B::E>::new().at(LABEL, echo), LABEL),
+        (
+            Labels::<B::E>::new()
+                .at(TEST_LABEL, echo)
+                .at(TEST_LABEL, echo),
+            TEST_LABEL,
+        ),
+    ] {
+        let err = cell
+            .start_with(
+                admitting(&[]),
+                async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
+                labels,
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(
+            err,
+            Error::BadLabel {
+                label: label.into()
+            }
+        );
+        assert!(!cell.is_running());
+    }
+}
+
+pub async fn stopping_ends_what_a_label_holds<B: Body>(body: &B) {
+    let (cell, life) = with_test_label(body, true).await;
+    let endpoint = plain(body, 2, Settings::new()).await;
+    let connection = endpoint
+        .dial(cell.identity(), &cell.addresses(), TEST_LABEL, DIAL)
+        .await
+        .unwrap();
+    let mut stream = connection.open_stream().await.unwrap();
+    stream.write(b"x").await.unwrap();
+    cell.stop().await;
+    life.await.unwrap();
+    let mut buf = [0u8; 8];
+    let read = stream.read_within(&mut buf, patience()).await;
+    assert!(read.is_err(), "{read:?}");
+}
+
+pub async fn dialled_from_a_running_cell<B: Body>(body: &B) {
+    let (cell, life) = running(body, 1, "ada", &[]).await;
+    let other = plain(body, 2, admitting(&[1]).accept_protocol(TEST_LABEL)).await;
+    let addresses = other.addresses();
+    let (dialled, accepted) = tokio::join!(
+        cell.dial(other.identity(), &addresses, TEST_LABEL, DIAL),
+        other.accept()
+    );
+    let (dialled, accepted) = (dialled.unwrap(), accepted.unwrap());
+    assert_eq!(accepted.remote_identity(), id(1));
+    assert_eq!(dialled.remote_identity(), id(2));
+    dialled.close().await;
+    cell.stop().await;
+    life.await.unwrap();
+}
+
+pub async fn dialled_from_a_stopped_cell<B: Body>(body: &B) {
+    let other = plain(body, 2, admitting(&[1]).accept_protocol(TEST_LABEL)).await;
+    let cell = made::<B>(1, "ada");
+    let err = cell
+        .dial(other.identity(), &other.addresses(), TEST_LABEL, DIAL)
+        .await
+        .unwrap_err();
+    assert_eq!(err, Error::NotRunning);
+}
+
+pub async fn stopped_while_starting<B: Body>(body: &B) {
+    let cell = made::<B>(1, "ada");
+    let gate = tokio::sync::Notify::new();
+    let opened = std::sync::Mutex::new(Vec::new());
+    let (started, ()) = tokio::join!(
+        cell.start(
+            admitting(&[2]),
+            async |secret: &Secret, settings: Settings| {
+                gate.notified().await;
+                let endpoint = body.open(secret, settings).await?;
+                *opened.lock().unwrap() = endpoint.addresses();
+                Ok(endpoint)
+            },
+        ),
+        async {
+            tokio::task::yield_now().await;
+            cell.stop().await;
+            gate.notify_one();
+        }
+    );
+    assert_eq!(started.unwrap_err(), Error::StoppedWhileStarting);
+    assert!(!cell.is_running());
+    let addresses = opened.lock().unwrap().clone();
+    assert!(!addresses.is_empty());
+    let asker = plain(body, 2, Settings::new()).await;
+    let err = ask(
+        &asker,
+        cell.identity(),
+        &addresses,
+        std::time::Duration::from_millis(300),
+        patience(),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        matches!(err, Error::Link(LinkError::NothingAnswered { .. })),
+        "{err:?}"
+    );
 }

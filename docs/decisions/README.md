@@ -128,3 +128,4 @@ One numbered record per decision, each with its context, the decision and its co
 | 0080 | [An example may show its film](0080-an-example-may-show-its-film.md) | accepted | 2026-12-06 |
 | 0081 | [The core is rebuilt in Rust, layer by layer](0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | accepted | 2026-12-06 |
 | 0082 | [A cell is a key with a name, kept at home](0082-a-cell-is-a-key-with-a-name-kept-at-home.md) | accepted | 2026-12-06 |
+| 0083 | [A cell declares its ports in its description](0083-a-cell-declares-its-ports-in-its-description.md) | accepted | 2026-12-07 |

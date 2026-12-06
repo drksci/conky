@@ -15,15 +15,22 @@ source: maintainers
 
 A cell is a key with a name, kept at home. It is made once, started, stopped and started again as the same cell, and any cell that reaches it over a link and is admitted can ask what it is. Everything above this layer (ports, rooms, records, pages) is a case of a cell.
 
-A cell has two halves. What it is, its **description**, is its identity and its name, and travels. Where it runs, its secret, its addresses and whether it is running, stays on the machine, and none of it appears in the description.
+A cell has two halves. What it is, its **description**, is its identity and its name, what the layers above declare of it, and what it says of itself, and travels. Where it runs, its secret, its addresses and whether it is running, stays on the machine, and none of it appears in the description.
+
+The description is a document in the form of a page: frontmatter between two `---` lines, then a Markdown body.
 
 ```text
+---
 cell: 1
 identity: d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a
 name: ada
+---
+I keep the door.
 ```
 
-The text form is at most 4096 bytes. A reader skips a line whose field it does not know, so a later layer adds a field without a new version. A name is 1 to 64 characters with no control character and no space at either end. It is a label, not unique, and fixed when the cell is made.
+The text form is at most 4096 bytes, body included. A layer above declares a field of its own, such as `ports` ([the port](port.md)), and the cell keeps it as written: reading a description and writing it again gives the same bytes. A value is written plain when it starts with a letter and holds only letters, digits, spaces and `_ - . / +`, and is not `true`, `false` or `null`; otherwise it is written between single quotes. A name is 1 to 64 characters with no control character and no space at either end. It is a label, not unique, and fixed when the cell is made.
+
+All reading and writing of frontmatter goes through one module, `conky_cell::frontmatter`. Reading is `saphyr` 0.4.1 (YAML 1.2), behind a narrow set of calls, so a caller never sees its types.
 
 ## The home
 
@@ -32,7 +39,7 @@ A home keeps a cell between runs: its secret and its description, and nothing el
 | Home | What it is | Needs |
 |---|---|---|
 | Memory home | A value the caller holds. A cell made in it lives as long as the value does | Nothing, and builds on every target |
-| Folder home | A folder the caller names with two files: `secret`, 64 lowercase hexadecimal characters and a line feed, and `description` | A file system |
+| Folder home | A folder the caller names with two files: `secret`, 64 lowercase hexadecimal characters and a line feed, and `description.md` | A file system |
 
 The secret is written first, never over an existing file, and on Unix with mode `0600`. The description is written last, so a making cut short opens to an error that names the missing file. On Windows the secret takes the folder's permissions. Opening checks that the description names the identity of the secret beside it.
 
@@ -41,6 +48,8 @@ The secret is written first, never over an existing file, and on Unix with mode 
 `Cell::start` opens an endpoint of the body the caller chose from the secret, adds the label `conky/cell/1` to the caller's settings and changes nothing else, so a cell answers only the identities its caller admitted and nobody by default. It returns the cell's `Life`, a future the caller drives as a task or as a whole process. The cell starts no thread, runtime or program.
 
 The question is the label. The asker opens a stream and finishes it without writing. The cell writes its description and finishes. The asker checks that the answer is well formed, within 4096 bytes, and names the identity the link proved. A cell holds at most 32 connections at once, each answered by a future of its own.
+
+A layer above registers further protocol labels with `Cell::start_with`, each with an answerer that is handed every admitted connection made for that label, and the cell starts no label that was not registered. A running cell lends its endpoint with `Cell::dial`, so that a layer above dials from the cell's own identity. A stop that arrives while the cell is starting is honoured: the endpoint is closed and the start is refused.
 
 ## Targets
 
@@ -54,4 +63,4 @@ The crate does not make a caller build the link's network body or any `tokio` fe
 
 ## What is not built
 
-Ports, plugs, wires, walls, rooms and meters. A cell answers one fixed question. It is not found by its name, and a name is not changed. Nothing restarts a cell that stops, nothing prevents two processes from starting one folder's cell at once, and keys are not rotated or used to sign. An admitted asker that never closes holds one of the 32 places.
+Plugs, wires, walls, rooms and meters; ports are [the next layer](port.md). A cell answers one fixed question of its own. It is not found by its name, and a name is not changed. Nothing restarts a cell that stops, nothing prevents two processes from starting one folder's cell at once, and keys are not rotated or used to sign. An admitted asker that never closes holds one of the 32 places.
