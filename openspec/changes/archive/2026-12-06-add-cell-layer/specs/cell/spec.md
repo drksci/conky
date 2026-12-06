@@ -178,7 +178,7 @@ An asker SHALL accept a description only when it is well formed, is at most 4096
 #### Scenario: An answer that is too long
 
 - **WHEN** an endpoint answers on `conky/cell/1` with 5000 bytes
-- **THEN** the asker returns an error that gives the limit, and has read no more than 4096 bytes
+- **THEN** the asker returns an error that gives the limit, and has read no more than 4097 bytes (one past the limit, which is how a longer answer is told from a full one)
 
 #### Scenario: An answer that is cut short
 

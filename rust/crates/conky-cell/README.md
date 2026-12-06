@@ -1,6 +1,6 @@
 # conky-cell
 
-The cell: one keyed, named thing with a life of its own, kept in a home and able to say what it is. Layer 1 of the Rust core. See `docs/primitives/cell.md`, the requirements in `openspec/specs/cell/spec.md` (the change `openspec/changes/add-cell-layer/` until it is archived), and decision 0082.
+The cell: one keyed, named thing with a life of its own, kept in a home and able to say what it is. Layer 1 of the Rust core. See `docs/primitives/cell.md`, the requirements in `openspec/specs/cell/spec.md`, and decision 0082.
 
 ```bash
 cd rust
