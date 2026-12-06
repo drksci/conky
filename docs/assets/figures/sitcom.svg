@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 330" width="870" height="330" role="img" aria-labelledby="t d"><title id="t">A scene at a counter, as a room and as pages</title><desc id="d">On the left, a lost property office seen from the front: shelves, a board, a counter with an item on it, three figures behind it and a claimant in front, speaking. On the right, the same moment as pages: a space holding four character pages, a connector cueing one of them, a stage page of kept lines with one refused line crossed out, and an audience page whose dots are laughs counted by rules.</desc><style>
+:root{--ink:#141413;--mute:#595854;--sunken:#f1f0ec;--raised:#ffffff;--hair:#c9c8c3;--yellow:#9c7900;--coral:#a43000;--teal:#025b6a;--green:#04996d;--mint:#2a7763}
+@media (prefers-color-scheme: dark){:root{--ink:#f2f2ef;--mute:#a3a7ad;--sunken:#0b1038;--raised:#070b2c;--hair:#2c3568;--yellow:#fed56b;--coral:#fa7851;--teal:#4c9bad;--green:#83fbc8;--mint:#7bc5af}}
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;fill:var(--ink);font-size:11px}
+.m{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-size:10px}
+.mu{fill:var(--mute)}.sm{font-size:9px}.lg{font-size:13px;font-weight:600}
+.l{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.lf{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}
+.h{fill:none;stroke:var(--hair);stroke-width:1.2}
+.dot{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:1 3;stroke-linecap:round}
+.dash{fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:4 3}
+.raised{fill:var(--raised)}.sunken{fill:var(--sunken)}.paper{fill:none}
+.ink-f{fill:var(--ink)}
+.yellow{stroke:var(--yellow)}.coral{stroke:var(--coral)}.teal{stroke:var(--teal)}.green{stroke:var(--green)}.mint{stroke:var(--mint)}
+.yf{fill:var(--yellow)}.cf{fill:var(--coral)}.tf{fill:var(--teal)}.gf{fill:var(--green)}.mf{fill:var(--mint)}
+.pen{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<text class="lg" x="24" y="26">the room</text><text class="sm mu" x="24" y="40">four people at a counter, one of them speaking</text>
+<rect class="lf sunken" x="24" y="56" width="400" height="250" rx="6"/>
+<rect class="lf raised" x="270" y="72" width="136" height="54" rx="3"/><text class="sm mu" x="338" y="88" text-anchor="middle">TODAY</text><path class="h" d="M284,100 H392 M284,112 H360"/>
+<path class="h" d="M44,80 H170 M44,104 H170 M44,128 H170"/><rect class="h" x="56" y="66" width="18" height="14"/><rect class="h" x="96" y="92" width="26" height="12"/><rect class="h" x="140" y="114" width="14" height="14"/>
+<g transform="translate(80,226)"><circle class="lf raised" cx="0" cy="-34" r="6"/><path class="lf" d="M0,-28 V-8 M-8,-20 H8 M0,-8 l-6,12 M0,-8 l6,12"/></g><text class="sm mu" x="80" y="176" text-anchor="middle">clerk</text>
+<g transform="translate(150,226)"><circle class="lf raised" cx="0" cy="-34" r="6"/><path class="lf" d="M0,-28 V-8 M-8,-20 H8 M0,-8 l-6,12 M0,-8 l6,12"/></g><text class="sm mu" x="150" y="176" text-anchor="middle">supervisor</text>
+<g transform="translate(220,226)"><circle class="lf raised" cx="0" cy="-34" r="6"/><path class="lf" d="M0,-28 V-8 M-8,-20 H8 M0,-8 l-6,12 M0,-8 l6,12"/></g><text class="sm mu" x="220" y="176" text-anchor="middle">junior</text>
+<g transform="translate(360,232)"><circle class="lf raised" cx="0" cy="-34" r="6"/><path class="lf" d="M0,-28 V-8 M-8,-20 H8 M0,-8 l-6,12 M0,-8 l6,12"/><path class="lf" d="M-9,-41 H9 M-5,-41 V-47 H5 V-41"/></g><text class="sm mu" x="360" y="264" text-anchor="middle">claimant</text>
+<rect class="l raised" x="44" y="214" width="250" height="44" rx="2"/><path class="dot" d="M24,272 H424"/>
+<rect class="pen teal" x="150" y="234" width="34" height="10" rx="2"/><text class="sm mu" x="167" y="230" text-anchor="middle">item</text>
+<path class="pen teal raised" d="M300,136 h108 a6,6 0 0 1 6,6 v26 a6,6 0 0 1 -6,6 h-40 l-8,10 l-2,-10 h-58 a6,6 0 0 1 -6,-6 v-26 a6,6 0 0 1 6,-6 z" style="fill:var(--raised)"/><path class="h" d="M308,150 H400 M308,162 H372"/>
+<text class="sm mu" x="34" y="296">one line at a time, thirty words at most</text>
+<text class="lg" x="470" y="26">the pages</text><text class="sm mu" x="470" y="40">the same moment, as a space and its writes</text>
+<rect class="dash" x="470" y="56" width="296" height="104" rx="8"/><text class="m mu" x="482" y="74">office: rules and context</text>
+<rect class="lf raised" x="482" y="88" width="62" height="40" rx="3"/><text class="m" x="513" y="104" text-anchor="middle">klawd</text><path class="h" d="M490,114 H536 M490,120 H522"/>
+<rect class="lf raised" x="552" y="88" width="62" height="40" rx="3"/><text class="m" x="583" y="104" text-anchor="middle">odile</text><path class="h" d="M560,114 H606 M560,120 H592"/>
+<rect class="lf raised" x="622" y="88" width="62" height="40" rx="3"/><text class="m" x="653" y="104" text-anchor="middle">pim</text><path class="h" d="M630,114 H676 M630,120 H662"/>
+<rect class="l raised" x="692" y="88" width="62" height="40" rx="3"/><text class="m" x="723" y="104" text-anchor="middle">harrow</text><path class="h" d="M700,114 H746 M700,120 H732"/>
+<circle class="pen mint" cx="653" cy="142" r="4"/><circle class="pen mint" cx="660" cy="150" r="2.5"/><text class="sm mu" x="668" y="153">a want</text>
+<rect class="lf raised" x="786" y="88" width="64" height="40" rx="3"/><text class="sm" x="818" y="104" text-anchor="middle">connector</text><text class="sm mu" x="818" y="118" text-anchor="middle">cues next</text>
+<path class="l" d="M786,108 H760"/><path class="ink-f" d="M756,108 l8,-4 v8 z"/><text class="sm mu" x="776" y="84" text-anchor="middle">cue</text>
+<rect class="lf raised" x="470" y="186" width="176" height="96" rx="3"/><text class="m" x="480" y="202">stage</text>
+<path class="pen green" d="M480,216 H610" style="stroke-width:1.6"/>
+<path class="pen green" d="M480,230 H580" style="stroke-width:1.6"/>
+<path class="pen green" d="M480,244 H620" style="stroke-width:1.6"/>
+<path class="pen green" d="M480,258 H570" style="stroke-width:1.6"/>
+<path class="pen coral" d="M480,272 H610" stroke-dasharray="3 3"/><path class="pen coral" d="M616,266 l10,10 M626,266 l-10,10"/>
+<text class="sm mu" x="470" y="300">kept lines; a refused one is a commit too</text>
+<rect class="lf raised" x="670" y="186" width="180" height="96" rx="3"/><text class="m" x="680" y="202">audience</text>
+<circle cx="692" cy="226" r="5" style="fill:none;stroke:var(--hair);stroke-width:1.2"/>
+<circle cx="711" cy="226" r="5" style="fill:var(--teal)"/>
+<circle cx="730" cy="226" r="5" style="fill:var(--teal)"/>
+<circle cx="749" cy="226" r="5" style="fill:none;stroke:var(--hair);stroke-width:1.2"/>
+<circle cx="768" cy="226" r="5" style="fill:none;stroke:var(--hair);stroke-width:1.2"/>
+<circle cx="787" cy="226" r="5" style="fill:var(--teal)"/>
+<circle cx="806" cy="226" r="5" style="fill:none;stroke:var(--hair);stroke-width:1.2"/>
+<circle cx="825" cy="226" r="5" style="fill:none;stroke:var(--hair);stroke-width:1.2"/>
+<text class="sm mu" x="680" y="252">laughs, counted by rules</text><text class="sm mu" x="680" y="266">over the lines, with no model</text>
+<path class="dash" d="M558,160 V186 M760,160 V186"/>
+</svg>

@@ -26,6 +26,7 @@
   - [The house](/examples/sims.md)
   - [The city](/examples/gta.md)
   - [Leisure Suit Larry](/examples/larry.md)
+  - [The sitcom](/examples/sitcom.md)
 
 - **Reference**
   - [Command line](/reference/cli.md)
