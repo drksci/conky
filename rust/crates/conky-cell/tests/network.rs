@@ -104,7 +104,7 @@ async fn cell_child() {
         let words: Vec<&str> = ask_of.split(' ').collect();
         let (identity, addresses) = parse_target(&words[1..]);
         let told = cell
-            .ask(identity, &addresses, DIAL, patience())
+            .ask(dial(identity, &addresses), patience())
             .await
             .unwrap();
         assert_eq!((told.identity(), told.name()), (identity, words[0]));
@@ -193,7 +193,7 @@ async fn two_cells_in_two_processes() {
     bob.said("CELL-ASKED ").await;
     let addresses: Vec<Address> = addresses.split(' ').map(Address::from_text).collect();
     // Ada's own endpoint must be admitted by Bob: Bob admitted Ada's identity above.
-    let told = ada.ask(id(2), &addresses, DIAL, patience()).await.unwrap();
+    let told = ada.ask(dial(id(2), &addresses), patience()).await.unwrap();
     assert_eq!((told.identity(), told.name()), (id(2), "bob"));
     assert!(bob.finish().await);
     ada.stop().await;
@@ -221,10 +221,10 @@ async fn opened_and_started_again_in_another_process() {
         .map(Address::from_text)
         .collect();
     // An asker that admitted and dialled the first identity reaches it and reads the description.
-    let told = ask(&asker, made.identity(), &addresses, DIAL, patience())
+    let told = ask(&asker, dial(made.identity(), &addresses), patience())
         .await
         .unwrap();
-    assert_eq!(told, *made.description());
+    assert_eq!(told, made.description());
     assert_eq!(told, Description::new(id(5), "carol").unwrap());
     assert!(carol.finish().await);
 }

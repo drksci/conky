@@ -10,13 +10,14 @@
 //! stream for [`LABEL`] the opener's first line names a port and a type. The cell answers `ok`
 //! and hands the stream to what answers at that port, or refuses with a reason and its
 //! description, so the opener is told which ports exist. A running cell opens a port of another
-//! cell with [`open_from`], from one of its own outputs; a bare endpoint of the link uses
-//! [`open`].
+//! cell with [`open_from`], from one of its own outputs or slots; a bare endpoint of the link
+//! uses [`open`]. A [`Dial`](conky_cell::Dial) says whom to dial.
 //!
 //! Nothing here starts a thread, a runtime or a program, and nothing needs a file, a clock or
 //! randomness, so the crate builds for the host, the browser and a component. Slots hold
-//! nothing, an output is bound to nothing, a stream is bytes, and a type is not checked against
-//! the bytes: plugs, wires, walls, rooms and meters are other layers.
+//! nothing of their own, an output is bound to nothing, a stream is bytes, and a type is not
+//! checked against the bytes: wires, walls, rooms and meters are other layers, and the plug layer
+//! writes what fills a slot.
 
 mod answer;
 mod board;

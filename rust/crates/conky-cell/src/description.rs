@@ -76,6 +76,44 @@ impl Description {
         })
     }
 
+    /// The same description with one further field's lines replaced: `lines` is the field line
+    /// and the lines under it, every line ended by a line feed, put in the place of the field of
+    /// that `name`, or added after the last field when the description has none; empty `lines`
+    /// remove the field. Every other byte is kept. The fields `cell`, `identity` and `name` are
+    /// refused, and so is a result that has not the form of a description or is over [`LIMIT`].
+    pub fn with_field(&self, name: &str, lines: &str) -> Result<Self> {
+        let refused = |fault| Error::BadFurther(fault);
+        if let Some(own) = OWN.iter().find(|own| **own == name) {
+            return Err(refused(Fault::Reserved(own)));
+        }
+        let given = frontmatter::fields(lines).map_err(refused)?;
+        if given.len() > 1 || given.first().is_some_and(|field| field.name != name) {
+            return Err(refused(Fault::BadLine));
+        }
+        let mut front = String::new();
+        let mut placed = lines.is_empty();
+        for field in frontmatter::fields(self.frontmatter()).map_err(refused)? {
+            if field.name == name {
+                front.push_str(lines);
+                placed = true;
+            } else {
+                let space = if field.value.is_empty() { "" } else { " " };
+                front.push_str(&format!(
+                    "{}:{space}{}\n{}",
+                    field.name, field.value, field.under
+                ));
+            }
+        }
+        if !placed {
+            front.push_str(lines);
+        }
+        let text = format!("---\n{front}---\n{}", self.body());
+        Self::from_text(text.as_bytes()).map_err(|e| match e {
+            Error::TooLong { .. } => refused(Fault::TooLong),
+            other => other,
+        })
+    }
+
     /// Reads the text form. A field it does not know is kept, with the lines under it.
     pub fn from_text(text: &[u8]) -> Result<Self> {
         if text.len() > LIMIT {

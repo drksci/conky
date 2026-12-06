@@ -2,7 +2,7 @@
 mod common;
 
 use common::*;
-use conky_cell::{Cell, Description, Error, Fault, Home, LIMIT, MemoryHome};
+use conky_cell::{Cell, Description, Error, Fault, Home, LIMIT, MemoryHome, frontmatter};
 use conky_link::memory::MemoryEndpoint;
 
 type MemoryCell = Cell<MemoryEndpoint>;
@@ -36,7 +36,7 @@ fn a_description_is_written_and_read_back() {
     assert_eq!(text, five_lines("ada"));
     assert_eq!(
         Description::from_text(text.as_bytes()).unwrap(),
-        *cell.description()
+        cell.description()
     );
 }
 
@@ -55,7 +55,7 @@ fn a_description_with_a_body() {
     assert!(text.ends_with("---\nI keep the door.\n"));
     let read = Description::from_text(text.as_bytes()).unwrap();
     assert_eq!(read.body(), "I keep the door.\n");
-    assert_eq!(read, *cell.description());
+    assert_eq!(read, cell.description());
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn a_value_that_needs_quotes() {
         assert!(text.lines().any(|l| l == line), "{text}");
         let read = Description::from_text(text.as_bytes()).unwrap();
         assert_eq!(read.name(), name);
-        assert_eq!(read, *cell.description());
+        assert_eq!(read, cell.description());
     }
 }
 
@@ -251,4 +251,114 @@ fn two_cells_with_one_name() {
             .join("\n")
     };
     assert_eq!(bare(&a), bare(&b));
+}
+
+const ENTRIES: &str = "- name: greet\n  kind: in\n  type: text/plain\n- name: clock\n  kind: slot\n  type: conky/instant/1\n  default: none\n";
+
+#[test]
+fn a_key_is_added_as_the_last_line_of_its_entry() {
+    let set = frontmatter::set_key(ENTRIES, 1, "plug", Some("3d4017/tick")).unwrap();
+    assert_eq!(
+        set,
+        ENTRIES.replace(
+            "  default: none\n",
+            "  default: none\n  plug: '3d4017/tick'\n"
+        )
+    );
+}
+
+#[test]
+fn a_key_is_replaced_where_it_stands() {
+    let first = frontmatter::set_key(ENTRIES, 1, "kind", Some("out")).unwrap();
+    assert_eq!(first, ENTRIES.replace("  kind: slot\n", "  kind: out\n"));
+    let head = frontmatter::set_key(ENTRIES, 0, "name", Some("hello")).unwrap();
+    assert_eq!(head, ENTRIES.replace("- name: greet\n", "- name: hello\n"));
+}
+
+#[test]
+fn a_key_is_removed_and_the_rest_kept() {
+    let removed = frontmatter::set_key(ENTRIES, 1, "default", None).unwrap();
+    assert_eq!(removed, ENTRIES.replace("  default: none\n", ""));
+    let first = frontmatter::set_key(ENTRIES, 0, "name", None).unwrap();
+    assert!(first.starts_with("- kind: in\n  type: text/plain\n- name: clock\n"));
+    // A key the entry does not hold is left alone.
+    assert_eq!(
+        frontmatter::set_key(ENTRIES, 0, "plug", None).unwrap(),
+        ENTRIES
+    );
+}
+
+#[test]
+fn a_value_is_written_by_the_rule_for_a_value() {
+    let set = frontmatter::set_key(ENTRIES, 1, "plug", Some("3d4017c3/tick")).unwrap();
+    assert!(set.contains("  plug: '3d4017c3/tick'\n"));
+    let set = frontmatter::set_key(ENTRIES, 1, "plug", Some("it's")).unwrap();
+    assert!(set.contains("  plug: 'it''s'\n"));
+}
+
+#[test]
+fn a_key_with_lines_under_it_is_replaced_whole() {
+    let nested = "- name: a\n  note:\n    deep: 1\n  type: t\n";
+    let set = frontmatter::set_key(nested, 0, "note", Some("flat")).unwrap();
+    assert_eq!(set, "- name: a\n  note: flat\n  type: t\n");
+    let gone = frontmatter::set_key(nested, 0, "note", None).unwrap();
+    assert_eq!(gone, "- name: a\n  type: t\n");
+}
+
+#[test]
+fn an_entry_that_does_not_exist() {
+    for at in [2, 9] {
+        assert_eq!(
+            frontmatter::set_key(ENTRIES, at, "plug", Some("x")),
+            Err(Fault::NoSuchEntry(at))
+        );
+    }
+    assert_eq!(
+        frontmatter::set_key("", 0, "plug", Some("x")),
+        Err(Fault::NoSuchEntry(0))
+    );
+}
+
+#[test]
+fn a_description_with_one_field_replaced() {
+    let held = Description::with(id(1), "ada", "colour: green\nsize: small\n", "Hello.\n").unwrap();
+    let blue = held.with_field("colour", "colour: blue\n").unwrap();
+    assert_eq!(
+        blue.to_text(),
+        held.to_text().replace("colour: green", "colour: blue")
+    );
+    // A field that is not there is added after the last one, and an empty replacement removes.
+    let added = held.with_field("shape", "shape: round\n").unwrap();
+    assert_eq!(
+        added.to_text(),
+        held.to_text()
+            .replace("---\nHello", "shape: round\n---\nHello")
+    );
+    let removed = held.with_field("size", "").unwrap();
+    assert_eq!(
+        removed.to_text(),
+        held.to_text().replace("size: small\n", "")
+    );
+    assert_eq!(held.with_field("shape", "").unwrap(), held);
+    assert_eq!(blue.body(), "Hello.\n");
+}
+
+#[test]
+fn a_field_that_cannot_replace() {
+    let held = Description::new(id(1), "ada").unwrap();
+    for (name, lines, expected) in [
+        ("name", "name: bob\n", Fault::Reserved("name")),
+        ("cell", "cell: 2\n", Fault::Reserved("cell")),
+        ("identity", "identity: x\n", Fault::Reserved("identity")),
+        ("a", "b: c\n", Fault::BadLine),
+        ("a", "a: b\nc: d\n", Fault::BadLine),
+        ("a", "a: b", Fault::BadLine),
+        ("a", &format!("a: {}\n", "x".repeat(4096)), Fault::TooLong),
+    ] {
+        assert_eq!(
+            held.with_field(name, lines).unwrap_err(),
+            Error::BadFurther(expected),
+            "{lines:?}"
+        );
+    }
 }

@@ -1457,6 +1457,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0081-the-core-is-rebuilt-in-rust-layer-by-layer](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | accepted | [`part.core.rust`](#part.core.rust), [`law.vault.golden`](#law.vault.golden) |
 | [0082-a-cell-is-a-key-with-a-name-kept-at-home](../decisions/0082-a-cell-is-a-key-with-a-name-kept-at-home.md) | accepted | [`part.core.rust`](#part.core.rust) |
 | [0083-a-cell-declares-its-ports-in-its-description](../decisions/0083-a-cell-declares-its-ports-in-its-description.md) | accepted | [`part.core.rust`](#part.core.rust) |
+| [0084-what-fills-a-slot-is-a-name-on-its-entry](../decisions/0084-what-fills-a-slot-is-a-name-on-its-entry.md) | accepted | [`part.core.rust`](#part.core.rust) |
 
 ### Unplaced
 
@@ -1496,5 +1497,6 @@ Found in the documents and fitting no row above.
 | the docs site | [0073-the-docs-are-a-site-served-from-docs.md](../decisions/0073-the-docs-are-a-site-served-from-docs.md) | The documentation is a docsify site served by GitHub Pages from docs/ on main, laid out like a GitHub repository page, with pages that stay plain Markdown. |
 | the five pens are the chart theme's five colours | [0061-figures-take-the-chart-themes-colours.md](../decisions/0061-figures-take-the-chart-themes-colours.md) | The five pens in the token file are the five series colours of the Minty chart template, in its order; the dark value of a pen is the colour itself and the light value is that colour darkened by one stated rule, and a pen draws marks and lines only, never words. |
 | the objective | [0001-objective.md](../decisions/0001-objective.md) | An organisation that runs, delivers and improves without its builders directing each step. It is an aim and prescribes no mechanism. |
+| what fills a slot is a name on its entry | [0084-what-fills-a-slot-is-a-name-on-its-entry.md](../decisions/0084-what-fills-a-slot-is-a-name-on-its-entry.md) | The plug, layer 3 of the Rust core, is a cell's identity and one of its ports, written as the key `plug` on a slot's entry in the cell's own description; a description is rewritten through its cell and kept whole in its home. |
 | what lands here | [0068-what-lands-in-this-repository.md](../decisions/0068-what-lands-in-this-repository.md) | This repository holds conky and what is about conky. An experiment built on it lives elsewhere, and a change it prompted is said here without it. |
 | write throughput | [0002-git-is-the-store.md](../decisions/0002-git-is-the-store.md) | One signed commit per write limits throughput to the order of tens a second. |

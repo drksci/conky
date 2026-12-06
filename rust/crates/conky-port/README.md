@@ -51,7 +51,8 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | Each answerer gets its own streams | `each_answerer_gets_its_own_streams` | suite |
 | An opener that is not admitted | `an_opener_that_is_not_admitted` | suite |
 | From an output to an input | `from_an_output_to_an_input` | suite |
-| Opening from a port that is not an output | `opening_from_a_port_that_is_not_an_output` (no address is given, so a dial would fail differently) | suite |
+| From a slot to an input | `from_a_slot_to_an_input` (the slot's type is the type sent: a stream from a slot of another type is refused with `type`) | suite |
+| Opening from a port that is not an output | `opening_from_a_port_that_is_not_an_output` (no address is given, so a dial would fail differently; the error lists the outputs and slots) | suite |
 | An output of another type | `an_output_of_another_type` | suite |
 | Opening from a stopped cell | `opening_from_a_stopped_cell` | suite |
 | A bare endpoint opens a port | `a_stream_is_opened_and_answered` | suite |
@@ -63,6 +64,7 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | The component target | `cargo check -p conky-port --target wasm32-wasip2`, in `scripts/check` | |
 | No network library is brought in | the `cargo tree -p conky-port -e features,normal` check in `scripts/check` | |
 | An error after a refusal | `an_error_after_a_refusal` | suite |
+| A refusal after a rewrite | `a_refusal_after_a_rewrite` (the bytes after `refused: unknown` are the rewritten description and equal what `conky/cell/1` gives; the board is unchanged) | suite |
 
 Other tests: `the_limits_are_constants` holds the 32 streams and the 98 bytes of a first line, and `the_thirty_third_stream_waits_for_a_place` holds the 32 streams of a connection on the memory body.
 

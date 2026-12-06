@@ -10,7 +10,7 @@ use conky_link::Secret;
 
 use crate::{Description, Error, Result};
 
-/// The three calls every home answers. A home keeps one cell.
+/// The calls every home answers. A home keeps one cell.
 pub trait Home: fmt::Debug + Send + Sync + 'static {
     /// Whether the home holds anything of a cell, a whole one or part of one.
     fn holds_any(&self) -> Result<bool>;
@@ -21,6 +21,11 @@ pub trait Home: fmt::Debug + Send + Sync + 'static {
     /// Gives back the cell kept: its 32 secret bytes and its description. The two are given as
     /// they were kept; that they belong together is checked by the caller.
     fn give(&self) -> Result<([u8; 32], Description)>;
+
+    /// Replaces the description of the cell kept, whole: whoever reads the home finds the old
+    /// description or the new one, never part of either. The secret is not touched. A home that
+    /// cannot keep the new description gives an error and keeps the old one.
+    fn rewrite(&self, description: &Description) -> Result<()>;
 }
 
 /// A home that lives as long as the value does. Cloning it gives another handle to the same
@@ -74,6 +79,18 @@ impl Home for MemoryHome {
             home: "(a memory home)".into(),
         })
     }
+
+    fn rewrite(&self, description: &Description) -> Result<()> {
+        match &mut *self.kept() {
+            Some((_, kept)) => {
+                *kept = description.clone();
+                Ok(())
+            }
+            None => Err(Error::NoCell {
+                home: "(a memory home)".into(),
+            }),
+        }
+    }
 }
 
 /// The identity of a secret, without keeping the secret.
@@ -98,6 +115,8 @@ mod folder {
 
     const SECRET: &str = "secret";
     const DESCRIPTION: &str = "description.md";
+    /// Where a rewrite is written before it replaces `description.md` whole.
+    const NEW: &str = "description.md.new";
 
     /// A home that is a folder the caller names, holding two files: `secret`, the secret as 64
     /// lowercase hexadecimal characters and a line feed, and `description.md`, the description's
@@ -197,6 +216,28 @@ mod folder {
                 let _ = fs::remove_file(self.file(SECRET));
             }
             written
+        }
+
+        fn rewrite(&self, description: &Description) -> Result<()> {
+            let new = self.file(NEW);
+            let cannot = || Error::CannotRewrite {
+                path: new.display().to_string(),
+            };
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .open(&new)
+                .map_err(|_| cannot())?;
+            let kept = file
+                .write_all(description.to_text().as_bytes())
+                .and_then(|()| file.sync_all())
+                .and_then(|()| fs::rename(&new, self.file(DESCRIPTION)));
+            if kept.is_err() {
+                let _ = fs::remove_file(&new);
+                return Err(cannot());
+            }
+            Ok(())
         }
 
         fn give(&self) -> Result<([u8; 32], Description)> {

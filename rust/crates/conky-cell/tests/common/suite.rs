@@ -62,8 +62,8 @@ pub async fn the_link_carries_the_question<B: Body>(body: &B) {
 pub async fn where_it_runs_is_not_in_what_it_is<B: Body>(body: &B) {
     let (cell, life) = running(body, 1, "ada", &[2]).await;
     let asker = plain(body, 2, Settings::new()).await;
-    let stopped = cell.description().clone();
-    let told = ask(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    let stopped = cell.description();
+    let told = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap();
     assert_eq!(told, stopped);
@@ -86,7 +86,7 @@ pub async fn stopped_and_started_again<B: Body>(body: &B) {
         let life = tokio::spawn(started(body, &cell, &[2]).await);
         assert!(cell.is_running());
         told.push(
-            ask(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+            ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
                 .await
                 .unwrap(),
         );
@@ -95,7 +95,7 @@ pub async fn stopped_and_started_again<B: Body>(body: &B) {
         assert!(!cell.is_running());
     }
     assert_eq!(told[0], told[1]);
-    assert_eq!(told[0], *cell.description());
+    assert_eq!(told[0], cell.description());
 }
 
 pub async fn a_stopped_cell_answers_nobody<B: Body>(body: &B) {
@@ -107,9 +107,7 @@ pub async fn a_stopped_cell_answers_nobody<B: Body>(body: &B) {
     let asker = plain(body, 2, Settings::new()).await;
     let err = ask(
         &asker,
-        cell.identity(),
-        &old,
-        std::time::Duration::from_millis(300),
+        dial_within(cell.identity(), &old, std::time::Duration::from_millis(300)),
         patience(),
     )
     .await
@@ -132,10 +130,10 @@ pub async fn started_twice<B: Body>(body: &B) {
     assert_eq!(err, Error::Running);
     assert!(err.to_string().contains("stop it"));
     let asker = plain(body, 2, Settings::new()).await;
-    let told = ask(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    let told = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap();
-    assert_eq!(told, *cell.description());
+    assert_eq!(told, cell.description());
     cell.stop().await;
     life.await.unwrap();
 }
@@ -153,7 +151,7 @@ pub async fn stopped_twice<B: Body>(body: &B) {
 pub async fn a_life_that_is_driven<B: Body>(body: &B) {
     let (cell, life) = running(body, 1, "ada", &[2]).await;
     let asker = plain(body, 2, Settings::new()).await;
-    ask(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap();
     cell.stop().await;
@@ -167,9 +165,7 @@ pub async fn a_life_that_nobody_drives<B: Body>(body: &B) {
     let asker = plain(body, 2, Settings::new()).await;
     let err = ask(
         &asker,
-        cell.identity(),
-        &cell.addresses(),
-        DIAL,
+        dial(cell.identity(), &cell.addresses()),
         impatience(),
     )
     .await
@@ -183,15 +179,15 @@ pub async fn the_same_exchange_on_the_memory_body<B: Body>(body: &B) {
     let (a, a_life) = running(body, 1, "ada", &[2]).await;
     let (b, b_life) = running(body, 2, "bob", &[1]).await;
     let from_a = a
-        .ask(b.identity(), &b.addresses(), DIAL, patience())
+        .ask(dial(b.identity(), &b.addresses()), patience())
         .await
         .unwrap();
     let from_b = b
-        .ask(a.identity(), &a.addresses(), DIAL, patience())
+        .ask(dial(a.identity(), &a.addresses()), patience())
         .await
         .unwrap();
-    assert_eq!(from_a, *b.description());
-    assert_eq!(from_b, *a.description());
+    assert_eq!(from_a, b.description());
+    assert_eq!(from_b, a.description());
     assert_eq!((from_a.name(), from_b.name()), ("bob", "ada"));
     a.stop().await;
     b.stop().await;
@@ -203,7 +199,7 @@ pub async fn asking_from_a_cell_that_is_not_running<B: Body>(body: &B) {
     let (a, life) = running(body, 1, "ada", &[]).await;
     a.stop().await;
     life.await.unwrap();
-    let err = a.ask(id(2), &[], DIAL, patience()).await.unwrap_err();
+    let err = a.ask(dial(id(2), &[]), patience()).await.unwrap_err();
     assert_eq!(err, Error::NotRunning);
 }
 
@@ -212,9 +208,7 @@ pub async fn an_endpoint_that_is_not_a_cell<B: Body>(body: &B) {
     let asker = plain(body, 1, Settings::new()).await;
     let err = ask(
         &asker,
-        listener.identity(),
-        &listener.addresses(),
-        DIAL,
+        dial(listener.identity(), &listener.addresses()),
         patience(),
     )
     .await
@@ -233,9 +227,7 @@ pub async fn an_asker_that_is_not_admitted<B: Body>(body: &B) {
     let stranger = plain(body, 3, Settings::new()).await;
     let err = ask(
         &stranger,
-        cell.identity(),
-        &cell.addresses(),
-        DIAL,
+        dial(cell.identity(), &cell.addresses()),
         patience(),
     )
     .await
@@ -249,7 +241,7 @@ pub async fn an_asker_that_is_not_admitted<B: Body>(body: &B) {
 pub async fn nobody_is_admitted_by_default<B: Body>(body: &B) {
     let (cell, life) = running(body, 1, "ada", &[]).await;
     let asker = plain(body, 2, Settings::new()).await;
-    let err = ask(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    let err = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap_err();
     assert_eq!(err, Error::Link(LinkError::Refused { by: id(1) }));
@@ -264,7 +256,7 @@ pub async fn a_description_that_names_another_identity<B: Body>(body: &B) {
         .into_bytes();
     let (liar, _task) = liar(body, 2, &[1], lie).await;
     let asker = plain(body, 1, Settings::new()).await;
-    let err = ask(&asker, liar.identity(), &liar.addresses(), DIAL, patience())
+    let err = ask(&asker, dial(liar.identity(), &liar.addresses()), patience())
         .await
         .unwrap_err();
     assert_eq!(
@@ -285,7 +277,7 @@ pub async fn an_answer_that_is_too_long<B: Body>(body: &B) {
         inner: plain(body, 1, Settings::new()).await,
         tape: tape.clone(),
     };
-    let err = ask(&asker, liar.identity(), &liar.addresses(), DIAL, patience())
+    let err = ask(&asker, dial(liar.identity(), &liar.addresses()), patience())
         .await
         .unwrap_err();
     assert_eq!(err, Error::TooLong { limit: LIMIT });
@@ -301,7 +293,7 @@ pub async fn a_description_of_the_limit_is_accepted<B: Body>(body: &B) {
     assert_eq!(text.len(), LIMIT);
     let (liar, _task) = liar(body, 2, &[1], text.into_bytes()).await;
     let asker = plain(body, 1, Settings::new()).await;
-    let told = ask(&asker, liar.identity(), &liar.addresses(), DIAL, patience())
+    let told = ask(&asker, dial(liar.identity(), &liar.addresses()), patience())
         .await
         .unwrap();
     assert_eq!(told.identity(), id(2));
@@ -368,14 +360,12 @@ pub async fn a_registered_label_is_answered<B: Body>(body: &B) {
     connection.close().await;
     let told = ask(
         &endpoint,
-        cell.identity(),
-        &cell.addresses(),
-        DIAL,
+        dial(cell.identity(), &cell.addresses()),
         patience(),
     )
     .await
     .unwrap();
-    assert_eq!(told, *cell.description());
+    assert_eq!(told, cell.description());
     cell.stop().await;
     life.await.unwrap();
 }
@@ -447,7 +437,7 @@ pub async fn dialled_from_a_running_cell<B: Body>(body: &B) {
     let other = plain(body, 2, admitting(&[1]).accept_protocol(TEST_LABEL)).await;
     let addresses = other.addresses();
     let (dialled, accepted) = tokio::join!(
-        cell.dial(other.identity(), &addresses, TEST_LABEL, DIAL),
+        cell.dial(dial(other.identity(), &addresses), TEST_LABEL),
         other.accept()
     );
     let (dialled, accepted) = (dialled.unwrap(), accepted.unwrap());
@@ -462,7 +452,7 @@ pub async fn dialled_from_a_stopped_cell<B: Body>(body: &B) {
     let other = plain(body, 2, admitting(&[1]).accept_protocol(TEST_LABEL)).await;
     let cell = made::<B>(1, "ada");
     let err = cell
-        .dial(other.identity(), &other.addresses(), TEST_LABEL, DIAL)
+        .dial(dial(other.identity(), &other.addresses()), TEST_LABEL)
         .await
         .unwrap_err();
     assert_eq!(err, Error::NotRunning);
@@ -495,9 +485,11 @@ pub async fn stopped_while_starting<B: Body>(body: &B) {
     let asker = plain(body, 2, Settings::new()).await;
     let err = ask(
         &asker,
-        cell.identity(),
-        &addresses,
-        std::time::Duration::from_millis(300),
+        dial_within(
+            cell.identity(),
+            &addresses,
+            std::time::Duration::from_millis(300),
+        ),
         patience(),
     )
     .await

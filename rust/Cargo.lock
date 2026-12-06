@@ -292,6 +292,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "conky-plug"
+version = "0.0.0"
+dependencies = [
+ "conky-cell",
+ "conky-link",
+ "conky-port",
+ "tokio",
+]
+
+[[package]]
 name = "conky-port"
 version = "0.0.0"
 dependencies = [

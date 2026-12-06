@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use conky_cell::{Cell, Description, MemoryHome};
+use conky_cell::{Cell, Description, MemoryHome, ask};
 use conky_link::{
     Connection, Endpoint, Error as LinkError, Settings, Stream, StreamReader, StreamWriter,
 };
@@ -21,11 +21,9 @@ async fn open_greet<B: Body>(
 ) -> conky_port::Result<Opened<<B::E as Endpoint>::Connection>> {
     open(
         asker,
-        cell.identity(),
-        &cell.addresses(),
+        dial(cell.identity(), &cell.addresses()),
         port,
         type_label,
-        DIAL,
         patience(),
     )
     .await
@@ -96,12 +94,12 @@ pub async fn the_same_listing_on_the_memory_body<B: Body>(body: &B) {
     let (a, a_life) = greeter(body, 1, &[2], &Log::default()).await;
     let (b, b_life) = greeter(body, 2, &[1], &Log::default()).await;
     let told = a
-        .ask(b.identity(), &b.addresses(), DIAL, patience())
+        .ask(dial(b.identity(), &b.addresses()), patience())
         .await
         .unwrap();
     assert_eq!(Board::of(&told).unwrap(), board());
     let from_b = b
-        .ask(a.identity(), &a.addresses(), DIAL, patience())
+        .ask(dial(a.identity(), &a.addresses()), patience())
         .await
         .unwrap();
     assert_eq!(Board::of(&from_b).unwrap(), board());
@@ -113,7 +111,7 @@ pub async fn a_cell_that_declares_no_ports<B: Body>(body: &B) {
     let cell = Arc::new(Cell::<B::E>::make(MemoryHome::new(), "ada", secret(1)).unwrap());
     let life = serving(body, &cell, &[2], Answerers::new()).await;
     let asker = plain(body, 2, Settings::new()).await;
-    let told = ports_of(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    let told = ports_of(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap();
     assert_eq!(told, Board::default());
@@ -132,7 +130,7 @@ pub async fn a_listing_that_is_not_a_board<B: Body>(body: &B) {
     .into_bytes();
     let (liar, _task) = liar(body, 2, &[1], conky_cell::LABEL, lie, false).await;
     let asker = plain(body, 1, Settings::new()).await;
-    let err = ports_of(&asker, liar.identity(), &liar.addresses(), DIAL, patience())
+    let err = ports_of(&asker, dial(liar.identity(), &liar.addresses()), patience())
         .await
         .unwrap_err();
     assert_eq!(err, Error::BadPorts(PortsFault::Missing("type")));
@@ -189,7 +187,7 @@ pub async fn an_input_with_no_answerer<B: Body>(body: &B) {
     let life = serving(body, &cell, &[2], Answerers::new()).await;
     let asker = plain(body, 2, Settings::new()).await;
     assert!(cell.is_running());
-    let listed = ports_of(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    let listed = ports_of(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap();
     assert!(listed.get("greet").is_some());
@@ -305,7 +303,7 @@ async fn refused<B: Body>(body: &B, port: &str, type_label: &str) -> (Reason, Bo
         panic!("{port} {type_label} was not refused");
     };
     assert_eq!((named.as_str(), sent.as_str()), (port, type_label));
-    let listed = ports_of(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    let listed = ports_of(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap();
     stop::<B>(&cell, life).await;
@@ -379,11 +377,9 @@ pub async fn a_refusal_that_names_another_identity<B: Body>(body: &B) {
     let asker = plain(body, 1, Settings::new()).await;
     let err = open(
         &asker,
-        liar.identity(),
-        &liar.addresses(),
+        dial(liar.identity(), &liar.addresses()),
         "gret",
         TEXT,
-        DIAL,
         patience(),
     )
     .await
@@ -403,11 +399,9 @@ pub async fn an_answer_that_is_neither<B: Body>(body: &B) {
     let asker = plain(body, 1, Settings::new()).await;
     let err = open(
         &asker,
-        liar.identity(),
-        &liar.addresses(),
+        dial(liar.identity(), &liar.addresses()),
         "greet",
         TEXT,
-        DIAL,
         impatience(),
     )
     .await
@@ -514,10 +508,8 @@ pub async fn from_an_output_to_an_input<B: Body>(body: &B) {
     let mut opened = open_from(
         &sender,
         "news",
-        greeter.identity(),
-        &greeter.addresses(),
+        dial(greeter.identity(), &greeter.addresses()),
         "greet",
-        DIAL,
         patience(),
     )
     .await
@@ -537,6 +529,57 @@ pub async fn from_an_output_to_an_input<B: Body>(body: &B) {
     stop::<B>(&greeter, greeter_life).await;
 }
 
+pub async fn from_a_slot_to_an_input<B: Body>(body: &B) {
+    let log = Log::default();
+    let (greeter, greeter_life) = greeter(body, 1, &[3, 4], &log).await;
+    let sender = made::<B>(3, "sam");
+    let sender_life = serving(body, &sender, &[], Answerers::new()).await;
+    // The type sent is the slot's own, so the stream is refused for it at an input of text.
+    let Err(Error::Refused { reason, sent, .. }) = open_from(
+        &sender,
+        "clock",
+        dial(greeter.identity(), &greeter.addresses()),
+        "greet",
+        patience(),
+    )
+    .await
+    else {
+        panic!("not refused");
+    };
+    assert_eq!((reason, sent.as_str()), (Reason::Type, "conky/instant/1"));
+    let slotted = Board::new([
+        port("next", Kind::Slot, TEXT),
+        port("other", Kind::Slot, "image/png"),
+    ])
+    .unwrap();
+    let slotter =
+        Arc::new(conky_port::make(MemoryHome::new(), "sue", secret(4), &slotted, "").unwrap());
+    let slotter_life = serving(body, &slotter, &[], Answerers::new()).await;
+    let mut opened = open_from(
+        &slotter,
+        "next",
+        dial(greeter.identity(), &greeter.addresses()),
+        "greet",
+        patience(),
+    )
+    .await
+    .unwrap();
+    opened.stream.write(b"slot").await.unwrap();
+    opened.stream.finish().await.unwrap();
+    assert_eq!(opened.stream.read_to_end().await.unwrap(), b"hi");
+    assert_eq!(
+        seen(&log),
+        [Seen {
+            port: "greet".into(),
+            opener: id(4),
+            read: Ok(b"slot".to_vec())
+        }]
+    );
+    stop::<B>(&slotter, slotter_life).await;
+    stop::<B>(&sender, sender_life).await;
+    stop::<B>(&greeter, greeter_life).await;
+}
+
 pub async fn opening_from_a_port_that_is_not_an_output<B: Body>(body: &B) {
     let log = Log::default();
     let ((sender, sender_life), (greeter, greeter_life)) = sender_and_greeter(body, &log).await;
@@ -545,19 +588,17 @@ pub async fn opening_from_a_port_that_is_not_an_output<B: Body>(body: &B) {
         let err = open_from(
             &sender,
             wrong,
-            greeter.identity(),
-            &[],
+            dial(greeter.identity(), &[]),
             "greet",
-            DIAL,
             patience(),
         )
         .await
         .unwrap_err();
         assert_eq!(
             err,
-            Error::NotAnOutput {
+            Error::NotAnOpener {
                 port: wrong.into(),
-                outputs: vec!["news".into(), "picture".into()]
+                outputs: vec!["news".into(), "picture".into(), "clock".into()]
             }
         );
     }
@@ -575,10 +616,8 @@ pub async fn an_output_of_another_type<B: Body>(body: &B) {
     }) = open_from(
         &sender,
         "picture",
-        greeter.identity(),
-        &greeter.addresses(),
+        dial(greeter.identity(), &greeter.addresses()),
         "greet",
-        DIAL,
         patience(),
     )
     .await
@@ -597,10 +636,8 @@ pub async fn opening_from_a_stopped_cell<B: Body>(body: &B) {
     let err = open_from(
         &sender,
         "news",
-        greeter.identity(),
-        &greeter.addresses(),
+        dial(greeter.identity(), &greeter.addresses()),
         "greet",
-        DIAL,
         patience(),
     )
     .await
@@ -651,6 +688,28 @@ pub async fn an_endpoint_that_has_no_board<B: Body>(body: &B) {
         .await
         .unwrap_err();
     assert_eq!(err, Error::NoPorts);
+    stop::<B>(&cell, life).await;
+}
+
+pub async fn a_refusal_after_a_rewrite<B: Body>(body: &B) {
+    let (cell, life) = greeter(body, 1, &[2], &Log::default()).await;
+    let asker = plain(body, 2, Settings::new()).await;
+    cell.rewrite(|now| Ok(now.with_field("colour", "colour: blue\n")?.to_text()))
+        .unwrap();
+    let (connection, mut stream) = raw::<B>(&asker, &cell).await;
+    stream.write(b"gret text/plain\n").await.unwrap();
+    stream.finish().await.unwrap();
+    let said = stream.read_to_end().await.unwrap();
+    let rewritten = cell.description().to_text();
+    assert_eq!(said, format!("refused: unknown\n{rewritten}").as_bytes());
+    assert!(rewritten.contains("colour: blue\n"));
+    // An asker on `conky/cell/1` is given the same bytes, and the board enforced is unchanged.
+    let told = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
+        .await
+        .unwrap();
+    assert_eq!(told.to_text(), rewritten);
+    assert_eq!(Board::of(&told).unwrap(), board());
+    connection.close().await;
     stop::<B>(&cell, life).await;
 }
 

@@ -153,6 +153,62 @@ pub fn read_entries(under: &str) -> Result<Vec<Entry>, Fault> {
         .collect()
 }
 
+/// Sets or removes one key of one entry of a block sequence, given as the lines under a field,
+/// and gives the lines as they are afterwards. `entry` counts from 0. With `Some(value)` an
+/// existing line of the key (with any lines indented under it) is replaced in place, and
+/// otherwise the line is added as the entry's last line; the value is written by
+/// [`write_value`]. With `None` the key's lines are removed, and an entry that does not hold the
+/// key is left as it was. Every other byte is kept. An entry that does not exist is refused.
+pub fn set_key(under: &str, entry: usize, key: &str, value: Option<&str>) -> Result<String, Fault> {
+    let mut entries: Vec<Vec<String>> = Vec::new();
+    for line in under.split_inclusive('\n') {
+        if !line.ends_with('\n') {
+            return Err(Fault::BadLine);
+        }
+        match (line.starts_with("- "), entries.last_mut()) {
+            (false, Some(last)) => last.push(line.to_owned()),
+            (true, _) => entries.push(vec![line.to_owned()]),
+            (false, None) => return Err(Fault::NotASequence),
+        }
+    }
+    let lines = entries.get_mut(entry).ok_or(Fault::NoSuchEntry(entry))?;
+    // The key's lines: its own, then the lines indented further under it.
+    let is_key_line = |line: &str| line.get(2..).is_some_and(|rest| !rest.starts_with(' '));
+    let key_of = |line: &str| {
+        line.get(2..)
+            .and_then(|rest| rest.split_once(':'))
+            .map(|(k, _)| k.to_owned())
+    };
+    let from = lines
+        .iter()
+        .position(|line| is_key_line(line) && key_of(line).as_deref() == Some(key));
+    let range = from.map(|i| {
+        let len = lines[i + 1..]
+            .iter()
+            .take_while(|line| !is_key_line(line))
+            .count();
+        i..i + 1 + len
+    });
+    match (value, range) {
+        (Some(value), Some(range)) => {
+            let lead = if range.start == 0 { "- " } else { "  " };
+            lines.splice(range, [format!("{lead}{key}: {}\n", write_value(value))]);
+        }
+        (Some(value), None) => lines.push(format!("  {key}: {}\n", write_value(value))),
+        (None, Some(range)) => {
+            let first = range.start == 0;
+            lines.drain(range);
+            match lines.first_mut() {
+                Some(next) if first => next.replace_range(..2, "- "),
+                None => return Err(Fault::NotASequence),
+                _ => {}
+            }
+        }
+        (None, None) => {}
+    }
+    Ok(entries.concat().concat())
+}
+
 /// Reads text as one YAML document.
 fn load(text: &str) -> Result<Yaml<'_>, Fault> {
     let mut docs = Yaml::load_from_str(text).map_err(|e| Fault::NotYaml(e.info().to_owned()))?;

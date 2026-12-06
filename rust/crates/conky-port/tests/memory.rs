@@ -39,12 +39,14 @@ suite!(
     each_answerer_gets_its_own_streams,
     an_opener_that_is_not_admitted,
     from_an_output_to_an_input,
+    from_a_slot_to_an_input,
     opening_from_a_port_that_is_not_an_output,
     an_output_of_another_type,
     opening_from_a_stopped_cell,
     two_streams_on_one_connection,
     an_endpoint_that_has_no_board,
     an_error_after_a_refusal,
+    a_refusal_after_a_rewrite,
 );
 
 #[tokio::test]
@@ -63,11 +65,9 @@ async fn a_stalled_opener_and_a_second_one() {
     let second = plain(&body, 3, Settings::new()).await;
     let mut opened = open(
         &second,
-        cell.identity(),
-        &cell.addresses(),
+        dial(cell.identity(), &cell.addresses()),
         "greet",
         "text/plain",
-        DIAL,
         patience(),
     )
     .await

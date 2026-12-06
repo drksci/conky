@@ -1,0 +1,221 @@
+//! A plug, and the plugs of a description: what is read from the written form and from the
+//! document, and what is refused.
+mod common;
+
+use common::*;
+use conky_cell::{Description, Error as CellError, Fault};
+use conky_link::Identity;
+use conky_plug::{Error, Misplaced, Plug, Plugs, SlotDefault};
+use conky_port::{Board, Kind};
+
+const TICK: &str = "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c";
+
+fn tick() -> Identity {
+    Identity::from_text(TICK).unwrap()
+}
+
+#[test]
+fn a_plug_is_made() {
+    let plug = Plug::new(tick(), "tick").unwrap();
+    assert_eq!((plug.identity(), plug.port()), (tick(), "tick"));
+    assert_eq!(plug.to_text(), format!("{TICK}/tick"));
+    assert_eq!(plug.to_string(), format!("{TICK}/tick"));
+}
+
+#[test]
+fn a_plug_read_from_its_written_form() {
+    let read = Plug::from_text(&format!("{TICK}/tick")).unwrap();
+    assert_eq!(read, Plug::new(tick(), "tick").unwrap());
+}
+
+#[test]
+fn text_that_is_not_a_plug() {
+    let short = &TICK[..63];
+    let capital = TICK.replace('d', "D");
+    for (text, part) in [
+        (String::new(), "no `/`"),
+        (format!("{short}/tick"), "the identity is wrong"),
+        (format!("{capital}/tick"), "the identity is wrong"),
+        (format!("{TICK}tick"), "no `/`"),
+        (format!("{TICK}/Tick"), "the port is wrong"),
+        (format!("{TICK}/"), "the port is wrong"),
+    ] {
+        let err = Plug::from_text(&text).unwrap_err();
+        let Error::BadPlug { why } = &err else {
+            panic!("{text:?} gave {err:?}");
+        };
+        assert!(why.contains(part), "{text:?}: {why}");
+        let said = err.to_string();
+        assert!(
+            said.contains(
+                "an identity of 64 lowercase hexadecimal characters, `/`, and a port's name"
+            ),
+            "{said}"
+        );
+    }
+}
+
+/// A description whose `ports` field is written by hand.
+fn described(entries: &str) -> Description {
+    Description::with(id(1), "ada", &format!("ports:\n{entries}"), "").unwrap()
+}
+
+fn entry(name: &str, kind: &str, type_label: &str, more: &[&str]) -> String {
+    let mut text = format!("- name: {name}\n  kind: {kind}\n  type: {type_label}\n");
+    for line in more {
+        text.push_str(&format!("  {line}\n"));
+    }
+    text
+}
+
+#[test]
+fn one_slot_plugged_and_one_empty() {
+    let plugged = format!("plug: '{TICK}/tick'");
+    let entries = [
+        entry("greet", "in", "text/plain", &[]),
+        entry("clock", "slot", "conky/instant/1", &[&plugged]),
+        entry("store", "slot", "text/plain", &[]),
+    ]
+    .concat();
+    let plugs = Plugs::of(&described(&entries)).unwrap();
+    let [clock, store] = plugs.slots() else {
+        panic!("{:?}", plugs.slots());
+    };
+    assert_eq!(
+        (clock.short_name(), clock.port().name(), clock.default()),
+        ("slot0", "clock", SlotDefault::None)
+    );
+    assert_eq!(clock.plug(), Some(&Plug::new(tick(), "tick").unwrap()));
+    assert_eq!(
+        (store.short_name(), store.port().name(), store.default()),
+        ("slot1", "store", SlotDefault::None)
+    );
+    assert_eq!(store.plug(), None);
+    assert_eq!(plugs.listing().len(), 2);
+    assert!(plugs.listing()[0].starts_with("slot0 clock plugged to "));
+    assert!(plugs.listing()[1].starts_with("slot1 store empty"));
+}
+
+#[test]
+fn a_cell_with_no_slots() {
+    let none = Description::new(id(1), "ada").unwrap();
+    assert!(Plugs::of(&none).unwrap().slots().is_empty());
+    let only_inputs = described(&entry("greet", "in", "text/plain", &[]));
+    assert!(Plugs::of(&only_inputs).unwrap().slots().is_empty());
+}
+
+#[test]
+fn a_plug_written_where_it_does_not_belong() {
+    let plug = format!("plug: '{TICK}/tick'");
+    for (entries, port, misplaced) in [
+        (
+            entry("greet", "in", "text/plain", &[&plug]),
+            "greet",
+            Misplaced::NotASlot(Kind::In),
+        ),
+        (
+            entry("news", "out", "text/plain", &[&plug]),
+            "news",
+            Misplaced::NotASlot(Kind::Out),
+        ),
+    ] {
+        let err = Plugs::of(&described(&entries)).unwrap_err();
+        assert_eq!(
+            err,
+            Error::Misplaced {
+                port: port.into(),
+                why: misplaced
+            }
+        );
+        let said = err.to_string();
+        assert!(
+            said.contains(&format!("`{port}`"))
+                && said.contains("only a slot's entry holds a plug, once")
+        );
+        assert!(said.contains("an identity, `/` and a port's name"));
+    }
+    // A value that is not a plug.
+    for bad in ["plug: nothing", &format!("plug: '{TICK}tick'")] {
+        let err = Plugs::of(&described(&entry("clock", "slot", "x", &[bad]))).unwrap_err();
+        let Error::Misplaced {
+            port,
+            why: Misplaced::NotAPlug(inner),
+        } = &err
+        else {
+            panic!("{err:?}");
+        };
+        assert_eq!(port, "clock");
+        assert!(matches!(**inner, Error::BadPlug { .. }));
+        assert!(err.to_string().contains("not a plug"));
+    }
+}
+
+#[test]
+fn a_plug_written_twice_is_not_a_description() {
+    // A key twice in one entry is not YAML, so the cell layer refuses the document before the
+    // plugs can be read from it: no description holds a slot with `plug` or `default` twice.
+    for key in ["plug: a", "default: none"] {
+        let twice = format!("ports:\n- name: clock\n  kind: slot\n  type: x\n  {key}\n  {key}\n");
+        let err = Description::with(id(1), "ada", &twice, "").unwrap_err();
+        assert!(
+            matches!(err, CellError::BadFurther(Fault::NotYaml(_))),
+            "{err:?}"
+        );
+    }
+}
+
+#[test]
+fn the_board_does_not_see_the_plug() {
+    let plug = format!("plug: '{TICK}/tick'");
+    let entries = [
+        entry("greet", "in", "text/plain", &[]),
+        entry(
+            "clock",
+            "slot",
+            "conky/instant/1",
+            &[&plug, "default: none"],
+        ),
+    ]
+    .concat();
+    let plugged = Board::of(&described(&entries)).unwrap();
+    let bare = Board::of(&described(
+        &[
+            entry("greet", "in", "text/plain", &[]),
+            entry("clock", "slot", "conky/instant/1", &[]),
+        ]
+        .concat(),
+    ))
+    .unwrap();
+    assert_eq!(plugged, bare);
+    assert_eq!(plugged.listing(), bare.listing());
+}
+
+#[test]
+fn a_slot_with_no_default_written() {
+    let plugs = Plugs::of(&described(&entry("clock", "slot", "x", &[]))).unwrap();
+    let clock = plugs.get("clock").unwrap();
+    assert_eq!((clock.plug(), clock.default()), (None, SlotDefault::None));
+    assert_eq!(SlotDefault::None.as_str(), "none");
+    let written = Plugs::of(&described(&entry("clock", "slot", "x", &["default: none"]))).unwrap();
+    assert_eq!(written, plugs);
+}
+
+#[test]
+fn a_default_that_is_not_one() {
+    let err = Plugs::of(&described(&entry(
+        "clock",
+        "slot",
+        "x",
+        &["default: local"],
+    )))
+    .unwrap_err();
+    assert_eq!(
+        err,
+        Error::BadDefault {
+            port: "clock".into(),
+            given: "local".into()
+        }
+    );
+    let said = err.to_string();
+    assert!(said.contains("`clock`") && said.contains("written once and is `none`"));
+}

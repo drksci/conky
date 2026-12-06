@@ -11,7 +11,7 @@ use conky_link::{Connection, Endpoint, Stream, StreamWriter};
 use tokio::sync::Notify;
 
 use crate::{
-    LABEL,
+    Current, LABEL,
     pool::{Held, Pool},
 };
 
@@ -31,10 +31,10 @@ impl Life {
     pub(crate) fn new<E: Endpoint>(
         endpoint: Arc<E>,
         stop: Arc<Notify>,
-        text: Arc<[u8]>,
+        current: Current,
         labels: Vec<(String, Answer<E::Connection>)>,
     ) -> Self {
-        Self(Box::pin(live(endpoint, stop, text, labels)))
+        Self(Box::pin(live(endpoint, stop, current, labels)))
     }
 }
 
@@ -57,7 +57,7 @@ impl core::fmt::Debug for Life {
 async fn live<E: Endpoint>(
     endpoint: Arc<E>,
     stop: Arc<Notify>,
-    text: Arc<[u8]>,
+    current: Current,
     labels: Vec<(String, Answer<E::Connection>)>,
 ) {
     let mut stopped = pin!(stop.notified());
@@ -84,7 +84,7 @@ async fn live<E: Endpoint>(
                     .find(|(label, _)| label == connection.protocol())
                 {
                     Some((_, answer)) => held.push_held(answer(connection)),
-                    None => held.push(answer(connection, text.clone())),
+                    None => held.push(answer(connection, current.clone())),
                 }
             }
             _ => break,
@@ -92,15 +92,16 @@ async fn live<E: Endpoint>(
     }
 }
 
-/// Answers every stream the asker opens with the description, and goes on until the asker closes.
-/// Nothing is read from a stream.
-async fn answer<C: Connection>(connection: C, text: Arc<[u8]>) {
+/// Answers every stream the asker opens with the description as it is when the stream is
+/// answered, and goes on until the asker closes. Nothing is read from a stream.
+async fn answer<C: Connection>(connection: C, current: Current) {
     if connection.protocol() != LABEL {
         connection.close().await;
         return;
     }
     while let Ok(stream) = connection.accept_stream().await {
         let (_, mut writer) = stream.split();
+        let text = current.description().to_text().into_bytes();
         if writer.write(&text).await.is_err() || writer.finish().await.is_err() {
             break;
         }

@@ -7,7 +7,7 @@ use core::{
 };
 use std::sync::Arc;
 
-use conky_cell::{Cell, Labels, Life, Pool};
+use conky_cell::{Cell, Current, Labels, Life, Pool};
 use conky_link::{Connection, Endpoint, Identity, Secret, Settings, Stream};
 
 use crate::{
@@ -79,7 +79,8 @@ impl<E: Endpoint> core::fmt::Debug for Answerers<E> {
 /// What every connection of a started cell shares.
 struct Served<S> {
     board: Board,
-    description: Vec<u8>,
+    /// Read when a stream is refused, so that a refusal carries the description as it is then.
+    current: Current,
     answerers: Vec<(String, Handle<S>)>,
 }
 
@@ -93,7 +94,7 @@ pub async fn start<E: Endpoint>(
     open: impl AsyncFnOnce(&Secret, Settings) -> conky_link::Result<E>,
     answerers: Answerers<E>,
 ) -> Result<Life> {
-    let board = Board::of(cell.description())?;
+    let board = Board::of(&cell.description())?;
     for (port, _) in &answerers.list {
         if !board.of_kind(Kind::In).any(|p| p.name() == port) {
             return Err(Error::NotAnInput {
@@ -107,7 +108,7 @@ pub async fn start<E: Endpoint>(
     }
     let served = Arc::new(Served {
         board,
-        description: cell.description().to_text().into_bytes(),
+        current: cell.current(),
         answerers: answerers.list,
     });
     let labels = Labels::<E>::new().at(LABEL, move |connection| serve(connection, served.clone()));
@@ -147,7 +148,7 @@ async fn answer<S: Stream>(mut stream: S, opener: Identity, served: Arc<Served<S
         Ok(found) => found,
         Err(reason) => {
             let mut said = format!("refused: {}\n", reason.as_str()).into_bytes();
-            said.extend_from_slice(&served.description);
+            said.extend_from_slice(served.current.description().to_text().as_bytes());
             if stream.write(&said).await.is_ok() {
                 let _ = stream.finish().await;
             }
