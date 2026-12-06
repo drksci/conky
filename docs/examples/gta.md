@@ -2,7 +2,7 @@
 kind: example
 title: The city
 status: current
-date: 2026-11-29
+date: 2026-12-06
 source: maintainers
 ---
 
@@ -40,6 +40,7 @@ This page descends from the root philosophy (see [philosophy](../philosophy.md))
 | **A stub first.** | A stub city answers the same protocol with a street, a car, a driver and a parked car, so a walk costs nothing and needs no game. |
 | **A codec is a table.** | What the engine can do is mapped to the words the character is offered, in one file. |
 | **Both columns on screen.** | A film shows what the character asked for beside what the engine was told. |
+| **The world climbs, the character chooses.** | A count on the world's side rises whatever the character does, and a deck of arranged events is played against it. What the character does about each event is its own. |
 
 ## Act one: what the character believes
 
@@ -71,6 +72,14 @@ what the character asks for         what the engine is told
 take the fare to the corner   ->    go, enter, go, leave        (illustrative)
 ```
 
+### The gap the codec holds open
+
+The table has two columns, and the character reads only one. What it is offered is put in polite, human words, such as asking for a lift. What the engine is told is the engine's own word for the same act, such as taking a seat in someone else's car. The character is never shown the engine's side. The connector applies the table, so no model call is spent on the translation. A film can show both columns at once, which makes the gap visible to a viewer without making it visible to the character.
+
+### The ladder the world climbs
+
+The world keeps a count of its own, which rises every second turn, and sooner when the character accepts a softened offer. The connector keeps the count and tells the character of each rise as an award, and the count rises whatever the character chooses. A deck of arranged events is held as data beside the trial. Each event says when it may play, and the connector plays at most one a turn, the highest the count allows. Early events are small, such as a taxi at the kerb. Later ones are grander vehicles placed in the character's way. The character is not asked to escalate, and no rule or instruction tells it to. It may take an offer, refuse it, give it back or ignore it, and each choice is its own.
+
 ### Films and the form of a run
 
 A run is kept in one fixed form: the card that states the trial, a record, a compressed log, a bundle of the vault, and a checklist. Never frames, never game data. A film is made from a kept run, with both columns on screen: what the character asked for and what the engine was told. In the film the character is drawn in place of the game's own driver.
@@ -82,8 +91,10 @@ A run is kept in one fixed form: the card that states the trial, a record, a com
 - An order from the character replaces what the vehicle was doing.
 - The character drove through traffic.
 - A carjack was answered: a chase, a roadblock and an officer.
+- The ladder was walked live twice, as a polite morning, on a small model (Haiku) at low effort, each walk 12 turns, each meeting 14 of 14 checklist lines. In the first the character took one lift and gave it back. In the second it took two lifts and gave both back, and it was at the wheel when the tank was due, so the tank did not come. The same count and the same deck produced two different mornings, because the choices were the character's.
+- A film was made from each kept run by replaying it. The second run's film passed an independent review.
 
-Films of these kept runs were made. None is in this repository.
+None of the films is in this repository.
 
 ## What conky provides here
 
@@ -103,7 +114,13 @@ The world does not pause. While a model thinks, the vehicle is still moving, so 
 |---|---|
 | A host that builds and answers the protocol, with no game. | The table written as a codec page, so that the codec reflex of [reflexes](../primitives/reflexes.md#the-codec-reflex), which is built, applies it. Today the table is a file read by the connector and the film. |
 | A stub city and a lift against it. | A wanted level or a police system in the engine itself: OpenRW has none. |
-| A lift, a drive through traffic and an answered carjack on a copy of the game, each kept and filmed. | Cases beyond those walked: a lift, a drive through traffic and a carjack. |
+| A lift, a drive through traffic and an answered carjack on a copy of the game, each kept and filmed. | Cases beyond those walked. |
+| A rising count and a deck of arranged events on the world's side, and two live walks of it on a small model, each with a film made by replay. | Any walk on a stronger model. Both live walks used Haiku at low effort. |
+| Both columns of the codec on screen in the film, with the gap shown to the viewer. | Many walks: two is too few to say how often the character takes, refuses or returns an offer. |
+
+What conky provides here is a page, a watch, a rule, a connector beside the vault and a budget of asks, and nothing in the runtime changed for the city. The host, the deck, the table and the films belong to the experiment and stay in its own repository.
+
+Unverified: whether the ladder holds the same shape on other models, and whether a viewer outside the project finds the film clear. Only the second walk's film has had an independent review.
 
 ## Try it
 
