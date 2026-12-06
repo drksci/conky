@@ -10,7 +10,7 @@ source: maintainers
 
 ## Overview
 
-An example is a world a character wakes up in. Each one is the same few ideas (pages, reflexes, spaces, characters and a connector) pointed at a different world, from a lemonade stand that fits in six pages to a household in a game engine. Two run from this repository today with no game and no model. Three describe larger experiments that need a copy of a game, and say plainly what is built and what is not.
+An example is a world a character wakes up in. Each one is the same few ideas (pages, reflexes, spaces, characters and a connector) pointed at a different world, from a lemonade stand that fits in six pages to a household in a game engine. Two run from this repository today with no game and no model. Four describe larger experiments whose code lives elsewhere, three of them needing a copy of a game, and say plainly what is built and what is not.
 
 <table>
 <tr>
@@ -48,7 +48,12 @@ An example is a world a character wakes up in. Each one is the same few ideas (p
 <p>A character is told it is a man out alone for the evening. It is wired to a point-and-click adventure through a patched open engine, with a parser for hands.</p>
 <p><b>Shows:</b> a game's own interface as a body, a rule that bounds each answer, a stub that needs no game.<br><b>Status:</b> partly built; a stub walk and two free demos shown, no model run yet. Needs a copy of the game.</p>
 </td>
-<td width="50%" valign="top"></td>
+<td width="50%" valign="top">
+<a href="sitcom.md"><img src="../assets/figures/sitcom.svg" alt="A lost property office with four figures at a counter, beside the same moment as pages: a space, a cue, a stage page and an audience page." width="100%"></a>
+<h3><a href="sitcom.md">The sitcom</a></h3>
+<p>Four characters in a railway lost property office play a scene with no script. A table sets the situation; they find the lines.</p>
+<p><b>Shows:</b> a scene as a space, a cue as a write, laughs as a reflex, a refusal as a commit.<br><b>Status:</b> partly built; three live scenes walked and one filmed. Needs no game.</p>
+</td>
 </tr>
 </table>
 
