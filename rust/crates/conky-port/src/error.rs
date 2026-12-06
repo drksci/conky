@@ -99,7 +99,7 @@ pub enum Error {
         inputs: Vec<String>,
     },
     /// A port was opened from something that is not a declared output or slot.
-    NotAnOutput {
+    NotAnOpener {
         /// The port given.
         port: String,
         /// The outputs and slots the board declares.
@@ -202,7 +202,7 @@ impl fmt::Display for Error {
                 "`{port}` is not an input the board declares: answer one of the inputs ({}), or declare the port as an `in` port",
                 names(inputs)
             ),
-            Self::NotAnOutput { port, outputs } => write!(
+            Self::NotAnOpener { port, outputs } => write!(
                 f,
                 "`{port}` is not an output or a slot the board declares: open from one of the outputs and slots ({}), or declare the port as an `out` port or a `slot`",
                 names(outputs)

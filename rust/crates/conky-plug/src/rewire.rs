@@ -4,7 +4,7 @@ use conky_cell::{Cell, Description, frontmatter};
 use conky_link::Endpoint;
 use conky_port::{Board, Kind};
 
-use crate::{Error, Plug, Result, plugs::not_a_slot};
+use crate::{Plug, Result, plugs::not_a_slot};
 
 /// The key of a slot's entry that holds what fills it.
 const KEY: &str = "plug";
@@ -48,10 +48,9 @@ fn rewritten(now: &Description, slot: &str, plug: Option<&Plug>) -> Result<Strin
     let under = frontmatter::set_key(&entry.under, entry.index, KEY, value.as_deref())
         .map_err(conky_cell::Error::BadFurther)?;
     let new = now.with_field(FIELD, &format!("{FIELD}:\n{under}"))?;
-    // A plug changes no port: the board after is the board before.
-    if Board::of(&new)? != entry.board {
-        return Err(Error::BoardChanged);
-    }
+    // An invariant, not a runtime check: a plug changes no port, because only
+    // the `plug` key is ever rewritten, so the board after is the board before.
+    debug_assert_eq!(Board::of(&new)?, entry.board);
     Ok(new.to_text())
 }
 

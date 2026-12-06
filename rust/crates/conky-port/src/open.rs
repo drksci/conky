@@ -73,7 +73,7 @@ pub async fn open_from<E: Endpoint>(
         .iter()
         .find(|p| p.name() == from && matches!(p.kind(), Kind::Out | Kind::Slot))
     else {
-        return Err(Error::NotAnOutput {
+        return Err(Error::NotAnOpener {
             port: from.to_owned(),
             outputs: board
                 .ports()

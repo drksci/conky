@@ -51,8 +51,6 @@ pub enum Error {
         /// The limit, in bytes.
         limit: usize,
     },
-    /// A rewrite of the description would change the board.
-    BoardChanged,
     /// The port layer failed, and keeps its meaning.
     Port(conky_port::Error),
     /// The cell failed, and keeps its meaning.
@@ -119,10 +117,6 @@ impl fmt::Display for Error {
             Self::TooLong { limit } => write!(
                 f,
                 "the description would be longer than {limit} bytes with that plug: shorten the body or declare fewer ports"
-            ),
-            Self::BoardChanged => write!(
-                f,
-                "the rewrite would change the board: nothing was kept, so rewrite only the `plug` line"
             ),
             Self::Port(e) => write!(f, "{e}"),
             Self::Cell(e) => write!(f, "{e}"),

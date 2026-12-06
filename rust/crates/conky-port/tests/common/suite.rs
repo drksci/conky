@@ -596,7 +596,7 @@ pub async fn opening_from_a_port_that_is_not_an_output<B: Body>(body: &B) {
         .unwrap_err();
         assert_eq!(
             err,
-            Error::NotAnOutput {
+            Error::NotAnOpener {
                 port: wrong.into(),
                 outputs: vec!["news".into(), "picture".into(), "clock".into()]
             }
