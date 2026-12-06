@@ -29,14 +29,23 @@ rust_check() {
             echo "rust: conky-link builds a port mapper; turn off the iroh feature that brings it in"
             exit 1
         fi
+        # A layer above the link never makes a caller build the network body, and takes from
+        # tokio only its sync part.
+        cell_tree=$(cargo tree -p conky-cell -e features,normal)
+        if echo "$cell_tree" | grep -qi iroh || echo "$cell_tree" | grep 'tokio feature' | grep -qv '"sync"'; then
+            echo "rust: conky-cell builds iroh or a tokio feature beyond sync; build conky-link with default-features = false and tokio with only sync"
+            exit 1
+        fi
         # Every layer builds for the browser, and for a component without its network body.
         for target in wasm32-unknown-unknown wasm32-wasip2; do
             if command -v rustup >/dev/null 2>&1 && ! rustup target list --installed | grep -qx "$target"; then
                 echo "rust: $target check skipped, run: rustup target add $target"
             elif [ "$target" = wasm32-wasip2 ]; then
                 cargo check -q -p conky-link --target "$target" --no-default-features
+                cargo check -q -p conky-cell --target "$target"
             else
                 cargo check -q -p conky-link --target "$target"
+                cargo check -q -p conky-cell --target "$target"
             fi
         done
     )

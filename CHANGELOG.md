@@ -4,6 +4,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+- The Rust core has its second layer: the cell, the crate `conky-cell` in `rust/`. A cell is a key with a name, kept in a home (memory, or a folder of two text files), started and stopped as the same cell, and describes itself over the link to the identities its caller admitted, with no network library brought in and builds for the host and both WebAssembly targets ([decision 0082](docs/decisions/0082-a-cell-is-a-key-with-a-name-kept-at-home.md)).
 - The Rust core has its first layer: the link, the crate `conky-link` in `rust/`. Endpoints are named and proven by an ed25519 key, a memory body and a network body (iroh, loopback by default) share one contract and one suite, faults are errors and never an end of stream, and the crate builds for the host and for both WebAssembly targets ([decision 0081](docs/decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md)).
 - The city example page opens on its film and tells the morning turn by turn, then explains how it works: how Klawd reads the city as pages, the two columns of the codec, the star count and the deck, what a walk costs and how the film is made by replay. On the docs site a poster linked to a film plays the film in place.
 - The city example page plays the film of its second live walk, with a poster frame, and says what the model wrote and what code made (decision 0080).

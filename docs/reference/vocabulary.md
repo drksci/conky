@@ -129,6 +129,13 @@ Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an 
 | `mesh` | The value that memory-body endpoints meet in. There is no global one. |
 | `memory body` | The link body that connects endpoints inside one process and needs no network, no file system and no clock. |
 | `network body` | The link body, built on iroh, that connects endpoints across processes and machines. With default settings it listens on loopback only. |
+| `cell` | One keyed, named thing with a life of its own: the Rust core's unit ([the cell](../primitives/cell.md)). It is made once, opened after, and started and stopped as the same cell. |
+| `description` | What a cell is: its identity and its name, as lines of `field: value` the first of which is `cell: 1`. It travels and holds no address. |
+| `home` | Where a cell is kept between runs on this machine: its secret and its description, and nothing else. |
+| `memory home` | The home that is a value the caller holds. It needs nothing and builds on every target. |
+| `folder home` | The home that is a folder holding two files, `secret` and `description`. Not built for the browser. |
+| `life` | A started cell's work, handed to the caller to drive as a task or as the whole of a process. It ends when the cell is stopped. |
+| `conky/cell/1` | The protocol label of the one question a cell answers: describe yourself. |
 | `rule` | An expression the runtime evaluates before a write is kept. |
 | `event` | A commit: one write or one refusal. In a rule it is the write being judged, with `kind`, `by`, `reason` and `id`; in a watch it is the event reacted to. |
 | `seal` | The signature on an event. |
