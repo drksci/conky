@@ -1,0 +1,41 @@
+//! The cell: one keyed, named thing with a life of its own. Layer 1 of the Rust core.
+//!
+//! A cell has two halves. What it is, its [`Description`] (identity and name), travels and is
+//! given to whoever is admitted and asks. Where it runs (its secret, its addresses, whether it is
+//! running) stays on the machine. A [`Home`] keeps a cell between runs: [`MemoryHome`] needs
+//! nothing and [`FolderHome`] is two small text files. A cell is made once, opened after, and
+//! started and stopped as the same one.
+//!
+//! The cell is generic over the link's `Endpoint`, so one cell runs on either body, and it starts
+//! no thread, runtime or program: [`Cell::start`] hands the caller its [`Life`] to drive. It
+//! answers one question over a link, on the label [`LABEL`]: describe yourself. See [`ask()`].
+//!
+//! Ports, plugs, wires, walls, rooms and meters are other layers. A cell is not found by its name.
+
+mod ask;
+mod cell;
+mod description;
+mod error;
+mod home;
+mod life;
+
+pub use ask::ask;
+pub use cell::Cell;
+pub use description::{Description, LIMIT};
+pub use error::{Error, Fault, Result};
+#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+pub use home::FolderHome;
+pub use home::{Home, MemoryHome};
+pub use life::Life;
+
+/// The protocol label of the one question a cell answers.
+pub const LABEL: &str = "conky/cell/1";
+
+#[cfg(test)]
+mod tests {
+    /// The number of connections a cell holds at once is a constant of this layer.
+    #[test]
+    fn a_cell_holds_at_most_thirty_two_connections() {
+        assert_eq!(crate::life::MAX_HELD, 32);
+    }
+}

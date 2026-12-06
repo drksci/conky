@@ -266,6 +266,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "conky-cell"
+version = "0.0.0"
+dependencies = [
+ "conky-link",
+ "getrandom 0.4.3",
+ "tokio",
+]
+
+[[package]]
 name = "conky-link"
 version = "0.0.0"
 dependencies = [

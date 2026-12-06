@@ -1455,6 +1455,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0079-a-budget-counts-as-it-goes](../decisions/0079-a-budget-counts-as-it-goes.md) | accepted | [`place.runtime.budget`](#place.runtime.budget) |
 | [0080-an-example-may-show-its-film](../decisions/0080-an-example-may-show-its-film.md) | accepted | - |
 | [0081-the-core-is-rebuilt-in-rust-layer-by-layer](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | accepted | [`part.core.rust`](#part.core.rust), [`law.vault.golden`](#law.vault.golden) |
+| [0082-a-cell-is-a-key-with-a-name-kept-at-home](../decisions/0082-a-cell-is-a-key-with-a-name-kept-at-home.md) | accepted | [`part.core.rust`](#part.core.rust) |
 
 ### Unplaced
 
@@ -1488,6 +1489,7 @@ Found in the documents and fitting no row above.
 | results publish themselves | [0032-results-publish-themselves.md](../decisions/0032-results-publish-themselves.md) | A benchmark's charts, data, results page and README block are generated from the run files by one command and never edited by hand. |
 | rules outside conky | [0002-git-is-the-store.md](../decisions/0002-git-is-the-store.md) | Rules are not enforced on commits made outside conky, and removing the last commit is not detectable from one copy. Verify does not evaluate rules. |
 | standing | [standing.md](../ideas/standing.md) | A measure of how much each page matters now, which orders what is listed within a space. It needs the members list ordered by a field. |
+| the cell is a key with a name, kept at home | [0082-a-cell-is-a-key-with-a-name-kept-at-home.md](../decisions/0082-a-cell-is-a-key-with-a-name-kept-at-home.md) | The cell, layer 1 of the Rust core, is one keyed, named thing whose description travels and whose secret stays in a home on the machine, and that answers one question over the link. |
 | the core is rebuilt layer by layer | [0081-the-core-is-rebuilt-in-rust-layer-by-layer.md](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | The Rust core is built from the ground up, one architectural layer at a time, each specified first as an OpenSpec change and made solid before the layer above starts. |
 | the docs site | [0073-the-docs-are-a-site-served-from-docs.md](../decisions/0073-the-docs-are-a-site-served-from-docs.md) | The documentation is a docsify site served by GitHub Pages from docs/ on main, laid out like a GitHub repository page, with pages that stay plain Markdown. |
 | the five pens are the chart theme's five colours | [0061-figures-take-the-chart-themes-colours.md](../decisions/0061-figures-take-the-chart-themes-colours.md) | The five pens in the token file are the five series colours of the Minty chart template, in its order; the dark value of a pen is the colour itself and the light value is that colour darkened by one stated rule, and a pen draws marks and lines only, never words. |
