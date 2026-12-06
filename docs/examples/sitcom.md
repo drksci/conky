@@ -62,7 +62,7 @@ A short list of rules picks the next speaker from the lines so far: the clerk op
 
 ### The rules of the room
 
-Three rules sit on the office, and conky evaluates them on every line. A line begins with whom it is said to, chosen from who is on stage. The words keep to thirty. A line that uses a term on a list of things not said here is refused: real people, existing shows and their characters, words a broadcaster would bleep. A refused line is asked again once, and a second refusal leaves the character silent for that turn. Every ask is counted, and a scene stops when the card's budget is spent.
+Three rules sit on the office, and conky evaluates them on every line. A line begins with whom it is said to, chosen from who is on stage. The words keep to thirty. A line that uses a term from a fixed list of things not said here is refused. The list holds names of real people, existing shows and their characters, and words a broadcaster would bleep. A refused line is asked again once, and a second refusal leaves the character silent for that turn. Apart from the rules, every ask is counted, and a scene stops when the budget on its card is spent.
 
 ### The film
 
@@ -76,7 +76,7 @@ A scene is a run in the experiment's fixed form: the card that states the trial 
 
 - A stub mind, a stub and not a model, walked the scene and sealed it, and a film was made from the stub walk.
 - Three live scenes were walked on the same seed. The first, on a small model at low effort, spoke all four characters and reached the ending in 34 asks, but its lines repeated each other, and one long speech passed a gap in the length rule. The gap was mended, with a test.
-- On a larger model at low effort, the next scene lost one character to the length rule: his lines ran long, both tries were refused, and he stayed silent. The rule was changed to count only the spoken words and not an action in brackets.
+- On a larger model at low effort, the next scene lost two characters to the length rule: their lines ran long, both tries were refused, and one of them never spoke. The rule was changed to count only the spoken words and not an action in brackets.
 - The third scene, on the larger model, met all eight lines of its checklist in 25 asks. All four spoke and the claimant entered. A character spoken to by name answered at least five times, a callback was heard and the audience laughed five times. The button was reached, the ledger was written, and no kept line ran over thirty words. A film was made from it.
 - Whether it is funny is judged by people watching, not measured.
 
