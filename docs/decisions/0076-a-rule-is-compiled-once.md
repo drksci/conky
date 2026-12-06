@@ -9,7 +9,7 @@ arch:
   - part.rule
 ---
 
-# 0079 A rule is compiled once
+# 0076 A rule is compiled once
 
 ## Context
 
