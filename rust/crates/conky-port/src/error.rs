@@ -98,11 +98,11 @@ pub enum Error {
         /// The inputs the board declares.
         inputs: Vec<String>,
     },
-    /// A port was opened from something that is not a declared output.
+    /// A port was opened from something that is not a declared output or slot.
     NotAnOutput {
         /// The port given.
         port: String,
-        /// The outputs the board declares.
+        /// The outputs and slots the board declares.
         outputs: Vec<String>,
     },
     /// The cell refused the stream.
@@ -204,7 +204,7 @@ impl fmt::Display for Error {
             ),
             Self::NotAnOutput { port, outputs } => write!(
                 f,
-                "`{port}` is not an output the board declares: open from one of the outputs ({}), or declare the port as an `out` port",
+                "`{port}` is not an output or a slot the board declares: open from one of the outputs and slots ({}), or declare the port as an `out` port or a `slot`",
                 names(outputs)
             ),
             Self::Refused {

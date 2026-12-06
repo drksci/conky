@@ -11,13 +11,15 @@
 //! no thread, runtime or program: [`Cell::start`] hands the caller its [`Life`] to drive. It
 //! answers one question over a link, on the label [`LABEL`]: describe yourself. See [`ask()`].
 //!
-//! A layer above adds protocol labels with [`Labels`] and dials from the cell's endpoint with
-//! [`Cell::dial`]. All frontmatter is read and written in [`frontmatter`]. Plugs, wires, walls,
-//! rooms and meters are other layers. A cell is not found by its name.
+//! A layer above adds protocol labels with [`Labels`], dials from the cell's endpoint with
+//! [`Cell::dial`] (a [`Dial`] says whom), reads the description as it is now through a [`Current`]
+//! handle, and rewrites it with [`Cell::rewrite`], which keeps it whole in the home. All frontmatter is read and written in [`frontmatter`]. Wires, walls, rooms
+//! and meters are other layers. A cell is not found by its name.
 
 mod ask;
 mod cell;
 mod description;
+mod dial;
 mod error;
 pub mod frontmatter;
 mod home;
@@ -26,8 +28,9 @@ mod life;
 mod pool;
 
 pub use ask::ask;
-pub use cell::Cell;
+pub use cell::{Cell, Current};
 pub use description::{Description, LIMIT};
+pub use dial::Dial;
 pub use error::{Error, Fault, Result};
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
 pub use home::FolderHome;

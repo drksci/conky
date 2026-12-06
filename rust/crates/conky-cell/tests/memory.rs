@@ -66,7 +66,7 @@ async fn an_answer_that_is_cut_short() {
         })
     };
     let asker = plain(&body, 1, Settings::new()).await;
-    let err = ask(&asker, liar.identity(), &liar.addresses(), DIAL, patience())
+    let err = ask(&asker, dial(liar.identity(), &liar.addresses()), patience())
         .await
         .unwrap_err();
     assert_eq!(err, Error::Link(LinkError::LinkLost));
@@ -90,14 +90,12 @@ async fn a_stalled_asker_and_a_second_one() {
     let second = plain(&body, 3, Settings::new()).await;
     let told = ask(
         &second,
-        cell.identity(),
-        &cell.addresses(),
-        DIAL,
+        dial(cell.identity(), &cell.addresses()),
         patience(),
     )
     .await
     .unwrap();
-    assert_eq!(told, *cell.description());
+    assert_eq!(told, cell.description());
     connection.link().resume();
     cell.stop().await;
     life.await.unwrap();
@@ -122,9 +120,7 @@ async fn the_thirty_third_connection_waits_for_a_place() {
     let waiting = plain(&body, 3, Settings::new()).await;
     let err = ask(
         &waiting,
-        cell.identity(),
-        &cell.addresses(),
-        DIAL,
+        dial(cell.identity(), &cell.addresses()),
         impatience(),
     )
     .await
@@ -134,14 +130,12 @@ async fn the_thirty_third_connection_waits_for_a_place() {
     held.pop().unwrap().close().await;
     let told = ask(
         &waiting,
-        cell.identity(),
-        &cell.addresses(),
-        DIAL,
+        dial(cell.identity(), &cell.addresses()),
         patience(),
     )
     .await
     .unwrap();
-    assert_eq!(told, *cell.description());
+    assert_eq!(told, cell.description());
     cell.stop().await;
     life.await.unwrap();
 }
@@ -204,10 +198,10 @@ async fn a_key_is_never_sent_over_a_link() {
     let body = Watched(mesh, tape.clone());
     let (a, a_life) = running(&body, 0x31, "ada", &[0x32]).await;
     let (b, b_life) = running(&body, 0x32, "bob", &[0x31]).await;
-    a.ask(b.identity(), &b.addresses(), DIAL, patience())
+    a.ask(dial(b.identity(), &b.addresses()), patience())
         .await
         .unwrap();
-    b.ask(a.identity(), &a.addresses(), DIAL, patience())
+    b.ask(dial(a.identity(), &a.addresses()), patience())
         .await
         .unwrap();
     let written = tape.written();
@@ -270,7 +264,7 @@ async fn a_cell_and_its_home_are_printed() {
         Cell::<MemoryEndpoint>::make(home.clone(), "bob", secret(0x41)).unwrap_err(),
         Cell::<MemoryEndpoint>::make(MemoryHome::new(), "", secret(0x41)).unwrap_err(),
         Cell::<MemoryEndpoint>::open(MemoryHome::new()).unwrap_err(),
-        cell.ask(id(2), &[], DIAL, patience()).await.unwrap_err(),
+        cell.ask(dial(id(2), &[]), patience()).await.unwrap_err(),
     ];
     for err in errors {
         for text in [err.to_string(), format!("{err:?}")] {
@@ -300,10 +294,10 @@ async fn nothing_but_the_label_is_answered() {
         .unwrap();
     let mut stream = other.open_stream().await.unwrap();
     stream.finish().await.unwrap();
-    let told = ask(&asker, cell.identity(), &cell.addresses(), DIAL, patience())
+    let told = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap();
-    assert_eq!(told, *cell.description());
+    assert_eq!(told, cell.description());
     cell.stop().await;
     life.await.unwrap();
 }

@@ -2,7 +2,7 @@
 kind: primitive
 title: The cell
 status: current
-date: 2026-12-06
+date: 2026-12-07
 source: maintainers
 ---
 
@@ -51,6 +51,12 @@ The question is the label. The asker opens a stream and finishes it without writ
 
 A layer above registers further protocol labels with `Cell::start_with`, each with an answerer that is handed every admitted connection made for that label, and the cell starts no label that was not registered. A running cell lends its endpoint with `Cell::dial`, so that a layer above dials from the cell's own identity. A stop that arrives while the cell is starting is honoured: the endpoint is closed and the start is refused.
 
+`ask`, `Cell::ask` and `Cell::dial` take a `Dial`: the identity to reach, the addresses to try and the time a dial may take, as one value.
+
+## Rewriting the description
+
+`Cell::rewrite` changes the description of a stopped or running cell. The caller's change is given the description as it is and returns the text of the new one; rewrites of one cell are made one at a time, each from what the last left. The new description must keep `cell: 1`, the identity and the name, have the form of a description and be at most 4096 bytes, or the rewrite is refused and the home and the cell are as they were. The home keeps the new description before the rewrite returns and replaces the old one whole: the memory home replaces its value, and the folder home writes `description.md.new` and renames it over `description.md`, so the folder still holds two files. From then on the cell gives the new description to every asker and, through a `Current` handle, to a layer above. `Cell::description` gives the description by value. A rewrite keeps no history and no rule judges it; a hand edit of `description.md` while the cell runs is read when the cell is next opened.
+
 ## Targets
 
 | Target | The cell and the memory home | The folder home |
@@ -63,4 +69,4 @@ The crate does not make a caller build the link's network body or any `tokio` fe
 
 ## What is not built
 
-Plugs, wires, walls, rooms and meters; ports are [the next layer](port.md). A cell answers one fixed question of its own. It is not found by its name, and a name is not changed. Nothing restarts a cell that stops, nothing prevents two processes from starting one folder's cell at once, and keys are not rotated or used to sign. An admitted asker that never closes holds one of the 32 places.
+Wires, walls, rooms and meters; ports ([the port](port.md)) and plugs ([the plug](plug.md)) stand on this layer. A cell answers one fixed question of its own. It is not found by its name, and a name is not changed. Nothing restarts a cell that stops, nothing prevents two processes from starting one folder's cell at once, and keys are not rotated or used to sign. An admitted asker that never closes holds one of the 32 places.

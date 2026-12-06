@@ -4,29 +4,28 @@ use core::{
     future::{Future, poll_fn},
     pin::pin,
     task::Poll,
-    time::Duration,
 };
 
-use conky_link::{Address, Connection, Endpoint, Identity, StreamReader, StreamWriter};
+use conky_link::{Connection, Endpoint, StreamReader, StreamWriter};
 
-use crate::{Description, Error, LABEL, Result, description::LIMIT};
+use crate::{Description, Dial, Error, LABEL, Result, description::LIMIT};
 
-/// Asks the endpoint that holds the secret of `identity`, at one of `addresses`, to describe
-/// itself, from any endpoint of the link. `within` is the time a dial may take; the whole ask is
-/// raced against `deadline`, a future the caller supplies, so that the cell needs no clock.
+/// Asks the endpoint that `dial` names to describe itself, from any endpoint of the link. The
+/// whole ask is raced against `deadline`, a future the caller supplies, so that the cell needs no
+/// clock.
 ///
 /// A description is accepted only when it is well formed, no longer than 4096 bytes, and names the
 /// identity the link proved for the connection.
 pub async fn ask<E: Endpoint>(
     endpoint: &E,
-    identity: Identity,
-    addresses: &[Address],
-    within: Duration,
+    dial: Dial<'_>,
     deadline: impl Future<Output = ()> + Send,
 ) -> Result<Description> {
     let mut reached = None;
     let told = race(deadline, async {
-        let connection = endpoint.dial(identity, addresses, LABEL, within).await?;
+        let connection = endpoint
+            .dial(dial.identity, dial.addresses, LABEL, dial.within)
+            .await?;
         describe(reached.insert(connection)).await
     })
     .await;

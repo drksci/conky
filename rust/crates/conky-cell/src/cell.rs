@@ -1,13 +1,13 @@
 //! A cell: one keyed, named thing with a life of its own.
 
-use core::{fmt, future::Future, time::Duration};
+use core::{fmt, future::Future};
 use std::sync::{Arc, Mutex};
 
 use conky_link::{Address, Endpoint, Identity, Secret, Settings};
 use tokio::sync::Notify;
 
 use crate::{
-    Description, Error, Home, LABEL, Labels, Life, Result, ask::ask, description::check_name,
+    Description, Dial, Error, Home, LABEL, Labels, Life, Result, ask::ask, description::check_name,
     home::identity_of,
 };
 
@@ -27,8 +27,41 @@ enum State<E> {
 /// body. A cell is stopped when it is made or opened.
 pub struct Cell<E: Endpoint> {
     home: Box<dyn Home>,
-    description: Description,
+    identity: Identity,
+    name: String,
+    current: Current,
+    /// Held across a whole rewrite, so that rewrites are made one at a time.
+    rewriting: Mutex<()>,
     state: Mutex<State<E>>,
+}
+
+/// A handle that reads a cell's description as it is now, which a rewrite may have changed since
+/// the cell was started. The cell's life answers from it, and a layer above that answers its
+/// own label is lent one with [`Cell::current`].
+#[derive(Clone)]
+pub struct Current(Arc<Mutex<Description>>);
+
+impl Current {
+    /// The description as it is now.
+    pub fn description(&self) -> Description {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    fn replace(&self, description: Description) {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = description;
+    }
+}
+
+impl fmt::Debug for Current {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Current({})", self.description())
+    }
 }
 
 impl<E: Endpoint> Cell<E> {
@@ -87,7 +120,10 @@ impl<E: Endpoint> Cell<E> {
     fn stopped(home: Box<dyn Home>, description: Description) -> Self {
         Self {
             home,
-            description,
+            identity: description.identity(),
+            name: description.name().to_owned(),
+            current: Current(Arc::new(Mutex::new(description))),
+            rewriting: Mutex::new(()),
             state: Mutex::new(State::Stopped),
         }
     }
@@ -100,17 +136,55 @@ impl<E: Endpoint> Cell<E> {
 
     /// Who the cell is.
     pub fn identity(&self) -> Identity {
-        self.description.identity()
+        self.identity
     }
 
     /// What the cell is called.
     pub fn name(&self) -> &str {
-        self.description.name()
+        &self.name
     }
 
-    /// What the cell is: the same running or stopped.
-    pub fn description(&self) -> &Description {
-        &self.description
+    /// What the cell is: the same running or stopped, until it is rewritten. Given by value, at
+    /// most 4096 bytes, since a rewrite can replace it at any time.
+    pub fn description(&self) -> Description {
+        self.current.description()
+    }
+
+    /// A handle that reads the description as it is now, for a layer above that answers its own
+    /// label.
+    pub fn current(&self) -> Current {
+        self.current.clone()
+    }
+
+    /// Rewrites the description, whether the cell is stopped or running. `change` is given the
+    /// description as it is and returns the text of the new one. Rewrites of one cell are made
+    /// one at a time, each from what the last left. The new description must keep `cell: 1`, the
+    /// identity and the name, have the form of a description and be at most 4096 bytes. It is
+    /// kept in the home before this returns, and given to every asker from then on. A refused
+    /// rewrite leaves the home and the cell as they were. A rewrite is not a signed write and
+    /// keeps no history, and no rule judges it.
+    pub fn rewrite(&self, change: impl FnOnce(&Description) -> Result<String>) -> Result<()> {
+        let _one_at_a_time = self
+            .rewriting
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let now = self.current.description();
+        let text = change(&now)?;
+        let refused = |why: String| Error::BadRewrite { why };
+        let new = Description::from_text(text.as_bytes()).map_err(|e| match e {
+            Error::BadDescription(fault) => refused(fault.to_string()),
+            Error::TooLong { limit } => refused(format!("it is longer than {limit} bytes")),
+            other => other,
+        })?;
+        if new.identity() != self.identity {
+            return Err(refused("it names another identity".into()));
+        }
+        if new.name() != self.name {
+            return Err(refused("it names another name".into()));
+        }
+        self.home.rewrite(&new)?;
+        self.current.replace(new);
+        Ok(())
     }
 
     /// Where the cell can be dialled; empty while it is stopped.
@@ -173,12 +247,14 @@ impl<E: Endpoint> Cell<E> {
                 Ok(endpoint) => {
                     let endpoint = Arc::new(endpoint);
                     let stop = Arc::new(Notify::new());
-                    let text: Arc<[u8]> = self.description.to_text().into_bytes().into();
                     *state = State::Running {
                         endpoint: endpoint.clone(),
                         stop: stop.clone(),
                     };
-                    (Ok(Life::new(endpoint, stop, text, labels)), None)
+                    (
+                        Ok(Life::new(endpoint, stop, self.current.clone(), labels)),
+                        None,
+                    )
                 }
                 Err(e) => {
                     *state = State::Stopped;
@@ -218,20 +294,13 @@ impl<E: Endpoint> Cell<E> {
         }
     }
 
-    /// For a layer above: dials the endpoint that holds the secret of `identity`, at one of
-    /// `addresses`, for `label`, from the cell's own endpoint, so that the other end is shown the
-    /// cell's identity. `within` is the time a dial may take. A cell that is not running refuses.
-    /// A refusal by the link keeps its meaning.
-    pub async fn dial(
-        &self,
-        identity: Identity,
-        addresses: &[Address],
-        label: &str,
-        within: Duration,
-    ) -> Result<E::Connection> {
+    /// For a layer above: dials the endpoint that `dial` names, for `label`, from the cell's own
+    /// endpoint, so that the other end is shown the cell's identity. A cell that is not running
+    /// refuses. A refusal by the link keeps its meaning.
+    pub async fn dial(&self, dial: Dial<'_>, label: &str) -> Result<E::Connection> {
         let endpoint = self.endpoint()?;
         endpoint
-            .dial(identity, addresses, label, within)
+            .dial(dial.identity, dial.addresses, label, dial.within)
             .await
             .map_err(Error::Link)
     }
@@ -239,13 +308,11 @@ impl<E: Endpoint> Cell<E> {
     /// From a running cell: the description of another. See [`ask`](crate::ask()).
     pub async fn ask(
         &self,
-        identity: Identity,
-        addresses: &[Address],
-        within: Duration,
+        dial: Dial<'_>,
         deadline: impl Future<Output = ()> + Send,
     ) -> Result<Description> {
         let endpoint = self.endpoint()?;
-        ask(&*endpoint, identity, addresses, within, deadline).await
+        ask(&*endpoint, dial, deadline).await
     }
 
     /// Stops the cell: the endpoint is closed and the life ends. Stopping a stopped cell does
@@ -281,6 +348,6 @@ impl<E: Endpoint> fmt::Debug for Cell<E> {
 
 impl<E: Endpoint> fmt::Display for Cell<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.description)
+        write!(f, "{}", self.current.description())
     }
 }

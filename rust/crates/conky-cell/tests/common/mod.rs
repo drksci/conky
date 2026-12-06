@@ -13,7 +13,7 @@ use std::{
     time::Duration,
 };
 
-use conky_cell::{Cell, Life, MemoryHome};
+use conky_cell::{Cell, Dial, Life, MemoryHome};
 use conky_link::{
     Address, Endpoint, Identity, Secret, Settings,
     memory::{MemoryEndpoint, Mesh},
@@ -43,6 +43,20 @@ pub async fn impatience() {
 }
 
 pub const DIAL: Duration = Duration::from_secs(5);
+
+/// A dial of an identity at addresses, taking the time `DIAL` allows.
+pub fn dial(identity: Identity, addresses: &[Address]) -> Dial<'_> {
+    dial_within(identity, addresses, DIAL)
+}
+
+/// A dial of an identity at addresses, taking the time given.
+pub fn dial_within(identity: Identity, addresses: &[Address], within: Duration) -> Dial<'_> {
+    Dial {
+        identity,
+        addresses,
+        within,
+    }
+}
 
 /// What differs between the bodies: how an endpoint is opened and where nothing listens.
 pub trait Body: Sync {

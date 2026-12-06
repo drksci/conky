@@ -143,6 +143,13 @@ Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an 
 | `answerer` | What is handed each stream opened to an input, with the port's name and the opener's proven identity. |
 | `conky/port/1` | The protocol label on which a port is opened: the first line of a stream names a port and a type, and the cell answers `ok` or refuses with a reason and its description. |
 | `conky/cell/1` | The protocol label of the one question a cell answers: describe yourself. |
+| `plug` | A cell's identity and one of its ports, written `<identity>/<port>`, kept as the key `plug` on a slot's entry in the `ports` field: what fills the slot ([the plug](../primitives/plug.md)). A slot with no `plug` key is empty. |
+| `unplug` | Empty a slot by removing its `plug` line from the cell's description. A slot that holds no plug is left alone. |
+| `replug` | Point a slot that is plugged at another port by replacing its `plug` line; it takes effect at the cell's next open of the slot. |
+| `default` | The key of a slot's entry that says what the slot gives when nothing answers it, written once; its one value is `none`, and an entry with no `default` key has it. |
+| `none` | A slot's default: nothing answers, and the open says why. |
+| `rewrite` | A change of a cell's description through the cell, stopped or running, one at a time and kept whole in its home. It keeps `cell: 1`, the identity and the name, has no history and is judged by no rule. |
+| `Dial` | The identity to reach, the addresses to try and the time a dial may take, as one value, used by the cell's and the port's calls that dial. |
 | `rule` | An expression the runtime evaluates before a write is kept. |
 | `event` | A commit: one write or one refusal. In a rule it is the write being judged, with `kind`, `by`, `reason` and `id`; in a watch it is the event reacted to. |
 | `seal` | The signature on an event. |

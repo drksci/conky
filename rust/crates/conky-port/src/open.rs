@@ -1,14 +1,13 @@
-//! Listing and opening: from a bare endpoint, and from a running cell's output.
+//! Listing and opening: from a bare endpoint, and from a running cell's output or slot.
 
 use core::{
     future::{Future, poll_fn},
     pin::pin,
     task::Poll,
-    time::Duration,
 };
 
-use conky_cell::{Cell, Description, LIMIT, ask};
-use conky_link::{Address, Connection, Endpoint, Identity, Stream, StreamReader, StreamWriter};
+use conky_cell::{Cell, Description, Dial, LIMIT, ask};
+use conky_link::{Connection, Endpoint, Stream, StreamReader, StreamWriter};
 
 use crate::{
     Board, Error, Kind, LABEL, MAX_ANSWER_LINE, Reason, Result,
@@ -25,75 +24,68 @@ pub struct Opened<C: Connection> {
     pub connection: C,
 }
 
-/// The board of the cell that holds the secret of `identity`, at one of `addresses`, asked from
-/// any endpoint of the link. It is read from the description the cell gives on `conky/cell/1`,
-/// checked as the cell layer checks it. A cell that declares no ports gives the empty board.
+/// The board of the cell `dial` names, asked from any endpoint of the link. It is read from the
+/// description the cell gives on `conky/cell/1`, checked as the cell layer checks it. A cell that
+/// declares no ports gives the empty board.
 pub async fn ports_of<E: Endpoint>(
     endpoint: &E,
-    identity: Identity,
-    addresses: &[Address],
-    within: Duration,
+    dial: Dial<'_>,
     deadline: impl Future<Output = ()> + Send,
 ) -> Result<Board> {
-    let description = ask(endpoint, identity, addresses, within, deadline).await?;
+    let description = ask(endpoint, dial, deadline).await?;
     Board::of(&description)
 }
 
-/// Opens the port `port` of the cell that holds the secret of `identity`, naming the type
-/// `type_label`, from a bare endpoint of the link. On `ok` the stream is given. When the cell
-/// refuses, the error says why and holds the board the cell gave. `within` is the time a dial
-/// may take; the whole is raced against `deadline`.
-#[allow(clippy::too_many_arguments)]
+/// Opens the port `port` of the cell `dial` names, naming the type `type_label`, from a bare
+/// endpoint of the link. On `ok` the stream is given. When the cell refuses, the error says why
+/// and holds the board the cell gave. The whole is raced against `deadline`.
 pub async fn open<E: Endpoint>(
     endpoint: &E,
-    identity: Identity,
-    addresses: &[Address],
+    dial: Dial<'_>,
     port: &str,
     type_label: &str,
-    within: Duration,
     deadline: impl Future<Output = ()> + Send,
 ) -> Result<Opened<E::Connection>> {
     check_name(port)?;
     check_type(type_label)?;
     let dialling = async {
         endpoint
-            .dial(identity, addresses, LABEL, within)
+            .dial(dial.identity, dial.addresses, LABEL, dial.within)
             .await
             .map_err(Error::from)
     };
     open_on(dialling, port, type_label, deadline).await
 }
 
-/// Opens the port `port` of another cell from `output`, one of the running cell's own outputs.
-/// The type sent is the type the cell's board declares for that output. An output the board does
-/// not declare is refused before any dial.
-#[allow(clippy::too_many_arguments)]
+/// Opens the port `port` of the cell `dial` names from `from`, one of the running cell's own
+/// outputs or slots. The type sent is the type the cell's board declares for that port. A port
+/// the board does not declare as an output or a slot is refused before any dial.
 pub async fn open_from<E: Endpoint>(
     cell: &Cell<E>,
-    output: &str,
-    identity: Identity,
-    addresses: &[Address],
+    from: &str,
+    dial: Dial<'_>,
     port: &str,
-    within: Duration,
     deadline: impl Future<Output = ()> + Send,
 ) -> Result<Opened<E::Connection>> {
-    let board = Board::of(cell.description())?;
-    let Some(output) = board.of_kind(Kind::Out).find(|p| p.name() == output) else {
+    let board = Board::of(&cell.description())?;
+    let Some(from) = board
+        .ports()
+        .iter()
+        .find(|p| p.name() == from && matches!(p.kind(), Kind::Out | Kind::Slot))
+    else {
         return Err(Error::NotAnOutput {
-            port: output.to_owned(),
+            port: from.to_owned(),
             outputs: board
-                .of_kind(Kind::Out)
+                .ports()
+                .iter()
+                .filter(|p| matches!(p.kind(), Kind::Out | Kind::Slot))
                 .map(|p| p.name().to_owned())
                 .collect(),
         });
     };
     check_name(port)?;
-    let dialling = async {
-        cell.dial(identity, addresses, LABEL, within)
-            .await
-            .map_err(Error::from)
-    };
-    open_on(dialling, port, output.type_label(), deadline).await
+    let dialling = async { cell.dial(dial, LABEL).await.map_err(Error::from) };
+    open_on(dialling, port, from.type_label(), deadline).await
 }
 
 /// Dials, opens a stream, writes the first line and reads the answer, all raced against the

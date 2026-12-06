@@ -32,7 +32,7 @@ ports:
 I keep the door.
 ```
 
-The board is the `ports` field of the cell's description. It is fixed when the cell is made and is read from the description each time the cell is opened or started. A cell with no field has the empty board. A reader skips a key of an entry it does not know. Whoever may ask a cell to describe itself learns its board from the same answer: there is no second listing.
+The board is the `ports` field of the cell's description. It is read from the description when the cell is started. A cell with no field has the empty board. A reader skips a key of an entry it does not know. Whoever may ask a cell to describe itself learns its board from the same answer: there is no second listing.
 
 ## One protocol, one first line
 
@@ -46,7 +46,7 @@ cell:    ok\n                    then the answerer's bytes
 
 The cell checks in a fixed order and the first failure is the reason: `malformed`, `unknown`, `kind`, `type`, `unanswered`. A refusal carries the description, so the opener is told which ports exist. After `ok` the stream is the answerer's, and the cell adds nothing and frames nothing. No byte reaches an answerer before `ok`.
 
-A running cell opens a port of another cell only from one of its own outputs, and sends that output's declared type. A bare endpoint of the link, which has no board, names the type itself.
+A running cell opens a port of another cell only from one of its own outputs or slots, and sends that port's declared type. A bare endpoint of the link, which has no board, names the type itself. `ports_of`, `open` and `open_from` take a `Dial`, the identity, addresses and time of a dial as one value. A refusal carries the cell's description as it is when the stream is refused, the same bytes an asker on `conky/cell/1` then receives, and not a copy taken when the cell was started; the board the cell enforces is still the one read when it started.
 
 ## Targets
 
@@ -62,7 +62,7 @@ The crate uses no file, clock, randomness or runtime of its own, and `scripts/ch
 
 | Layer | What it adds on this board | What this layer does in its place |
 |---|---|---|
-| Plug | What fills a slot, a default for an empty one, re-pointing | A slot is declared and listed; a stream to it is refused with `kind` |
+| Plug ([the plug](plug.md), built) | What fills a slot, a default for an empty one, re-pointing | A slot is filled by a `plug` key on its entry, and a running cell opens it with `open_slot` |
 | Wire | An output bound to an input as a list of hops; messages in a stream | The caller names the destination each time; a stream is bytes; each open dials |
 | Wall | Cells inside a cell; a crossing allowed or refused at a named socket | No nesting; admission is by identity for the whole cell |
 | Room | A component as what answers at a port, able to reach only its ports; a type that can be checked | An answerer is unconfined Rust code; a type is a label |
@@ -70,4 +70,4 @@ The crate uses no file, clock, randomness or runtime of its own, and `scripts/ch
 
 ## What is not built
 
-Slots hold nothing. An output is bound to nothing. A stream is not framed into messages and carries no hops. A type is a name: the bytes on a stream are not checked against it. Admission is the link's, for the whole cell, not for each port. "Nothing enters or leaves a cell except through a port" is true of the cell's endpoint, not of the process: an answerer is Rust code the caller gives, and nothing confines it. The board cannot change after the cell is made, since a change is a write and writes arrive with the page. An admitted opener can hold streams open, and thirty-two on a connection and thirty-two connections stop a cell answering anyone else.
+A slot is filled only by the plug layer's key; a stream opened to a slot is still refused with `kind`. An output is bound to nothing. A stream is not framed into messages and carries no hops. A type is a name: the bytes on a stream are not checked against it. Admission is the link's, for the whole cell, not for each port. "Nothing enters or leaves a cell except through a port" is true of the cell's endpoint, not of the process: an answerer is Rust code the caller gives, and nothing confines it. The board is read when the cell starts: a rewrite that changes the `ports` field is not enforced until the cell is started again, and the plug layer rewrites only `plug` lines. An admitted opener can hold streams open, and thirty-two on a connection and thirty-two connections stop a cell answering anyone else.

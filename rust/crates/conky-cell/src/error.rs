@@ -38,6 +38,8 @@ pub enum Fault {
     NotASequence,
     /// The description would be longer than the limit.
     TooLong,
+    /// The block sequence has no entry at this index.
+    NoSuchEntry(usize),
     /// The text is not YAML: what the reader said.
     NotYaml(String),
 }
@@ -91,6 +93,16 @@ pub enum Error {
     CannotWrite {
         /// The file or folder.
         path: String,
+    },
+    /// The description could not be rewritten in its home.
+    CannotRewrite {
+        /// The file that could not be written.
+        path: String,
+    },
+    /// A rewrite is refused.
+    BadRewrite {
+        /// What is wrong with it.
+        why: String,
     },
     /// A file could not be read.
     CannotRead {
@@ -171,6 +183,7 @@ impl fmt::Display for Fault {
                 "the lines are not a block sequence of block mappings, each entry beginning `- key: value`",
             ),
             Self::TooLong => f.write_str("the description would be longer than the limit"),
+            Self::NoSuchEntry(at) => write!(f, "the sequence has no entry {at}"),
             Self::NotYaml(why) => write!(f, "the frontmatter is not YAML ({why})"),
         }
     }
@@ -218,6 +231,14 @@ impl fmt::Display for Error {
             Self::CannotWrite { path } => write!(
                 f,
                 "{path} could not be written: name a folder that can be written, or use the memory home"
+            ),
+            Self::CannotRewrite { path } => write!(
+                f,
+                "{path} could not be written: make the folder writable, or use the memory home; the cell still gives the description it had"
+            ),
+            Self::BadRewrite { why } => write!(
+                f,
+                "the rewrite is refused ({why}): a rewrite keeps `cell: 1`, the cell's identity and its name, has the form of a description and is at most 4096 bytes, so change what is given"
             ),
             Self::CannotRead { path } => write!(
                 f,

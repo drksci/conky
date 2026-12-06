@@ -48,12 +48,14 @@ suite!(
     each_answerer_gets_its_own_streams,
     an_opener_that_is_not_admitted,
     from_an_output_to_an_input,
+    from_a_slot_to_an_input,
     opening_from_a_port_that_is_not_an_output,
     an_output_of_another_type,
     opening_from_a_stopped_cell,
     two_streams_on_one_connection,
     an_endpoint_that_has_no_board,
     an_error_after_a_refusal,
+    a_refusal_after_a_rewrite,
 );
 
 // The second process. The child half does nothing unless the parent started it with CONKY_PORT.
@@ -103,13 +105,13 @@ async fn port_child() {
     println!("PORT-ADDRESSES {}", addresses(&cell));
     println!(
         "PORT-BOARD {}",
-        Board::of(cell.description()).unwrap().listing().join("|")
+        Board::of(&cell.description()).unwrap().listing().join("|")
     );
     if !ask_of.is_empty() {
         let words: Vec<&str> = ask_of.split(' ').collect();
         let identity = Identity::from_text(words[0]).unwrap();
         let at: Vec<Address> = words[1..].iter().map(|a| Address::from_text(*a)).collect();
-        let told = cell.ask(identity, &at, DIAL, patience()).await.unwrap();
+        let told = cell.ask(dial(identity, &at), patience()).await.unwrap();
         println!(
             "PORT-ASKED {}",
             Board::of(&told).unwrap().listing().join("|")
@@ -202,7 +204,7 @@ async fn a_cell_lists_its_ports_to_another_cell() {
     // Bob listed Ada's ports, and Ada lists Bob's.
     let expected = board().listing().join("|");
     assert_eq!(bob.said("PORT-ASKED ").await, expected);
-    let told = ada.ask(id(2), &at, DIAL, patience()).await.unwrap();
+    let told = ada.ask(dial(id(2), &at), patience()).await.unwrap();
     assert_eq!(Board::of(&told).unwrap(), board());
     assert!(bob.finish().await);
     ada.stop().await;
@@ -235,7 +237,7 @@ async fn the_board_comes_back_in_another_process() {
     // The board the second process read from the opened cell's description, and the one an asker
     // is given, are the board the cell was made with.
     assert_eq!(carol.said("PORT-BOARD ").await, board().listing().join("|"));
-    let told = ports_of(&asker, id(5), &at, DIAL, patience())
+    let told = ports_of(&asker, dial(id(5), &at), patience())
         .await
         .unwrap();
     assert_eq!(told, board());

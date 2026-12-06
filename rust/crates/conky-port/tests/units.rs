@@ -121,7 +121,7 @@ fn a_cell_is_made_with_a_board() {
     ];
     let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
     assert_eq!(cell.description().to_text(), text);
-    assert_eq!(Board::of(cell.description()).unwrap(), board);
+    assert_eq!(Board::of(&cell.description()).unwrap(), board);
 }
 
 #[test]
@@ -224,14 +224,14 @@ fn the_board_comes_back_from_the_home() {
     .unwrap();
     let opened = MemoryCell::open(FolderHome::at(scratch.path())).unwrap();
     assert_eq!(opened.description(), made.description());
-    assert_eq!(Board::of(opened.description()).unwrap(), board());
+    assert_eq!(Board::of(&opened.description()).unwrap(), board());
     assert_eq!(opened.description().body(), "I keep the door.\n");
 }
 
 #[test]
 fn a_description_with_no_ports_field() {
     let cell = MemoryCell::make(MemoryHome::new(), "ada", secret(1)).unwrap();
-    assert_eq!(Board::of(cell.description()).unwrap(), Board::default());
+    assert_eq!(Board::of(&cell.description()).unwrap(), Board::default());
     let made: MemoryCell =
         make(MemoryHome::new(), "ada", secret(1), &Board::default(), "").unwrap();
     assert_eq!(made.description(), cell.description());
