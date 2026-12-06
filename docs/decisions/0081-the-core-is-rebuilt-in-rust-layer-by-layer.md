@@ -31,7 +31,7 @@ arch:
 - Runtime and harness primitives are Rust. What sits behind a contract and is plugged in by a page (a model adapter, a connector, a store backend) is userland and may be written in any language.
 - Every entity is a cell, built with the lightest body that holds it: a page where a page is enough, a program in a room only where one is needed.
 - Tests stay light and fast. A layer's unit tests run in seconds, and the full check runs once per landing.
-- The six crates for the record are accepted dependencies: `gix-hash`, `gix-object`, `gix-odb`, `gix-pack`, `gix-ref` and `ssh-key`. The umbrella `gix` crate is not taken, because it is far larger and still lacks bundles and signing, and `git2` is not taken, because it binds the C library libgit2 and so closes the browser. Each later layer names its own crates when it is specified.
+- The six crates for the record are accepted dependencies: `gix-hash`, `gix-object`, `gix-odb`, `gix-pack`, `gix-ref` and `ssh-key`. The umbrella `gix` crate is not taken, because it is far larger and still lacks bundles and signing, and `git2` is not taken, because it binds the C library libgit2 and so closes the browser. Each later layer names its own crates when it is specified. The link layer, the lowest, takes `iroh` behind a feature for its network body, `ed25519-dalek` for identities and the `sync` part of `tokio`; the layer above it never has to build `iroh`.
 
 ## The order of the layers
 
