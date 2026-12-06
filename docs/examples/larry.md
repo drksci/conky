@@ -12,11 +12,11 @@ source: maintainers
 
 A character is told it is a man out alone for the evening in a town it does not know, with a wallet and nothing else to do. What it is wired to is a 1987 point-and-click adventure with a text parser, run on ScummVM's AGI engine (GPL-3.0-or-later), patched so that the interpreter itself answers one JSON line with one JSON line. Game time moves only when asked. A stub game that needs no game data answers the same protocol, so the path can be walked before any game is involved.
 
-The example tests whether a character can be bound to a game through the game's own interface. It presses an arrow key, stops, waits, or types a short command on the game's own line, as a player could. Nothing in the runtime changes for it.
+The example tests whether a character can play a game through the game's own interface. It presses an arrow key, stops, waits, or types a short command on the game's own line, as a player could. The runtime needed no change for it.
 
 
 > [!WARNING]
-> The full run needs a copy of Leisure Suit Larry in the Land of the Lounge Lizards (1987), which is not distributed. The example's code and records live outside this repository, and it is not runnable from here. This page describes it and says what is not yet done, including that no model has played it yet.
+> The full run needs a copy of Leisure Suit Larry in the Land of the Lounge Lizards (1987), which is not distributed. The example's code and records live outside this repository, and it is not runnable from here. This page says what is built and what is not. No model has played it yet.
 
 
 <p align="center"><img src="../assets/figures/larry.svg" alt="On the left, a street front with a lit doorway and a small figure, a command line reading look at the bartender and a narrator box that answers. On the right, five boxes joined by arrows: the engine with its hook, the host, the connector with its codec, the character page with its scene and choices, and a rule that refuses any answer that is not a choice or a short Say line." width="760"></p>
@@ -29,8 +29,8 @@ Schematic: the fiction on the left, the wiring on the right. The street is an or
 
 This page descends from the root philosophy (see [philosophy](../philosophy.md)) and the edge layer ([the edge](../primitives/edge.md)).
 
-- **Few parts, much said.** The binding is one patched engine, one host, one connector and one table. Nothing in the runtime was added for it.
-- **A connector holds no state.** The interpreter knows where the man stands. The connector reads it, writes it as pages, and performs what the character chose.
+- **Few parts, much said.** The binding is one patched engine, one host, one connector and one table. The runtime gained nothing for it.
+- **A connector holds no state.** The interpreter knows where the man stands. The connector writes that down as pages and performs what the character chose.
 - **Limits, not plans.** The character may do only what a player could. A rule on its page, which conky evaluates, refuses every other answer.
 - **The same hands as a person.** The game's own messages are read to the character word for word, and a reflex dismisses each box with no model call.
 
