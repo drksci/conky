@@ -1448,6 +1448,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0072-an-example-may-tell-an-experiment-story](../decisions/0072-an-example-may-tell-an-experiment-story.md) | accepted | - |
 | [0073-the-docs-are-a-site-served-from-docs](../decisions/0073-the-docs-are-a-site-served-from-docs.md) | accepted | - |
 | [0074-an-anthropic-provider-calls-through-the-official-sdk](../decisions/0074-an-anthropic-provider-calls-through-the-official-sdk.md) | accepted | [`flow.ask.model`](#flow.ask.model) |
+| [0075-a-page-is-parsed-once](../decisions/0075-a-page-is-parsed-once.md) | accepted | [`part.read`](#part.read) |
 
 ### Unplaced
 

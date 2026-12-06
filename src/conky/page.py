@@ -76,7 +76,9 @@ def _bool_is_true_false(base: type) -> type:
     return Strict
 
 
-_Loader = _bool_is_true_false(yaml.SafeLoader)
+# libyaml's C loader reads the same pages several times faster; PyYAML built without it
+# keeps the Python one, so a missing C binding lowers the speed and nothing else.
+_Loader = _bool_is_true_false(getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 _Dumper = _bool_is_true_false(yaml.SafeDumper)
 
 

@@ -32,7 +32,7 @@ Run this before every push. CI runs the same command on every pull request. Whil
 - A model sees its prompt and nothing else. A program that stands in for a model is started in an empty folder with its tools off. (check: `tests/test_command.py`)
 - Rules and measures are pure: no clock, randomness or I/O inside them. (review)
 - A vault travels alone: cloned or bundled anywhere, it verifies, and it holds no private key. (check: `tests/test_laws.py`)
-- Anything built to make a vault faster or nicer to use is derived data: optional, outside the history, rebuildable from the vault alone, and safe to delete. Nothing reads it as the truth. (review: none built yet)
+- Anything built to make a vault faster or nicer to use is derived data: optional, outside the history, rebuildable from the vault alone, and safe to delete. Nothing reads it as the truth. (review: the parsed pages a vault keeps in memory, decision 0075)
 - Data lives in three primitives in open formats: document (Markdown with frontmatter), table (Parquet), stream (append-only log). A change of shape is a forward re-projection. Never write a down-migration or a migration ladder. (review)
 - Anything that runs in the background declares a budget and is metered. (review: not built)
 - Runtime output never enters this repository, except the golden vault fixture under `tests/golden/` and published benchmark results under `docs/results/`. (check: `.gitignore`)
