@@ -34,7 +34,6 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.mypy]
 files = ["src/conky"]
-python_version = "3.11"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
