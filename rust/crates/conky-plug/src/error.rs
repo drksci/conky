@@ -1,5 +1,5 @@
 //! The plug layer's own errors. Each message says what was wrong and what to do next, in one
-//! line. An error about plugging names the port and lists the outputs and slots the board
+//! line. An error about plugging names the port and lists the outputs, slots and wall ports the board
 //! declares, and an error about opening a slot names it and lists the slots.
 
 use core::fmt;
@@ -10,7 +10,7 @@ use conky_port::Kind;
 #[derive(Clone, PartialEq, Eq, Debug)]
 #[non_exhaustive]
 pub enum Misplaced {
-    /// The entry is neither an output's nor a slot's.
+    /// The entry is neither an output's, a slot's nor a wall port's.
     NotFacingOut(Kind),
     /// The value is not a plug.
     NotAPlug(Box<Error>),
@@ -26,8 +26,8 @@ pub enum Error {
         /// Which part is wrong and why.
         why: String,
     },
-    /// A `plug` key is on an entry that is neither an output's nor a slot's, or its value is not a
-    /// plug.
+    /// A `plug` key is on an entry that is neither an output's, a slot's nor a wall port's, or its
+    /// value is not a plug.
     Misplaced {
         /// The port of the entry.
         port: String,
@@ -48,11 +48,12 @@ pub enum Error {
         /// The slots the board declares, each as its short name and its name.
         slots: Vec<String>,
     },
-    /// The port given is not an output or a slot the board declares.
+    /// The port given is not an output, a slot or a wall port the board declares.
     NotFacingOut {
         /// The port given.
         port: String,
-        /// The outputs and the slots the board declares, each as its short name and its name.
+        /// The outputs, the slots and the wall ports the board declares, each as its short name and
+        /// its name.
         ports: Vec<String>,
     },
     /// The description would be longer than the limit with the plug line.
@@ -98,7 +99,10 @@ impl fmt::Display for Misplaced {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotFacingOut(kind) => {
-                write!(f, "the entry is an `{kind}` port, not an output or a slot")
+                write!(
+                    f,
+                    "the entry is an `{kind}` port, not an output, a slot or a wall port"
+                )
             }
             Self::NotAPlug(e) => write!(f, "the value is not a plug ({e})"),
         }
@@ -114,11 +118,11 @@ impl fmt::Display for Error {
             ),
             Self::Misplaced { port, why } => write!(
                 f,
-                "the `plug` of `{port}` is not where it belongs ({why}): only an output's or a slot's entry holds a plug, once, as an identity, `/` and a port's name, so correct the description"
+                "the `plug` of `{port}` is not where it belongs ({why}): only an output's, a slot's or a wall port's entry holds a plug, once, as an identity, `/` and a port's name, so correct the description"
             ),
             Self::BadDefault { port, given } => write!(
                 f,
-                "the default of `{port}` is `{given}`, or is on an `in` entry or written twice: the default of an output or a slot is written once and is `none`, so correct the description"
+                "the default of `{port}` is `{given}`, or is on an `in` entry or written twice: the default of an output, a slot or a wall port is written once and is `none`, so correct the description"
             ),
             Self::NotASlot { port, slots } => write!(
                 f,
@@ -127,7 +131,7 @@ impl fmt::Display for Error {
             ),
             Self::NotFacingOut { port, ports } => write!(
                 f,
-                "`{port}` is not an output or a slot the board declares: plug one of the ports listed ({}), or declare the port as an `out` or a `slot`",
+                "`{port}` is not an output, a slot or a wall port the board declares: plug one of the ports listed ({}), or declare the port as an `out`, a `slot` or a `wall` port",
                 names(ports)
             ),
             Self::TooLong { limit } => write!(

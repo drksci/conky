@@ -181,26 +181,38 @@ pub fn replying<B: Body>(port: &str, log: &Log, reply: &'static [u8]) -> Answere
     Answerers::new().at(port, move |incoming| record(incoming, log.clone(), reply))
 }
 
-/// Starts a cell with its board, admitting the seeds, and drives its life as a task.
+/// Starts a cell with its board, the entries of its inputs admitting the seeds, and drives its
+/// life as a task.
 pub async fn serving<B: Body>(
     body: &B,
     cell: &Cell<B::E>,
     admit: &[u8],
     answerers: Answerers<B::E>,
 ) -> tokio::task::JoinHandle<()> {
-    serving_with(body, cell, admitting(admit), answerers).await
+    let identities: Vec<Identity> = admit.iter().map(|seed| id(*seed)).collect();
+    serving_admitting(body, cell, &identities, answerers).await
 }
 
-/// The same, with the link's settings given.
-pub async fn serving_with<B: Body>(
+/// The same, with the identities that may open the inputs given.
+pub async fn serving_admitting<B: Body>(
     body: &B,
     cell: &Cell<B::E>,
-    settings: LinkSettings,
+    admit: &[Identity],
     answerers: Answerers<B::E>,
 ) -> tokio::task::JoinHandle<()> {
+    if !admit.is_empty() {
+        let board = Board::of(&cell.description()).unwrap();
+        for port in board
+            .ports()
+            .iter()
+            .filter(|p| matches!(p.kind(), Kind::In | Kind::Wall))
+        {
+            conky_port::admit(cell, port.name(), admit).unwrap();
+        }
+    }
     let life = conky_port::start(
         cell,
-        settings,
+        LinkSettings::new(),
         async |secret: &Secret, settings: LinkSettings| body.open(secret, settings).await,
         answerers,
     )

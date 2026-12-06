@@ -18,6 +18,8 @@ pub enum Kind {
     Out,
     /// Something else must fill it.
     Slot,
+    /// A socket in the cell's wall, taking in on one face and giving out on the other.
+    Wall,
 }
 
 impl Kind {
@@ -27,15 +29,17 @@ impl Kind {
             Self::In => "in",
             Self::Out => "out",
             Self::Slot => "slot",
+            Self::Wall => "wall",
         }
     }
 
-    /// Reads a kind: `in`, `out` or `slot`.
+    /// Reads a kind: `in`, `out`, `slot` or `wall`.
     pub fn from_text(text: &str) -> Result<Self> {
         match text {
             "in" => Ok(Self::In),
             "out" => Ok(Self::Out),
             "slot" => Ok(Self::Slot),
+            "wall" => Ok(Self::Wall),
             other => Err(Error::BadKind {
                 given: other.to_owned(),
             }),

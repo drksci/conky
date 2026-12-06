@@ -13,7 +13,7 @@ use std::{
     time::Duration,
 };
 
-use conky_cell::{Cell, Dial, Life, MemoryHome};
+use conky_cell::{Cell, Dial, Life, MemoryHome, frontmatter::write_value, write_identities};
 use conky_link::{
     Address, Endpoint, Identity, Secret, Settings,
     memory::{MemoryEndpoint, Mesh},
@@ -144,15 +144,37 @@ pub fn admitting(seeds: &[u8]) -> Settings {
         .fold(Settings::new(), |settings, seed| settings.admit(id(*seed)))
 }
 
+/// The function handed to a start by a caller that adds nothing to who the cell admits.
+pub fn nothing_more() -> conky_cell::Admitting {
+    Arc::new(|_, list| list)
+}
+
 /// A cell made in a memory home, not started.
 pub fn made<B: Body>(seed: u8, name: &str) -> Arc<Cell<B::E>> {
     Arc::new(Cell::make(MemoryHome::new(), name, secret(seed)).unwrap())
 }
 
-/// Starts a cell on a body, admitting the seeds listed.
+/// Writes `admit` on the cell's description, listing the identities given. None lists no field.
+pub fn admit_identities<E: Endpoint>(cell: &Cell<E>, identities: &[Identity]) {
+    if identities.is_empty() {
+        return;
+    }
+    let line = format!("admit: {}\n", write_value(&write_identities(identities)));
+    cell.rewrite(|description| Ok(description.with_field("admit", &line)?.to_text()))
+        .unwrap();
+}
+
+/// Writes `admit` on the cell's description, listing the seeds.
+pub fn admit_seeds<E: Endpoint>(cell: &Cell<E>, seeds: &[u8]) {
+    let identities: Vec<Identity> = seeds.iter().map(|seed| id(*seed)).collect();
+    admit_identities(cell, &identities);
+}
+
+/// Starts a cell on a body, its description admitting the seeds listed.
 pub async fn started<B: Body>(body: &B, cell: &Cell<B::E>, admit: &[u8]) -> Life {
+    admit_seeds(cell, admit);
     cell.start(
-        admitting(admit),
+        Settings::new(),
         async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
     )
     .await

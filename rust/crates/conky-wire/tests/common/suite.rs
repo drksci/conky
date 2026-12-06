@@ -276,13 +276,7 @@ async fn spec_cells<B: Body>(
     assert_eq!(src.identity().to_text(), SRC_IDENTITY);
     assert_eq!(dst.identity().to_text(), DST_IDENTITY);
     let src_life = serving(body, &src, &[], Answerers::new()).await;
-    let dst_life = serving_with(
-        body,
-        &dst,
-        conky_link::Settings::new().admit(src.identity()),
-        answerers,
-    )
-    .await;
+    let dst_life = serving_admitting(body, &dst, &[src.identity()], answerers).await;
     directory.note(&*dst);
     plug(
         &*src,

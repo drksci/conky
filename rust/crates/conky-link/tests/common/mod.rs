@@ -454,3 +454,41 @@ pub async fn an_endpoint_is_printed<B: Body>(body: &B) {
     assert!(!shown.contains(&secret_hex));
     assert!(!shown.contains("[7, 7, 7"));
 }
+
+pub async fn a_listed_identity_is_dialled<B: Body>(body: &B) {
+    let b = body.open(2, base().admit(id(1))).await;
+    let a = body.open(1, base().dial(id(2))).await;
+    let addrs = b.addresses();
+    let (dialled, _) = tokio::join!(a.dial(b.identity(), &addrs, LABEL, SHORT), b.accept());
+    assert_eq!(dialled.unwrap().remote_identity(), id(2));
+}
+
+pub async fn an_unlisted_identity_is_not_dialled<B: Body>(body: &B) {
+    let b = body.open(2, base().admit(id(1))).await;
+    let c = body.open(3, base().admit(id(1))).await;
+    let a = body.open(1, base().dial(id(2))).await;
+    let addrs = c.addresses();
+    let (err, seen) = tokio::join!(
+        a.dial(c.identity(), &addrs, LABEL, SHORT),
+        tokio::time::timeout(Duration::from_millis(200), c.accept()),
+    );
+    let err = err.unwrap_err();
+    assert!(
+        matches!(&err, Error::NotDialable { identity } if *identity == id(3)),
+        "{err:?}"
+    );
+    assert!(
+        err.to_string()
+            .contains("only the identities its caller listed")
+    );
+    assert!(seen.is_err(), "c saw a connection");
+    drop(b);
+}
+
+pub async fn any_identity_by_default<B: Body>(body: &B) {
+    let c = body.open(3, base().admit(id(1))).await;
+    let a = body.open(1, base()).await;
+    let addrs = c.addresses();
+    let (dialled, _) = tokio::join!(a.dial(c.identity(), &addrs, LABEL, SHORT), c.accept());
+    assert!(dialled.is_ok());
+}

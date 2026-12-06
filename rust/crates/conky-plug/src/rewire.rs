@@ -10,7 +10,7 @@ use crate::{Plug, Result, plugs::not_facing_out};
 const KEY: &str = "plug";
 const FIELD: &str = "ports";
 
-/// Plugs `port`, an output or a slot of `cell`, to `plug`, or re-points it if it was plugged.
+/// Plugs `port`, an output, a slot or a wall port of `cell`, to `plug`, or re-points it if it was plugged.
 /// Only the port's `plug` line changes. The new description is kept in the cell's home before
 /// this returns, and a running cell takes it at its next open of the port. The cell may be
 /// stopped or running.
@@ -18,7 +18,7 @@ pub fn plug<E: Endpoint>(cell: &Cell<E>, port: &str, plug: &Plug) -> Result<()> 
     rewire(cell, port, Some(plug))
 }
 
-/// Empties `port`, an output or a slot of `cell`: its `plug` line is removed. A port that holds
+/// Empties `port`, an output, a slot or a wall port of `cell`: its `plug` line is removed. A port that holds
 /// no plug is left as it is and nothing is rewritten.
 pub fn unplug<E: Endpoint>(cell: &Cell<E>, port: &str) -> Result<()> {
     if !Entry::of(&cell.description(), port)?.plugged {
@@ -55,7 +55,7 @@ fn rewritten(now: &Description, port: &str, plug: Option<&Plug>) -> Result<Strin
     Ok(new.to_text())
 }
 
-/// The entry of an output or a slot in the `ports` field of a description.
+/// The entry of an output, a slot or a wall port in the `ports` field of a description.
 struct Entry {
     board: Board,
     /// The lines under the `ports` field.
@@ -66,12 +66,13 @@ struct Entry {
 }
 
 impl Entry {
-    /// The entry of `port`, or the error that says it is not an output or a slot of the board.
+    /// The entry of `port`, or the error that says it is not an output, a slot or a wall port of the board.
     fn of(description: &Description, port: &str) -> Result<Self> {
         let board = Board::of(description)?;
         if !board
             .of_kind(Kind::Out)
             .chain(board.of_kind(Kind::Slot))
+            .chain(board.of_kind(Kind::Wall))
             .any(|p| p.name() == port)
         {
             return Err(not_facing_out(&board, port));

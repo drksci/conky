@@ -32,7 +32,8 @@ use tokio::sync::{
 
 use crate::{
     Address, Connection, Endpoint, Error, Identity, Result, Secret, Settings, Stream, StreamReader,
-    StreamWriter, settings::Admission,
+    StreamWriter,
+    settings::{Admission, Dialling},
 };
 
 /// The code a refusing endpoint closes a connection with.
@@ -94,6 +95,7 @@ impl ProtocolHandler for Hand {
 pub struct NetworkEndpoint {
     router: Router,
     identity: Identity,
+    dialling: Dialling,
     incoming: AsyncMutex<UnboundedReceiver<NetworkConnection>>,
     closed: AtomicBool,
 }
@@ -119,6 +121,7 @@ impl NetworkEndpoint {
         Ok(Self {
             router: router.spawn(),
             identity: secret.identity(),
+            dialling: settings.dialling(),
             incoming: AsyncMutex::new(rx),
             closed: AtomicBool::new(false),
         })
@@ -258,6 +261,7 @@ impl Endpoint for NetworkEndpoint {
         if self.is_closed() {
             return Err(Error::Closed);
         }
+        self.dialling.check(&identity)?;
         if addresses.is_empty() {
             return Err(Error::NoAddress);
         }

@@ -362,3 +362,78 @@ fn a_field_that_cannot_replace() {
         );
     }
 }
+
+const ADMITTED: &str = "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025";
+
+#[test]
+fn an_admit_field_in_a_description() {
+    let cell = MemoryCell::make_with(
+        MemoryHome::new(),
+        "ada",
+        hex(SECRET),
+        &format!("admit: {ADMITTED}\n"),
+        "",
+    )
+    .unwrap();
+    assert_eq!(
+        cell.description().to_text(),
+        format!("---\ncell: 1\nidentity: {IDENTITY}\nname: ada\nadmit: {ADMITTED}\n---\n")
+    );
+    let read = Description::from_text(cell.description().to_text().as_bytes()).unwrap();
+    assert_eq!(
+        read.admitted(),
+        [conky_link::Identity::from_text(ADMITTED).unwrap()]
+    );
+    // Two identities, the first starting with a digit, so that the value is written quoted.
+    let two = format!("{IDENTITY} {ADMITTED}");
+    let both = read
+        .with_field(
+            "admit",
+            &format!("admit: {}\n", frontmatter::write_value(&two)),
+        )
+        .unwrap();
+    assert_eq!(both.admitted().len(), 2);
+    // No field admits nobody.
+    assert!(
+        Description::new(read.identity(), "ada")
+            .unwrap()
+            .admitted()
+            .is_empty()
+    );
+}
+
+#[test]
+fn an_admit_field_that_is_not_one() {
+    for value in [
+        "ada".to_owned(),
+        format!("{ADMITTED} "),
+        format!("{ADMITTED}  {IDENTITY}"),
+        format!("{ADMITTED} {ADMITTED}"),
+        ADMITTED.to_uppercase(),
+    ] {
+        let text = format!(
+            "---\ncell: 1\nidentity: {IDENTITY}\nname: ada\nadmit: {}\n---\n",
+            frontmatter::write_value(&value)
+        );
+        assert_eq!(
+            Description::from_text(text.as_bytes()).unwrap_err(),
+            Error::BadDescription(Fault::BadAdmit),
+            "{value:?}"
+        );
+        assert!(
+            MemoryCell::make_with(
+                MemoryHome::new(),
+                "ada",
+                hex(SECRET),
+                &format!("admit: {}\n", frontmatter::write_value(&value)),
+                ""
+            )
+            .is_err()
+        );
+    }
+    let err = Description::from_text(
+        format!("---\ncell: 1\nidentity: {IDENTITY}\nname: ada\nadmit: ada\n---\n").as_bytes(),
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("separated by one space"), "{err}");
+}

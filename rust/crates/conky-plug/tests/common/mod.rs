@@ -193,16 +193,34 @@ pub fn recording<B: Body>(port: &str, log: &Log) -> Answerers<B::E> {
     Answerers::new().at(port, move |incoming| record(incoming, log.clone(), b"ok"))
 }
 
-/// Starts a cell with its board, admitting the seeds, and drives its life as a task.
+/// Writes `admit` on every `in` and `wall` entry of the cell, listing the seeds. No seeds
+/// leaves the entries as they are, admitting nobody.
+pub fn admit_ports<E: Endpoint>(cell: &Cell<E>, seeds: &[u8]) {
+    if seeds.is_empty() {
+        return;
+    }
+    let identities: Vec<Identity> = seeds.iter().map(|seed| id(*seed)).collect();
+    let board = Board::of(&cell.description()).unwrap();
+    for port in board
+        .ports()
+        .iter()
+        .filter(|p| matches!(p.kind(), Kind::In | Kind::Wall))
+    {
+        conky_port::admit(cell, port.name(), &identities).unwrap();
+    }
+}
+
+/// Starts a cell with its board, its inputs admitting the seeds, and drives its life as a task.
 pub async fn serving<B: Body>(
     body: &B,
     cell: &Cell<B::E>,
     admit: &[u8],
     answerers: Answerers<B::E>,
 ) -> tokio::task::JoinHandle<()> {
+    admit_ports(cell, admit);
     let life = conky_port::start(
         cell,
-        admitting(admit),
+        LinkSettings::new(),
         async |secret: &Secret, settings: LinkSettings| body.open(secret, settings).await,
         answerers,
     )

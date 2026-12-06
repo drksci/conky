@@ -36,6 +36,8 @@ suite!(
     an_endpoint_that_is_not_a_cell,
     an_asker_that_is_not_admitted,
     nobody_is_admitted_by_default,
+    admission_set_in_code,
+    admitted_by_a_rewrite_while_running,
     a_description_that_names_another_identity,
     an_answer_that_is_too_long,
     a_description_of_the_limit_is_accepted,
@@ -89,9 +91,10 @@ async fn cell_child() {
         ("open", folder) => Cells::open(FolderHome::at(folder)).unwrap(),
         other => panic!("{other:?}"),
     };
+    admit_identities(&cell, &[admit]);
     let life = cell
         .start(
-            Settings::new().admit(admit),
+            Settings::new(),
             async |secret: &Secret, settings: Settings| Network.open(secret, settings).await,
         )
         .await
@@ -208,6 +211,8 @@ async fn opened_and_started_again_in_another_process() {
     let scratch = Scratch::new("another-process");
     let made = Cells::make(FolderHome::at(scratch.path()), "carol", secret(5)).unwrap();
     let asker = plain(&Network, 7, Settings::new()).await;
+    // The folder's description lists the asker, as the second process will find it.
+    admit_identities(&made, &[id(7)]);
     let mut carol = Child2::start(format!("open {};{};", scratch.path().display(), id(7)));
     // The second process opened the same cell from the same folder.
     assert_eq!(
@@ -225,6 +230,12 @@ async fn opened_and_started_again_in_another_process() {
         .await
         .unwrap();
     assert_eq!(told, made.description());
-    assert_eq!(told, Description::new(id(5), "carol").unwrap());
+    assert_eq!(
+        told,
+        Description::new(id(5), "carol")
+            .unwrap()
+            .with_field("admit", &format!("admit: {}\n", id(7)))
+            .unwrap()
+    );
     assert!(carol.finish().await);
 }

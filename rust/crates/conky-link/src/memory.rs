@@ -20,7 +20,8 @@ use tokio::sync::{
 
 use crate::{
     Address, Connection, Endpoint, Error, Identity, Result, Secret, Settings, Stream, StreamReader,
-    StreamWriter, settings::Admission,
+    StreamWriter,
+    settings::{Admission, Dialling},
 };
 
 const SCHEME: &str = "memory:";
@@ -67,6 +68,7 @@ struct EndpointState {
     identity: Identity,
     mesh: Mesh,
     key: u64,
+    dialling: Dialling,
     closed: Mutex<bool>,
     links: Mutex<Vec<Weak<Link>>>,
 }
@@ -90,6 +92,7 @@ impl MemoryEndpoint {
             identity,
             mesh: mesh.clone(),
             key,
+            dialling: settings.dialling(),
             closed: Mutex::new(false),
             links: Mutex::new(Vec::new()),
         });
@@ -163,6 +166,7 @@ impl Endpoint for MemoryEndpoint {
         if self.is_closed() {
             return Err(Error::Closed);
         }
+        self.state.dialling.check(&identity)?;
         if addresses.is_empty() {
             return Err(Error::NoAddress);
         }

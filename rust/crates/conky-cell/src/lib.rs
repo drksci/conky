@@ -28,8 +28,8 @@ mod life;
 mod pool;
 
 pub use ask::ask;
-pub use cell::{Cell, Current};
-pub use description::{Description, LIMIT};
+pub use cell::{Admitting, Cell, Current};
+pub use description::{Description, LIMIT, read_identities, write_identities};
 pub use dial::Dial;
 pub use error::{Error, Fault, Result};
 #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]

@@ -33,6 +33,8 @@ suite!(
     an_endpoint_that_is_not_a_cell,
     an_asker_that_is_not_admitted,
     nobody_is_admitted_by_default,
+    admission_set_in_code,
+    admitted_by_a_rewrite_while_running,
     a_description_that_names_another_identity,
     an_answer_that_is_too_long,
     a_description_of_the_limit_is_accepted,
@@ -145,7 +147,7 @@ async fn an_opened_endpoint_must_be_the_cells() {
     let body = Memory::new();
     let cell = made::<Memory>(1, "ada");
     let err = cell
-        .start(admitting(&[]), async |_: &Secret, settings: Settings| {
+        .start(Settings::new(), async |_: &Secret, settings: Settings| {
             Ok(MemoryEndpoint::open(
                 &body.0,
                 &Secret::from_bytes(secret(9)),
@@ -171,7 +173,7 @@ async fn an_opened_endpoint_must_be_the_cells() {
 async fn a_failed_open_leaves_the_cell_stopped() {
     let cell = made::<Memory>(1, "ada");
     let err = cell
-        .start(admitting(&[]), async |_: &Secret, _: Settings| {
+        .start(Settings::new(), async |_: &Secret, _: Settings| {
             Err::<MemoryEndpoint, _>(LinkError::Closed)
         })
         .await
@@ -279,9 +281,10 @@ async fn nothing_but_the_label_is_answered() {
     // cell's own label still answers.
     let body = Memory::new();
     let cell = made::<Memory>(1, "ada");
+    admit_seeds(&*cell, &[2]);
     let life = cell
         .start(
-            admitting(&[2]).accept_protocol("conky/other/0"),
+            Settings::new().accept_protocol("conky/other/0"),
             async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
         )
         .await

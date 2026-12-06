@@ -19,15 +19,17 @@
 //! rooms and meters are other layers, the plug layer writes what fills a slot or where an output
 //! leads, and the wire layer frames messages on a stream.
 
+mod admit;
 mod answer;
 mod board;
 mod error;
 mod open;
 mod port;
 
-pub use answer::{Answerers, Incoming, start};
+pub use admit::admit;
+pub use answer::{Answerers, Incoming, Refusal, Report, start, start_with};
 pub use board::Board;
-pub use error::{Error, PortsFault, Reason, Result};
+pub use error::{Error, Listed, PortsFault, Reason, Result};
 pub use open::{Opened, open, open_from, ports_of};
 pub use port::{Kind, MAX_NAME, MAX_TYPE, Port};
 

@@ -1,6 +1,7 @@
 //! A board: a cell's complete list of ports, in the standard order.
 
-use conky_cell::{Description, frontmatter};
+use conky_cell::{Description, frontmatter, read_identities};
+use conky_link::Identity;
 
 use crate::{
     Error, Result,
@@ -11,7 +12,8 @@ use crate::{
 /// The field of a description that declares the board.
 const FIELD: &str = "ports";
 
-/// A cell's ports: every `in`, then every `out`, then every `slot`, each kind in declared order.
+/// A cell's ports: every `in`, then every `out`, then every `slot`, then every `wall`, each kind
+/// in declared order.
 /// No two ports share a name. A board may be empty.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Board {
@@ -34,29 +36,17 @@ impl Board {
     }
 
     /// The board a description declares in its `ports` field: none when it has no such field.
-    /// A key of an entry that is not `name`, `kind` or `type` is skipped.
+    /// A key of an entry that is not `name`, `kind`, `type` or `admit` is skipped; `admit` is
+    /// checked and refused where it does not belong.
     pub fn of(description: &Description) -> Result<Self> {
-        let Some(field) = description.field(FIELD) else {
-            return Ok(Self::default());
-        };
-        let bad = |fault| Error::BadPorts(PortsFault::Form(fault));
-        if !field.value.is_empty() {
-            return Err(bad(conky_cell::Fault::NotASequence));
-        }
-        let mut ports = Vec::new();
-        for entry in frontmatter::read_entries(field.under).map_err(bad)? {
-            let get = |key: &'static str| {
-                entry
-                    .iter()
-                    .find(|(k, _)| k == key)
-                    .map(|(_, v)| v.as_str())
-                    .ok_or(Error::BadPorts(PortsFault::Missing(key)))
-            };
-            let (name, kind, type_label) = (get("name")?, get("kind")?, get("type")?);
-            let port = Kind::from_text(kind).and_then(|kind| Port::new(name, kind, type_label));
-            ports.push(port.map_err(|e| Error::BadPorts(PortsFault::Port(Box::new(e))))?);
-        }
-        Self::new(ports).map_err(|e| Error::BadPorts(PortsFault::Port(Box::new(e))))
+        Ok(read(description)?.0)
+    }
+
+    /// Who each `in` and `wall` port of a description admits, by the port's name, in the order
+    /// the entries are written. An entry with no `admit` admits nobody. The key is checked as
+    /// [`Board::of`] checks it.
+    pub fn admitting(description: &Description) -> Result<Vec<(String, Vec<Identity>)>> {
+        Ok(read(description)?.1)
     }
 
     /// The ports in the standard order.
@@ -122,9 +112,64 @@ impl Board {
     }
 }
 
+/// Each `in` or `wall` port's name and the identities its entry admits.
+type Lists = Vec<(String, Vec<Identity>)>;
+
+/// The board of a description, and each `in` or `wall` entry's `admit`.
+fn read(description: &Description) -> Result<(Board, Lists)> {
+    let Some(field) = description.field(FIELD) else {
+        return Ok((Board::default(), Vec::new()));
+    };
+    let bad = |fault| Error::BadPorts(PortsFault::Form(fault));
+    if !field.value.is_empty() {
+        return Err(bad(conky_cell::Fault::NotASequence));
+    }
+    let mut ports = Vec::new();
+    let mut lists = Vec::new();
+    for entry in frontmatter::read_entries(field.under).map_err(bad)? {
+        let get = |key: &'static str| {
+            entry
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v.as_str())
+                .ok_or(Error::BadPorts(PortsFault::Missing(key)))
+        };
+        let (name, kind, type_label) = (get("name")?, get("kind")?, get("type")?);
+        let port = Kind::from_text(kind).and_then(|kind| Port::new(name, kind, type_label));
+        let port = port.map_err(|e| Error::BadPorts(PortsFault::Port(Box::new(e))))?;
+        let admit = |why| {
+            Error::BadPorts(PortsFault::Admit {
+                port: name.to_owned(),
+                why,
+            })
+        };
+        let mut keys = entry.iter().filter(|(k, _)| k == "admit");
+        match (keys.next(), keys.next()) {
+            (None, _) => {
+                if matches!(port.kind(), Kind::In | Kind::Wall) {
+                    lists.push((name.to_owned(), Vec::new()));
+                }
+            }
+            (Some(_), Some(_)) => return Err(admit("it is written twice")),
+            (Some((_, value)), None) => {
+                if !matches!(port.kind(), Kind::In | Kind::Wall) {
+                    return Err(admit("the port takes nothing in"));
+                }
+                let list = read_identities(value).ok_or_else(|| {
+                    admit("it is not identities separated by one space, none twice")
+                })?;
+                lists.push((name.to_owned(), list));
+            }
+        }
+        ports.push(port);
+    }
+    let board = Board::new(ports).map_err(|e| Error::BadPorts(PortsFault::Port(Box::new(e))))?;
+    Ok((board, lists))
+}
+
 fn ports_in_order(ports: impl IntoIterator<Item = Port>) -> Vec<Port> {
     let ports: Vec<Port> = ports.into_iter().collect();
-    [Kind::In, Kind::Out, Kind::Slot]
+    [Kind::In, Kind::Out, Kind::Slot, Kind::Wall]
         .into_iter()
         .flat_map(|kind| ports.iter().filter(move |p| p.kind() == kind).cloned())
         .collect()

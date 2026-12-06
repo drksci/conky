@@ -47,6 +47,13 @@ suite!(
     bytes_behind_a_refused_first_line,
     each_answerer_gets_its_own_streams,
     an_opener_that_is_not_admitted,
+    a_wall_port_is_answered_as_an_input_is,
+    a_wall_port_with_no_answerer,
+    from_a_wall_port_to_an_input,
+    an_opener_the_port_does_not_admit,
+    an_input_with_no_list,
+    admitted_while_running,
+    a_refusal_reported,
     from_an_output_to_an_input,
     from_a_slot_to_an_input,
     opening_from_a_port_that_is_not_an_output,
@@ -65,6 +72,14 @@ type Cells = Cell<NetworkEndpoint>;
 /// What the parent tells the child: `make <seed> <name>` or `open <folder>`, then the identity to
 /// admit, then optionally `<identity> <address>...` of a cell whose ports it is to list.
 const TELL: &str = "CONKY_PORT";
+
+/// Writes `admit` on every input of the child's cell, listing the identity it was told.
+fn admit_ports_to(cell: &Cells, identity: Identity) {
+    let board = Board::of(&cell.description()).unwrap();
+    for port in board.of_kind(conky_port::Kind::In) {
+        conky_port::admit(cell, port.name(), &[identity]).unwrap();
+    }
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn port_child() {
@@ -92,9 +107,10 @@ async fn port_child() {
         ("open", folder) => Cells::open(FolderHome::at(folder)).unwrap(),
         other => panic!("{other:?}"),
     };
+    admit_ports_to(&cell, admit);
     let life = conky_port::start(
         &cell,
-        Settings::new().admit(admit),
+        Settings::new(),
         async |secret: &Secret, settings: Settings| Network.open(secret, settings).await,
         Answerers::new(),
     )

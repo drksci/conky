@@ -39,6 +39,11 @@ pub enum Error {
         /// The identity that refused.
         by: Identity,
     },
+    /// This endpoint was opened to dial only the identities its caller listed, and this is not one.
+    NotDialable {
+        /// The identity that was to be dialled.
+        identity: Identity,
+    },
     /// The endpoint dialled does not accept the protocol label.
     ProtocolRefused {
         /// The label that was refused.
@@ -91,6 +96,10 @@ impl fmt::Display for Error {
             Self::Refused { by } => write!(
                 f,
                 "{by} refused this endpoint: ask its owner to admit this identity, or dial another endpoint"
+            ),
+            Self::NotDialable { identity } => write!(
+                f,
+                "{identity} is not one this endpoint may dial: it was opened to dial only the identities its caller listed, so list this identity when opening it or dial another"
             ),
             Self::ProtocolRefused { label } => write!(
                 f,

@@ -64,12 +64,12 @@ pub enum Why {
     Failed(conky_port::Error),
 }
 
-/// What an open of a slot or an output gave in place of a stream: the default, and why.
+/// What an open of a slot, an output or a wall port gave in place of a stream: the default, and why.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Defaulted {
     /// The port that was opened.
     pub port: String,
-    /// What kind of port it is: an output or a slot.
+    /// What kind of port it is: an output, a slot or a wall port.
     pub kind: Kind,
     /// What the port gives when nothing answers.
     pub default: SlotDefault,
@@ -85,6 +85,7 @@ impl fmt::Display for Defaulted {
         let default = self.default;
         let what = match self.kind {
             Kind::Out => "output",
+            Kind::Wall => "wall port",
             _ => "slot",
         };
         let (Some(plug), Why::Failed(error)) = (&self.tried, &self.why) else {

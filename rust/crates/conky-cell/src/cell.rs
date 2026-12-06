@@ -11,6 +11,10 @@ use crate::{
     home::identity_of,
 };
 
+/// What a layer above adds to who a cell admits at the link: given the description as it is now
+/// and the identities listed so far, it gives the identities listed, with its own added.
+pub type Admitting = Arc<dyn Fn(&Description, Vec<Identity>) -> Vec<Identity> + Send + Sync>;
+
 enum State<E> {
     Stopped,
     /// An endpoint is being opened; `stop_wanted` is set by a stop that arrives meanwhile.
@@ -202,28 +206,43 @@ impl<E: Endpoint> Cell<E> {
 
     /// Starts the cell. `open` opens an endpoint of the body the caller chose from the secret,
     /// which it is given by reference and which is dropped after; `settings` are the link's, with
-    /// the label `conky/cell/1` added and nothing else changed, so only the identities the caller
-    /// admitted are answered. The cell is running when this returns, and answers once the
-    /// returned life is driven.
+    /// the label `conky/cell/1` added and nothing else changed. Settings that admit an identity
+    /// or carry a decision are refused: who a cell admits is written in its description's
+    /// `admit`, and the cell is left stopped. The cell is running when this returns, and answers
+    /// once the returned life is driven.
     pub async fn start(
         &self,
         settings: Settings,
         open: impl AsyncFnOnce(&Secret, Settings) -> conky_link::Result<E>,
     ) -> Result<Life> {
-        self.start_with(settings, open, Labels::new()).await
+        self.start_with(settings, open, Labels::new(), Arc::new(|_, list| list))
+            .await
     }
 
     /// Starts the cell as [`start`](Self::start) does, and also answers each further label a
     /// layer above registers. A label that is the cell's own, or is given twice, is refused and
     /// the cell is left stopped. A stop that arrives while the endpoint is being opened is
     /// honoured: the endpoint is closed and the start is refused.
+    ///
+    /// `admitting` is what a layer above adds to who the cell admits. At each connection the
+    /// link asks the cell, which reads its description as it is then: the identities its
+    /// `admit` field lists, passed to `admitting` to add its own.
     pub async fn start_with(
         &self,
         settings: Settings,
         open: impl AsyncFnOnce(&Secret, Settings) -> conky_link::Result<E>,
         labels: Labels<E>,
+        admitting: Admitting,
     ) -> Result<Life> {
+        if settings.admits_anyone() {
+            return Err(Error::AdmissionInCode);
+        }
         let labels = labels.checked()?;
+        let current = self.current.clone();
+        let settings = settings.decide(move |asker| {
+            let description = current.description();
+            admitting(&description, description.admitted()).contains(asker)
+        });
         let settings = labels.iter().fold(settings, |settings, (label, _)| {
             settings.accept_protocol(label)
         });

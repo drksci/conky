@@ -1,4 +1,4 @@
-//! Every output and slot of a description, known as plugged or empty.
+//! Every output, slot and wall port of a description, known as plugged or empty.
 
 use core::fmt;
 
@@ -10,7 +10,7 @@ use crate::{Error, Misplaced, Plug, Result};
 /// The field of a description that declares the board, and holds each slot's plug.
 const FIELD: &str = "ports";
 
-/// What an output or a slot gives when nothing answers it. At this layer there is one: nothing
+/// What an output, a slot or a wall port gives when nothing answers it. At this layer there is one: nothing
 /// answers.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum SlotDefault {
@@ -37,7 +37,7 @@ impl fmt::Display for SlotDefault {
     }
 }
 
-/// One port that faces out, an output or a slot: its port and short name, what it is plugged to,
+/// One port that faces out, an output, a slot or a wall port: its port and short name, what it is plugged to,
 /// and what it gives when nothing answers.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Slot {
@@ -69,20 +69,23 @@ impl Slot {
     }
 }
 
-/// The outputs and slots of one description, outputs first, each kind in the standard order.
-/// Reading needs nothing but the description, so whoever holds a cell, or is given its
-/// description over a link, knows where each output leads and what fills each slot.
+/// The outputs, slots and wall ports of one description, outputs first, then slots, then wall
+/// ports, each kind in the standard order. Reading needs nothing but the description, so whoever
+/// holds a cell, or is given its description over a link, knows where each output leads, what
+/// fills each slot and where a crossing at each wall port goes on.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Plugs {
-    /// The outputs, then the slots.
+    /// The outputs, then the slots, then the wall ports.
     list: Vec<Slot>,
     /// How many of `list` are outputs.
     outputs: usize,
+    /// How many of `list` are outputs or slots.
+    slotted: usize,
 }
 
 impl Plugs {
     /// Reads the plugs of a description. A `plug` or `default` key on an entry that is not an
-    /// output's or a slot's, a `plug` whose value is not a plug, and a `default` that is not
+    /// output's, a slot's or a wall port's, a `plug` whose value is not a plug, and a `default` that is not
     /// `none`, are refused. A cell with no outputs and no slots has none.
     pub fn of(description: &Description) -> Result<Self> {
         let board = Board::of(description)?;
@@ -136,8 +139,8 @@ impl Plugs {
             written.push((name, plug, default));
         }
         let mut list = Vec::new();
-        let mut outputs = 0;
-        for kind in [Kind::Out, Kind::Slot] {
+        let (mut outputs, mut slotted) = (0, 0);
+        for kind in [Kind::Out, Kind::Slot, Kind::Wall] {
             for port in board.of_kind(kind) {
                 let Some((_, plug, default)) =
                     written.iter().find(|(name, ..)| *name == port.name())
@@ -154,14 +157,20 @@ impl Plugs {
                     default: *default,
                 });
             }
-            if kind == Kind::Out {
-                outputs = list.len();
+            match kind {
+                Kind::Out => outputs = list.len(),
+                Kind::Slot => slotted = list.len(),
+                _ => {}
             }
         }
-        Ok(Self { list, outputs })
+        Ok(Self {
+            list,
+            outputs,
+            slotted,
+        })
     }
 
-    /// Every output, then every slot, in the standard order.
+    /// Every output, then every slot, then every wall port, in the standard order.
     pub fn ports(&self) -> &[Slot] {
         &self.list
     }
@@ -173,16 +182,21 @@ impl Plugs {
 
     /// The slots in the standard order.
     pub fn slots(&self) -> &[Slot] {
-        &self.list[self.outputs..]
+        &self.list[self.outputs..self.slotted]
     }
 
-    /// The output or slot of this name.
+    /// The wall ports in the standard order.
+    pub fn wall_ports(&self) -> &[Slot] {
+        &self.list[self.slotted..]
+    }
+
+    /// The output, slot or wall port of this name.
     pub fn get(&self, name: &str) -> Option<&Slot> {
         self.list.iter().find(|slot| slot.port.name() == name)
     }
 
-    /// One line for each output and slot: `out0 news` or `slot0 clock` and what it is plugged
-    /// to, or that it is empty.
+    /// One line for each output, slot and wall port: `out0 news`, `slot0 clock` or `wall0 door`
+    /// and what it is plugged to, or that it is empty.
     pub fn listing(&self) -> Vec<String> {
         self.list.iter().map(Slot::line).collect()
     }
@@ -203,14 +217,15 @@ impl Slot {
     }
 }
 
-/// The error for a port that is not an output or a slot of `board`: it names the port and lists
-/// the outputs and the slots.
+/// The error for a port that is not an output, a slot or a wall port of `board`: it names the
+/// port and lists them.
 pub(crate) fn not_facing_out(board: &Board, port: &str) -> Error {
     Error::NotFacingOut {
         port: port.to_owned(),
         ports: board
             .of_kind(Kind::Out)
             .chain(board.of_kind(Kind::Slot))
+            .chain(board.of_kind(Kind::Wall))
             .filter_map(|p| Some(format!("{} {}", board.short_name(p)?, p.name())))
             .collect(),
     }
