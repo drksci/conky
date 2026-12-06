@@ -26,15 +26,15 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helveti
 <rect class="lf mint raised" x="24" y="258" width="400" height="48" rx="6" style="stroke-width:1.6"/><text class="sm mu" x="38" y="274">narrator</text><text class="sm" x="38" y="290">the game answers in its own words, in a box, and waits for a key</text>
 <path class="dot" d="M452,20 V330"/>
 <text class="lg" x="470" y="26">the wiring</text><text class="sm mu" x="470" y="40">one JSON line in, one JSON line out</text>
-<rect class="l raised" x="470" y="54" width="180" height="40" rx="6"/><text class="sm" x="482" y="70">engine, with a small hook</text><text class="sm mu" x="482" y="84">the interpreter answers; time moves on tick</text>
+<rect class="l raised" x="470" y="54" width="180" height="44" rx="6"/><text class="sm" x="482" y="70">engine, with a small hook</text><text class="sm mu" x="482" y="84">answers from inside the game;</text><text class="sm mu" x="482" y="95">time moves only on tick</text>
 <rect class="l raised" x="470" y="116" width="180" height="40" rx="6"/><text class="sm" x="482" y="132">host</text><text class="sm mu" x="482" y="146">hello, load, state, type, key, tick</text>
-<rect class="l raised" x="470" y="178" width="180" height="46" rx="6"/><text class="sm" x="482" y="194">connector and codec</text><text class="sm mu" x="482" y="208">writes what he sees, performs a choice</text><text class="sm mu" x="482" y="219">no state of its own</text>
+<rect class="l raised" x="470" y="178" width="180" height="46" rx="6"/><text class="sm" x="482" y="194">connector and codec</text><text class="sm mu" x="482" y="208">writes what he sees,</text><text class="sm mu" x="482" y="219">sends what he chose</text>
 <rect class="l raised" x="470" y="246" width="180" height="58" rx="6"/><text class="sm" x="482" y="262">the character's page</text><text class="sm mu" x="482" y="276">scene, choices, next</text><text class="sm mu" x="482" y="290">asks a model when notices change</text>
 <path class="dash" d="M560,94 V116"/><path class="dash" d="M560,156 V178"/><path class="dash" d="M560,224 V246"/>
-<rect class="l raised" x="680" y="246" width="166" height="58" rx="6"/><path class="pen coral" d="M680,246 h166" style="stroke-width:2.2"/><text class="sm" x="692" y="264">rule on the page</text><text class="sm mu" x="692" y="278">refuses any first line that is not</text><text class="sm mu" x="692" y="290">a choice or Say: and 38 characters</text>
+<rect class="l raised" x="680" y="246" width="166" height="58" rx="6"/><path class="pen coral" d="M680,246 h166" style="stroke-width:2.2"/><text class="sm" x="692" y="264">rule on the page</text><text class="sm mu" x="692" y="278">refuses any first line that is not</text><text class="sm mu" x="692" y="290">a choice, or Say: and a few words</text>
 <path class="dash" d="M650,275 H680"/>
 <text class="sm mu" x="680" y="236">refused: Wait a moment</text>
 <rect class="lf sunken" x="680" y="54" width="166" height="170" rx="8"/><text class="sm mu" x="692" y="72">what he is offered</text>
-<text class="m sm" x="692" y="92">Walk north</text><text class="m sm" x="692" y="108">Walk south</text><text class="m sm" x="692" y="124">Walk east</text><text class="m sm" x="692" y="140">Walk west</text><text class="m sm" x="692" y="156">Stop walking</text><text class="m sm" x="692" y="172">Wait a moment</text><text class="m sm" x="692" y="188">Say: look at</text><text class="m sm" x="692" y="204">the bartender</text>
+<text class="m sm" x="692" y="92">Walk north</text><text class="m sm" x="692" y="108">Walk south</text><text class="m sm" x="692" y="124">Walk east</text><text class="m sm" x="692" y="140">Walk west</text><text class="m sm" x="692" y="156">Stop walking</text><text class="m sm" x="692" y="172">Wait a moment</text><text class="m sm" x="692" y="188">Say: &lt;a few words&gt;</text>
 <path class="dash" d="M650,201 H680"/>
 </svg>

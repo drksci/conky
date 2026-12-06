@@ -58,7 +58,7 @@ The character is told that it is a man out alone for the evening in a town it do
 
 ScummVM's AGI engine, with a small patch that makes the interpreter answer from inside, so every fact is the interpreter's own state and not something read off the screen. Under the patch game time advances only on a `tick`, so the same requests on the same game give the same replies. The engine is built from a pinned commit by a script into an untracked folder, and the patch touches the AGI engine only. Because the host is a work based on ScummVM, it carries ScummVM's licence.
 
-The protocol is written down beside the host. In outline: `hello` says whether a game is ready, `load` starts it, `state` reports the room, the man's position, what he carries, the messages shown since the last `state`, and whether the game waits on a key, a typed line or a menu. `type` feeds a line to the game's input key by key, `key` presses an arrow, Enter, Escape or the stop key, `tick` runs a number of interpreter cycles and returns early when a message box opens, `shot` writes the screen as a picture, `save` keeps a moment, and `quit` stops the host. The host and the stub both keep a moment, and the stub also restores one; restoring on the real engine is being added and is not yet in the written protocol.
+The protocol is written down beside the host. In outline: `hello` says whether a game is ready, `load` starts it, `state` reports the room, the man's position, what he carries, the messages shown since the last `state`, and whether the game waits on a key, a typed line or a menu. `type` feeds a line to the game's input key by key, `key` presses an arrow, Enter, Escape or the stop key, `tick` runs a number of interpreter cycles and returns early when a message box opens, `shot` writes the screen as a picture, `save` keeps a moment, `restore` goes back to one through the engine's own load, and `quit` stops the host. Restoring was tried on the Xmas card: everything but the engine's own clock and its just-restored flag came back as saved.
 
 ### The stub
 
@@ -89,7 +89,7 @@ A walk is a run in the experiment's fixed form: the card that states the trial, 
 - The hook runs on two of ScummVM's freely hosted Sierra AGI demos: an unattended demo pack, and the 1986 Xmas card, which takes a typed line. It is not the game.
 - On the Xmas card a typed line reached the game, the game's answer box was read from inside the interpreter, Enter cleared it, and an arrow key started a walk.
 - A stub mind, which is a stub and not a model, walked the stub game, and the sealed run's checklist saw 5 of 6 lines.
-- No model has played it, and no run has been made on Leisure Suit Larry itself. Positions, the typed prompt, menus, the game's age quiz and death with a restore on the real engine are not shown.
+- No model has played it, and no run has been made on Leisure Suit Larry itself. Positions, the typed prompt, menus, the game's age quiz and a death followed by a restore are not shown.
 
 ## What conky provides here
 
@@ -109,7 +109,7 @@ The game waits for the player and time moves only when asked, so a slow mind cos
 |---|---|
 | A patched engine and host that answer the protocol on two hosted demos. | A run on Leisure Suit Larry itself. |
 | A stub game, a stub mind and a walk with 5 of 6 checklist lines seen. | A model playing it. |
-| A connector, a codec table and a rule that bounds each answer. | Restoring a save on the real engine, which is being added, so death and restore are shown only on the stub. |
+| A connector, a codec table and a rule that bounds each answer. | A death on the game followed by a restore: restore was tried on a demo, and a death only on the stub. |
 | A fetch of the author's names, tested without fetching. | A film. |
 
 ## Try it
