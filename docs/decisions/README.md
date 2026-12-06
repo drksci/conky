@@ -125,3 +125,4 @@ One numbered record per decision, each with its context, the decision and its co
 | 0077 | [Providers reach every API through one adapter](0077-providers-reach-every-api-through-one-adapter.md) | accepted | 2026-12-06 |
 | 0078 | [Verify checks signatures in parallel](0078-verify-checks-signatures-in-parallel.md) | accepted | 2026-12-06 |
 | 0079 | [A budget counts as it goes](0079-a-budget-counts-as-it-goes.md) | accepted | 2026-12-06 |
+| 0080 | [An example may show its film](0080-an-example-may-show-its-film.md) | accepted | 2026-12-06 |
