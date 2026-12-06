@@ -137,7 +137,7 @@ Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an 
 | `life` | A started cell's work, handed to the caller to drive as a task or as the whole of a process. It ends when the cell is stopped. |
 | `port` | One socket of a cell: a name, a kind and a type ([the port](../primitives/port.md)). |
 | `board` | A cell's complete list of ports, in the standard order: inputs, then outputs, then slots. It is declared in the `ports` field of the description. |
-| `kind` | What a port is for: `in` (the cell takes something in), `out` (the cell gives something out) or `slot` (something else must fill it). |
+| `port kind` | What a port is for: `in` (the cell takes something in), `out` (the cell gives something out) or `slot` (something else must fill it). |
 | `type` | A port's label, such as `text/plain`. Two types are the same when their labels are equal. |
 | `short name` | A port's name on its board for showing it: the prefix of its kind and its index from 0, such as `in0`, `out0` and `slot0`. |
 | `answerer` | What is handed each stream opened to an input, with the port's name and the opener's proven identity. |
