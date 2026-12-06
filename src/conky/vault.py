@@ -669,7 +669,10 @@ class Vault:
         depth: int,
         asked: tuple[list[tuple[str, str]], str] = ([], ""),
     ) -> Result:
-        extra = [(Trailer.REASON, " ".join(reason.split())), (Trailer.ATTEMPT, _compact(changes))]
+        extra: list[tuple[str, str]] = [
+            (Trailer.REASON, " ".join(reason.split())),
+            (Trailer.ATTEMPT, _compact(changes)),
+        ]
         if body is not None:
             extra.append((Trailer.BODY_BYTES, str(len(body.encode("utf-8")))))
         extra += asked[0]
@@ -715,7 +718,7 @@ class Vault:
             if problem:
                 return refuse(f"{Refusal.LIMIT}: {problem}")
             assert before is not None
-            kept = {"rules": before.rules, "watch": before.watch}
+            kept: dict[str, list[Any]] = {"rules": before.rules, "watch": before.watch}
             applied = {key: _joined(kept[key], changes[key]) for key in changes}
         try:
             result = apply(before or Page(), applied, body)
@@ -1647,13 +1650,17 @@ class Vault:
                         depth,
                     )
             except model.ModelError as exc:
-                failed = f"{Refusal.MODEL}: {exc}"
-                self._refuse(page, {}, None, actor, at, cause, failed, depth)
+                told = f"{Refusal.MODEL}: {exc}"
+                self._refuse(page, {}, None, actor, at, cause, told, depth)
         for choice in model.detect().choices:
+
+            def kept_secret(choice: model.Choice = choice) -> str | None:
+                return choice.secret
+
             _, result = self._try_provider(
                 choice.provider.page,
                 choice.provider,
-                lambda choice=choice: choice.secret,
+                kept_secret,
                 ask,
                 pages,
                 prompt,

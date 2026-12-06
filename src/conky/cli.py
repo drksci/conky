@@ -283,10 +283,10 @@ def _in(
             return post.send(vault, args.peer, where, name, args.out, _now, print)
         return post.take(vault, args.peer, name, args.source, _now, ui, print)
     if args.command == "connect":
-        settings = connect.Settings(
+        link = connect.Settings(
             args.actor, args.screen, args.hands, args.settle, args.max_steps, args.first_line
         )
-        return connect.terminal(vault, args.program, settings, _now, ui, print)
+        return connect.terminal(vault, args.program, link, _now, ui, print)
     if args.command == "export":
         show = export.obsidian if args.format == "obsidian" else export.notion
         folder, count = show(vault, Path(args.out) if args.out else None)

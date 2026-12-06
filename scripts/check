@@ -6,6 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 ruff check .
 ruff format --check .
+mypy
 if [ "$1" = quick ]; then
     pytest -q --testmon
 else

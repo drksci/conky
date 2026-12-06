@@ -16,6 +16,7 @@ here once.
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeVar
@@ -267,7 +268,7 @@ def holds(*names: str, kind: str = "measured"):
     return _mark("holds", names=names, kind=kind)
 
 
-def judged(name: str, question: str, evidence: str, scale: str, *, checks: tuple[str, ...] = ()):
+def judged(name: str, question: str, evidence: str, scale: str, *, checks: Sequence[str] = ()):
     """Declare a judged check: open-ended behaviour that no assertion can settle.
 
     The declaration names the question a reader must answer from the end state, the evidence to
