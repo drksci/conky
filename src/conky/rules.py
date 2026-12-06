@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import operator
 import re
 from collections.abc import Callable, Iterable
@@ -262,7 +263,16 @@ class _Runner(celpy.InterpretedRunner):
         return _Judge(ast=self.ast, activation=self.new_activation()).evaluate(context)
 
 
-_ENV = celpy.Environment(runner_class=_Runner)
+@functools.cache
+def _env() -> celpy.Environment:
+    """Return the rule environment, built on the first rule so other commands start fast."""
+    return celpy.Environment(runner_class=_Runner)
+
+
+@functools.lru_cache(maxsize=4096)
+def _compile(expression: str) -> Any:
+    """Return the parsed tree of an expression, kept by its text; a parse error is not kept."""
+    return _env().compile(expression)
 
 
 class RuleError(Exception):
@@ -330,7 +340,7 @@ def reads(expression: str) -> tuple[set[str], list[tuple[str, str]]]:
     raises RuleError.
     """
     try:
-        tree = _ENV.compile(expression)
+        tree = _compile(expression)
     except celpy.CELParseError as exc:
         raise RuleError(f"{expression} is not a valid expression") from exc
     names: set[str] = set()
@@ -345,7 +355,7 @@ def _remarks(expression: str) -> list[str]:
     A `//` inside a text literal is part of the text: the parsed tree says where each literal
     lies, and only slashes outside every one start a comment.
     """
-    tree = _ENV.compile(expression)
+    tree = _compile(expression)
     held = [(t.start_pos, t.end_pos) for t in tree.scan_values(lambda v: hasattr(v, "start_pos"))]
     found: list[str] = []
     at = expression.find("//")
@@ -461,7 +471,7 @@ def evaluate(
         if lies is not None:
             functions["within"] = _within(lies)
     try:
-        program = _ENV.program(_ENV.compile(expression), functions=functions)
+        program = _env().program(_compile(expression), functions=functions)
         result = program.evaluate({k: celpy.json_to_cel(v) for k, v in variables.items()})
     except (celpy.CELParseError, celpy.CELEvalError) as exc:
         raise RuleError(str(exc).strip().splitlines()[0] if str(exc).strip() else "error") from exc

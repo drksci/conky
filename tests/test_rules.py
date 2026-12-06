@@ -242,3 +242,34 @@ def test_a_whole_number_and_a_fraction_do_not_mix_on_either_side(sign):
             evaluate(expression, scope)
     assert evaluate(f"double(page.steps) {sign} page.distance", scope) is not None
     assert evaluate(f"page.steps {sign} 2", scope) is not None
+
+
+def test_a_rule_is_compiled_once_and_a_changed_rule_again():
+    rules._compile.cache_clear()
+    for _ in range(3):
+        assert rules.evaluate("a + 1 == 3", {"a": 2}) is True
+    assert rules._compile.cache_info().misses == 1
+    assert rules.evaluate("a + 1 == 4", {"a": 2}) is False
+    assert rules._compile.cache_info().misses == 2
+
+
+def test_a_cached_rule_still_sees_each_call_own_variables_and_terms():
+    expression = "x > 1 && size(terms('hello')) == 1"
+    assert rules.evaluate(expression, {"x": 2}, lambda text: ["a"]) is True
+    assert rules.evaluate(expression, {"x": 0}, lambda text: ["a"]) is False
+    assert rules.evaluate(expression, {"x": 2}, lambda text: ["a", "b"]) is False
+
+
+def test_a_bad_rule_is_refused_each_time():
+    for _ in range(2):
+        with pytest.raises(rules.RuleError):
+            rules.evaluate("1 +", {})
+
+
+def test_the_rule_environment_is_built_on_first_use():
+    code = (
+        "import sys, conky.rules as r; "
+        "assert r._env.cache_info().currsize == 0; r.evaluate('1 == 1', {}); "
+        "assert r._env.cache_info().currsize == 1"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
