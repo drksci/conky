@@ -1464,7 +1464,6 @@ class Vault:
         "A page may carry a budget of asks, counted from the history, and an ask past it is "
         "not made: a limit refusal is recorded instead, and writing the budget again refills it.",
         doc="../decisions/0058-a-budget-the-runtime-holds.md",
-        roadmap="R17",
     )
     @arch.stage(
         "think",
@@ -1472,13 +1471,11 @@ class Vault:
         "A page's asks are counted from the history, and an ask past its budget is refused for "
         "limit before any model is called.",
         doc="rules.md#a-budget",
-        roadmap="R17",
     )
     @arch.change(
         "place.runtime.budget",
         "Counting a page's asks from the history and stopping the one past its budget.",
         doc="rules.md#a-budget",
-        roadmap="R17",
     )
     def _budget(self, name: str, page: Page) -> tuple[str, int] | None:
         """Return the page that holds the budget a page lives under, and its asks, or None.

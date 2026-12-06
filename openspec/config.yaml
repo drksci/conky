@@ -1,0 +1,98 @@
+schema: spec-driven
+
+context: |
+  conky is a runtime where every actor is a living Markdown page and the history of its
+  vault, a Git repository, is the authority. The Python package in src/conky is the
+  reference. It is not changed by OpenSpec changes, except for mends.
+
+  The core is being rebuilt in Rust from the lowest layer upwards: the link (bytes between
+  keyed endpoints), then the cell, then how cells join, then what a cell holds (record, page,
+  reflex, space), then what stands on those. One layer is specified,
+  built and proven before the next is specified. Do not specify or build above the layer in
+  hand, and do not skip one.
+
+  Language: runtime and harness primitives are Rust, in rust/crates/ under the Cargo workspace
+  in rust/ (owner, 7 December 2026: a rust dir first, before the full cut over). Anything a character or a person could swap (provider adapters,
+  connectors, store drivers, codecs, presenting) is userland behind a contract and may be
+  any language.
+
+  Conformance: tests/golden/v1.bundle and v1.pages.json are fixtures every implementation
+  must read and verify. They are never regenerated or edited to make a test pass. A change
+  that cannot read them breaks the vault format and needs a decision record first.
+
+  Laws that must hold in every layer:
+  - State changes only through a signed commit. What is not in the history did not happen.
+  - A refused write is recorded, never dropped.
+  - What must never happen is a rule the runtime evaluates. A model is never asked to obey.
+  - Rules and measures are pure: no clock, randomness or I/O inside them.
+  - A vault travels alone and verifies anywhere. A private key or a secret is never in it.
+  - Derived data is optional, outside the history and safe to delete.
+  - Every optional part has a default that needs nothing, and every error says what to do next.
+  - The core starts no outside program.
+
+  Runs everywhere: every layer's crate builds for the host, for wasm32-unknown-unknown (the
+  browser) and for wasm32-wasip2 (a component). Each layer's spec has a scenario for those
+  builds and its tasks add them to scripts/check. Where a part cannot work on a target, the
+  spec says so and names the fallback that does.
+
+  Few parts: every new crate is a new part. Name it in design.md with its version, its
+  licence, why it is taken and what was weighed against it. It waits for the maintainer's
+  approval. Prefer the same behaviour with fewer parts.
+
+  Tests are light and fast: unit tests of a crate run in under five seconds on a warm build
+  with no network, no model and no outside program. Each scenario has one test that carries
+  its name. Tests that need Git or the Python reference are marked ignored and run once for
+  a landing.
+
+  Prose is plain and direct: no hype, no first person plural, no em dashes, no rhetorical
+  questions. Nothing internal is written here: no working notes, no account of who said
+  what, no names of private projects.
+
+rules:
+  proposal:
+    - Name the one layer the change belongs to and say that nothing above it is touched.
+    - State what is out of scope and what stays unbuilt, target by target.
+    - List every new dependency.
+  specs:
+    - Every requirement uses SHALL and has a scenario for the plain case and for each refusal.
+    - A scenario is observable from outside the layer and names exact values where the format fixes them.
+    - Carry over the reference's exact texts and formats from docs/reference; do not invent a new one where one exists.
+  design:
+    - Cite the decision records and reference pages the layer carries over.
+    - For each dependency give version, licence, what was measured or read, and the alternatives.
+    - Name the fallback for every risk.
+  tasks:
+    - State the proving command at the top.
+    - Walk an unproven dependency by hand in a first task before anything is built on it.
+    - End with vocabulary, status, changelog and one full run of scripts/check.
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

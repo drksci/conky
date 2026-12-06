@@ -1,6 +1,6 @@
 # conky
 
-A Python runtime (`src/conky/`) where every actor is a living Markdown page and the vault's Git history is the authority. Pre-alpha.
+A Python runtime (`src/conky/`, with its Rust rebuild in `rust/`) where every actor is a living Markdown page and the vault's Git history is the authority. Pre-alpha.
 
 ## How these rules work
 
@@ -18,6 +18,7 @@ Run this before every push. CI runs the same command on every pull request. Whil
 
 - What is enforced is the code and its passing tests. `docs/design.md` describes the model. Nothing else is a requirement. (review)
 - Say plainly what is unbuilt or unverified, in the change and in `docs/project/status.md`. (review)
+- For the Rust core in `rust/`, a requirement is a SHALL in `openspec/specs/` (or an open change in `openspec/changes/`) whose every scenario is held by a named test; a scenario with no test is unbuilt ([decision 0081](docs/decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md)). (review)
 
 ## The model
 

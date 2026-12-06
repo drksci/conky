@@ -126,3 +126,4 @@ One numbered record per decision, each with its context, the decision and its co
 | 0078 | [Verify checks signatures in parallel](0078-verify-checks-signatures-in-parallel.md) | accepted | 2026-12-06 |
 | 0079 | [A budget counts as it goes](0079-a-budget-counts-as-it-goes.md) | accepted | 2026-12-06 |
 | 0080 | [An example may show its film](0080-an-example-may-show-its-film.md) | accepted | 2026-12-06 |
+| 0081 | [The core is rebuilt in Rust, layer by layer](0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | accepted | 2026-12-06 |

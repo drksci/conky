@@ -32,6 +32,7 @@ The capability and the three laws of [decision 0029](../decisions/0029-autonomy-
 | Law | Statement | Defined | Code | Test | Step | State |
 |---|---|---|---|---|---|---|
 | <a id="law.answer.pages"></a>`law.answer.pages` | An answer is pages, so a character can make notes, characters, spaces and rules. | [rules.md#an-answer-that-is-pages](rules.md#an-answer-that-is-pages) | `conky.vault.Vault._land` | `tests/test_laws.py::test_a_character_gives_its_space_a_reflex_that_counts_later_refusals`<br>`tests/test_laws.py::test_an_answer_cannot_remove_or_replace_what_its_space_has`<br>`tests/test_notices.py::test_a_memory_cannot_reach_beyond_the_book_and_a_kept_page_cannot_ask`<br>`tests/test_pages.py::test_an_answer_with_two_pages_writes_both_as_the_asker_caused_by_the_answer` | R29 | built |
+| <a id="law.budget.held"></a>`law.budget.held` | A page may carry a budget of asks, counted from the history, and an ask past it is not made: a limit refusal is recorded instead, and writing the budget again refills it. | [0058-a-budget-the-runtime-holds.md](../decisions/0058-a-budget-the-runtime-holds.md) | `conky.vault.Vault._budget` | `tests/test_budget.py::test_a_budget_cannot_be_exceeded`<br>`tests/test_laws.py::test_a_page_cannot_ask_past_its_budget`<br>`tests/test_notices.py::test_a_budget_of_one_stops_each_page_at_its_second_moment_and_the_clerk_goes_on`<br>`tests/test_notices.py::test_a_memory_cannot_reach_beyond_the_book_and_a_kept_page_cannot_ask` | - | built |
 | <a id="law.context.down"></a>`law.context.down` | A space hands its fields down: the nearest space wins, the first listed wins a tie, and a rule reads them as `space`. | [rules.md#context-from-spaces](rules.md#context-from-spaces) | `conky.vault.Vault._context` | `tests/test_laws.py::test_a_changed_space_field_refuses_the_next_member_write`<br>`tests/test_outermost.py::test_the_theatre_fields_are_context_at_the_lowest_precedence`<br>`tests/test_spaces.py::test_the_space_listed_first_wins_among_a_pages_own_spaces`<br>`tests/test_spaces.py::test_a_nearer_space_beats_a_farther_one_whatever_the_order`<br>`tests/test_spaces.py::test_a_space_reached_by_two_paths_counts_at_its_nearest_distance` | R22 | built |
 | <a id="law.data.three"></a>`law.data.three` | Data is a document, a table or a stream, and a change of shape is a forward re-projection. | [0010-no-debt-no-down-migrations.md](../decisions/0010-no-debt-no-down-migrations.md) | `conky.page.serialize` | `tests/test_laws.py::test_golden_vault_still_reads` | - | built |
 | <a id="law.debt.none"></a>`law.debt.none` | No fix-later notes, shims or dead code. | [0010-no-debt-no-down-migrations.md](../decisions/0010-no-debt-no-down-migrations.md) | `tests/test_house.py` | `tests/test_house.py::test_no_fix_later_notes` | - | built |
@@ -70,10 +71,9 @@ The capability and the three laws of [decision 0029](../decisions/0029-autonomy-
 | <a id="law.vault.travel"></a>`law.vault.travel` | A vault travels alone, verifies anywhere and holds no private key. | [vault.md#reading-with-plain-git](vault.md#reading-with-plain-git) | `conky.git.init` | `tests/test_laws.py::test_init_sets_the_repository_up_for_plain_git`<br>`tests/test_laws.py::test_vault_travels_alone_by_clone_and_by_bundle`<br>`tests/test_laws.py::test_no_private_key_material_under_the_vault`<br>`tests/test_post.py::test_after_a_take_the_receiver_travels_alone_and_no_private_key_crosses` | - | built |
 | <a id="law.word.exist"></a>`law.word.exist` | The vocabulary is what exists, checked against the code both ways. | [0027-the-vocabulary-is-what-exists.md](../decisions/0027-the-vocabulary-is-what-exists.md) | `conky.cli.main` | `tests/test_house.py::test_vocabulary_agrees_with_the_code` | - | built |
 | <a id="law.write.only"></a>`law.write.only` | State changes only through a write committed to the history. | [0002-git-is-the-store.md](../decisions/0002-git-is-the-store.md) | `conky.vault.Vault.write` | `tests/test_laws.py::test_write_is_a_signed_commit_with_trailers_and_dates`<br>`tests/test_post.py::test_a_letter_is_taken_as_a_write_by_the_peer_into_its_space`<br>`tests/test_post.py::test_a_letter_written_within_a_peer_crosses_and_so_does_the_reply` | - | built |
-| <a id="law.budget.held"></a>`law.budget.held` | A page may carry a budget of asks, counted from the history, and an ask past it is not made: a limit refusal is recorded instead, and writing the budget again refills it. | [0058-a-budget-the-runtime-holds.md](../decisions/0058-a-budget-the-runtime-holds.md) | `conky.vault.Vault._budget` | `tests/test_budget.py::test_a_budget_cannot_be_exceeded`<br>`tests/test_laws.py::test_a_page_cannot_ask_past_its_budget`<br>`tests/test_notices.py::test_a_budget_of_one_stops_each_page_at_its_second_moment_and_the_clerk_goes_on`<br>`tests/test_notices.py::test_a_memory_cannot_reach_beyond_the_book_and_a_kept_page_cannot_ask` | R17 | building |
-| <a id="law.spend.conserve"></a>`law.spend.conserve` | What a space may spend is shared among what is inside it, so making more characters divides a budget. | [0029-autonomy-inside-limits-that-hold.md](../decisions/0029-autonomy-inside-limits-that-hold.md) | - | - | R17 | building |
-| <a id="law.spend.meter"></a>`law.spend.meter` | Anything that runs in the background declares a budget and is metered. | [background-minds.md](../ideas/background-minds.md) | - | - | R17 | building |
 | <a id="law.data.derived"></a>`law.data.derived` | Derived data is optional, outside the history, rebuildable and safe to delete. | [0017-derived-data.md](../decisions/0017-derived-data.md) | - | - | R11 | planned |
+| <a id="law.spend.conserve"></a>`law.spend.conserve` | What a space may spend is shared among what is inside it, so making more characters divides a budget. | [0029-autonomy-inside-limits-that-hold.md](../decisions/0029-autonomy-inside-limits-that-hold.md) | - | - | R17 | planned |
+| <a id="law.spend.meter"></a>`law.spend.meter` | Anything that runs in the background declares a budget and is metered. | [background-minds.md](../ideas/background-minds.md) | - | - | R17 | planned |
 | <a id="law.vault.hold"></a>`law.vault.hold` | A person can hold a vault and step it. | [stepping.md](../ideas/stepping.md) | - | - | R28 | planned |
 
 ## 2. Parts
@@ -84,7 +84,7 @@ Every concept word and verb of the [vocabulary](vocabulary.md), and each named p
 |---|---|---|---|---|---|---|
 | <a id="part.key"></a>`part.key` | [`layer.git`](#layer.git) | A signing key of one actor, kept outside the vault. | [vault.md#identity-and-signing](vault.md#identity-and-signing) | `conky.git.register` | - | built |
 | <a id="part.seal"></a>`part.seal` | [`layer.git`](#layer.git) | The signature on an event, made with Git's SSH signing. | [vault.md#identity-and-signing](vault.md#identity-and-signing) | `conky.git.commit` | - | built |
-| <a id="part.core.rust"></a>`part.core.rust` | [`layer.git`](#layer.git) | A core in Rust, compiled natively and to WebAssembly, passing the same golden vault. | [0012-rust-core-planned.md](../decisions/0012-rust-core-planned.md) | - | R19 | planned |
+| <a id="part.core.rust"></a>`part.core.rust` | [`layer.git`](#layer.git) | A core in Rust, compiled natively and to WebAssembly, passing the same golden vault. | [0012-rust-core-planned.md](../decisions/0012-rust-core-planned.md) | - | R19 | building |
 | <a id="part.key.rotate"></a>`part.key.rotate` | [`layer.git`](#layer.git) | Adding, retiring and revoking a signer as recorded events, with each event judged against the signers in force when it was made. | [keys.md](../ideas/keys.md) | - | R32 | idea |
 | <a id="part.embed"></a>`part.embed` | [`layer.history`](#layer.history) | `![[page]]`, `![[page#field]]`, `![[space#members]]` or `![[page#context]]`, resolved on read and in prompts. | [vault.md#pages](vault.md#pages) | `conky.page.resolve_text` | - | built |
 | <a id="part.error"></a>`part.error` | [`layer.history`](#layer.history) | A message that says what went wrong and what to do next. | [cli.md#errors](cli.md#errors) | `conky.errors.BadInput` | - | built |
@@ -148,7 +148,7 @@ From the store upwards. Each layer sits on the one before.
 
 | Layer, from the store upwards | Holds | Built parts | Planned parts |
 |---|---|---|---|
-| Git (<a id="layer.git"></a>`layer.git`) | The repository, signed commits, clone, bundle, `ssh-keygen`, `git fsck`. | [`part.key`](#part.key), [`part.seal`](#part.seal) | [`part.core.rust`](#part.core.rust), [`part.key.rotate`](#part.key.rotate) |
+| Git (<a id="layer.git"></a>`layer.git`) | The repository, signed commits, clone, bundle, `ssh-keygen`, `git fsck`. | [`part.key`](#part.key), [`part.seal`](#part.seal), [`part.core.rust`](#part.core.rust) | [`part.key.rotate`](#part.key.rotate) |
 | Pages and history (<a id="layer.history"></a>`layer.history`) | The page format, the write path, trailers, refusals. | [`part.embed`](#part.embed), [`part.error`](#part.error), [`part.event`](#part.event), [`part.page`](#part.page), [`part.read`](#part.read), [`part.vault`](#part.vault), [`part.write`](#part.write) | [`part.write.group`](#part.write.group), [`part.link`](#part.link), [`part.rename`](#part.rename), [`part.write.serial`](#part.write.serial) |
 | Reflexes (<a id="layer.reflex"></a>`layer.reflex`) | CEL rules, reactions, the depth bound, measures, pressure. | [`part.rule`](#part.rule), [`part.rule.captures`](#part.rule.captures), [`part.rule.capturesall`](#part.rule.capturesall), [`part.rule.indexof`](#part.rule.indexof), [`part.rule.join`](#part.rule.join), [`part.rule.lowerascii`](#part.rule.lowerascii), [`part.rule.replace`](#part.rule.replace), [`part.rule.split`](#part.rule.split), [`part.rule.substring`](#part.rule.substring), [`part.rule.trim`](#part.rule.trim), [`part.rule.within`](#part.rule.within), [`part.watch`](#part.watch) | [`part.seal.signer`](#part.seal.signer), [`part.rule.origin`](#part.rule.origin), [`part.rule.was`](#part.rule.was) |
 | Spaces (<a id="layer.space"></a>`layer.space`) | `within`, rules handed down, leaving judged. | [`part.space`](#part.space), [`part.space.context`](#part.space.context) | - |
@@ -168,12 +168,12 @@ A kind of page is a way pages are used and never a type the runtime knows. Who m
 | <a id="kind.provider"></a>`kind.provider` | a person, or a character without a secret or a command | A page naming `api`, `model`, `url`, `secret` or `command`. | [providers.md#the-provider-page](providers.md#the-provider-page) | `conky.model.provider` | R4 | built |
 | <a id="kind.screen"></a>`kind.screen` | a connector | What a program shows, with `turn` and `ended`. | [connectors.md#the-screen-page](connectors.md#the-screen-page) | `conky.connect._prepare` | - | built |
 | <a id="kind.space"></a>`kind.space` | a person or a character | A page others name in `within`, with `rules`. | [rules.md#rules-and-spaces](rules.md#rules-and-spaces) | `conky.vault.Vault._walk` | R29 | built |
-| <a id="kind.mind"></a>`kind.mind` | a character | Doubt, curiosity, tidying and orientation, each a budgeted model page. | [background-minds.md](../ideas/background-minds.md) | - | R17 | building |
 | <a id="kind.clock"></a>`kind.clock` | undecided, a connector is the shape the documents give it | A page written as time passes, watched by anything that depends on time. | [clock.md](../ideas/clock.md) | - | R12 | planned |
 | <a id="kind.gatekeeper"></a>`kind.gatekeeper` | a person or a character | A page a space names to answer a request for permission. | [gatekeeper.md](../ideas/gatekeeper.md) | - | R14 | planned |
 | <a id="kind.goal"></a>`kind.goal` | a person | What a page's activity is read against. | [direction-and-drift.md](../ideas/direction-and-drift.md) | - | R18 | planned |
 | <a id="kind.hold"></a>`kind.hold` | a person | A field held on a page named hold. | [stepping.md](../ideas/stepping.md) | - | R28 | planned |
 | <a id="kind.layout"></a>`kind.layout` | a character | How the screen is composed, asked for once. | [compositor.md](../ideas/compositor.md) | - | R11g | planned |
+| <a id="kind.mind"></a>`kind.mind` | a character | Doubt, curiosity, tidying and orientation, each a budgeted model page. | [background-minds.md](../ideas/background-minds.md) | - | R17 | planned |
 | <a id="kind.pattern"></a>`kind.pattern` | a character, through the pattern maker | A space made on demand from goldens, private at first and rising by use. | [patterns.md](../ideas/patterns.md) | - | R6 | planned |
 | <a id="kind.proposal"></a>`kind.proposal` | a character or a person | A page that gathers approvals, with a reaction that applies the change. | [approvals.md](../ideas/approvals.md) | - | R14 | planned |
 | <a id="kind.shelf"></a>`kind.shelf` | a connector or a character | A space of tool pages or of patterns. | [tools.md](../ideas/tools.md) | - | R25 | planned |
@@ -227,6 +227,7 @@ A page holds what a vault knows, the fixed runtime does what follows from it, an
 | <a id="place.page"></a>`place.page` | <a id="place.page.field"></a>`place.page.field` | Fields, body, `within`, `rules` and `watch`, only by a write. | [vault.md#pages](vault.md#pages) | `conky.page.apply` | - | built |
 | `place.page` | <a id="place.page.known"></a>`place.page.known` | Provider fields, a connector's screen and hands, a measure's value. | [providers.md#the-provider-page](providers.md#the-provider-page) | `conky.model.provider` | - | built |
 | <a id="place.runtime"></a>`place.runtime` | <a id="place.runtime.bind"></a>`place.runtime.bind` | Letting an answer give the space it writes into rules and reflexes, never asks. | [rules.md#an-answer-that-is-pages](rules.md#an-answer-that-is-pages) | `conky.vault.Vault._bind` | R39 | built |
+| `place.runtime` | <a id="place.runtime.budget"></a>`place.runtime.budget` | Counting a page's asks from the history and stopping the one past its budget. | [rules.md#a-budget](rules.md#a-budget) | `conky.vault.Vault._budget` | - | built |
 | `place.runtime` | <a id="place.runtime.clock"></a>`place.runtime.clock` | Reading the clock, in this one place, to stamp each write. | [cli.md#time](cli.md#time) | `conky.cli.main` | - | built |
 | `place.runtime` | <a id="place.runtime.detect"></a>`place.runtime.detect` | Choosing a model when none is named. | [providers.md#detection](providers.md#detection) | `conky.model.detect` | R26 | built |
 | `place.runtime` | <a id="place.runtime.judge"></a>`place.runtime.judge` | Judging rules, shape and limits before a write is kept. | [rules.md#refusals](rules.md#refusals) | `conky.vault.Vault._write` | - | built |
@@ -236,7 +237,6 @@ A page holds what a vault knows, the fixed runtime does what follows from it, an
 | `place.runtime` | <a id="place.runtime.rebuild"></a>`place.runtime.rebuild` | Restoring the working tree from the history. | [vault.md#rebuild](vault.md#rebuild) | `conky.vault.Vault.rebuild` | - | built |
 | `place.runtime` | <a id="place.runtime.record"></a>`place.runtime.record` | Signing every event and recording every refusal. | [vault.md#commits](vault.md#commits) | `conky.vault.Vault._record` | - | built |
 | `place.runtime` | <a id="place.runtime.verify"></a>`place.runtime.verify` | Checking the history, never changing it. | [vault.md#what-verify-checks](vault.md#what-verify-checks) | `conky.vault.Vault.verify` | - | built |
-| `place.runtime` | <a id="place.runtime.budget"></a>`place.runtime.budget` | Counting a page's asks from the history and stopping the one past its budget. | [rules.md#a-budget](rules.md#a-budget) | `conky.vault.Vault._budget` | R17 | building |
 | <a id="place.beside"></a>`place.beside` | <a id="place.beside.cache"></a>`place.beside.cache` | Cached answers: derived data outside every vault, deletable. | [providers.md#cache](providers.md#cache) | `conky.cache.Cache` | R30 | built |
 | `place.beside` | <a id="place.beside.command"></a>`place.beside.command` | Command lines, from the environment or the key directory, never from a page. | [providers.md#command](providers.md#command) | `conky.model.find_command` | R26 | built |
 | `place.beside` | <a id="place.beside.connector"></a>`place.beside.connector` | Connectors: processes that hold no state and write as their own actor. | [connectors.md](connectors.md) | `conky.connect.terminal` | - | built |
@@ -270,9 +270,9 @@ One chain: a stimulus arrives, it is noticed, thought happens when state cannot 
 | Attention beyond notice | <a id="stage.attention.stale"></a>`stage.attention.stale` | A page can carry a measure of how long it has gone untouched. Past a threshold it is noticed, and an archived page drops out of what others attend to. | [staleness.md](../ideas/staleness.md) | - | idea | R3 | idea |
 | Attention beyond notice | <a id="stage.attention.strip"></a>`stage.attention.strip` | Plain-language notices for people, derived from Read, Cause and From trailers. | [trace.md](../ideas/trace.md) | - | idea | R11e | idea |
 | Think | <a id="stage.think.ask"></a>`stage.think.ask` | A prompt whose embeds are resolved and recorded as `Read`. | [rules.md#asking-a-model](rules.md#asking-a-model) | `conky.vault.Vault._ask` | - | R4 | built |
+| Think | <a id="stage.think.budget"></a>`stage.think.budget` | A page's asks are counted from the history, and an ask past its budget is refused for limit before any model is called. | [rules.md#a-budget](rules.md#a-budget) | `conky.vault.Vault._budget` | - | - | built |
 | Think | <a id="stage.think.provider"></a>`stage.think.provider` | A named page first, then detection, then a plain sentence. | [providers.md#when-no-model-answers](providers.md#when-no-model-answers) | `conky.vault.Vault._ask` | - | R26 | built |
 | Think | <a id="stage.think.retry"></a>`stage.think.retry` | An answer refused for a rule or its shape is asked again once, with the reason; a second refusal writes the entry's `otherwise` text or stops. | [rules.md#when-an-answer-is-refused](rules.md#when-an-answer-is-refused) | `conky.vault.Vault._ask` | - | - | built |
-| Think | <a id="stage.think.budget"></a>`stage.think.budget` | A page's asks are counted from the history, and an ask past its budget is refused for limit before any model is called. | [rules.md#a-budget](rules.md#a-budget) | `conky.vault.Vault._budget` | - | R17 | building |
 | Think | <a id="stage.think.context"></a>`stage.think.context` | Context richer than the embeds of one prompt, and a model's answer marked as an unchecked claim, are open questions. | [model-pages.md](../ideas/model-pages.md) | - | enforced | R17 | idea |
 | Act | <a id="stage.act.codec"></a>`stage.act.codec` | A codec reflex reads fields from a source page and writes them to a target page. | [0071-a-codec-turns-one-tree-into-another-by-reflex.md](../decisions/0071-a-codec-turns-one-tree-into-another-by-reflex.md) | `conky.vault.Vault._apply_codec` | - | - | built |
 | Act | <a id="stage.act.field"></a>`stage.act.field` | The answer is written to `into` by the asking page. | [rules.md#asking-a-model](rules.md#asking-a-model) | `conky.vault.Vault._answered` | - | R4 | built |
@@ -818,7 +818,7 @@ Time passes when a clock page is written, and anything that depends on time watc
 
 ```mermaid
 ---
-title: Spending conserved down a space (building)
+title: Spending conserved down a space (planned)
 ---
 sequenceDiagram
     participant lane.person
@@ -841,7 +841,7 @@ A space's budget is shared among what lies within it, and a page stops at its bu
 
 | Flow | Doc | Code | Test | Step | State |
 |---|---|---|---|---|---|
-| <a id="flow.spend.conserve"></a>`flow.spend.conserve` | [0029-autonomy-inside-limits-that-hold.md](../decisions/0029-autonomy-inside-limits-that-hold.md) | - | - | R17 | building |
+| <a id="flow.spend.conserve"></a>`flow.spend.conserve` | [0029-autonomy-inside-limits-that-hold.md](../decisions/0029-autonomy-inside-limits-that-hold.md) | - | - | R17 | planned |
 
 <a id="flow.vault.step#1"></a><a id="flow.vault.step#2"></a><a id="flow.vault.step#3"></a><a id="flow.vault.step#4"></a><a id="flow.vault.step#5"></a><a id="flow.vault.step#6"></a><a id="flow.vault.step#7"></a><a id="flow.vault.step#8"></a><a id="flow.vault.step#9"></a>
 
@@ -1186,7 +1186,7 @@ Every law, flow and part with its check. A measured check is a deterministic ass
 | [`flow.proposal.approve`](#flow.proposal.approve) | planned | not built | - | - |
 | [`flow.screen.prompt`](#flow.screen.prompt) | planned | not built | - | - |
 | [`flow.space.move`](#flow.space.move) | built | 1 | - |  |
-| [`flow.spend.conserve`](#flow.spend.conserve) | building | - | - | none |
+| [`flow.spend.conserve`](#flow.spend.conserve) | planned | not built | - | - |
 | [`flow.table.append`](#flow.table.append) | planned | not built | - | - |
 | [`flow.table.watch`](#flow.table.watch) | planned | not built | - | - |
 | [`flow.tool.call`](#flow.tool.call) | planned | not built | - | - |
@@ -1202,7 +1202,7 @@ Every law, flow and part with its check. A measured check is a deterministic ass
 | [`flow.write.refuse`](#flow.write.refuse) | built | 5 | - |  |
 | [`flow.write.try`](#flow.write.try) | planned | not built | - | - |
 | [`law.answer.pages`](#law.answer.pages) | built | 4 | check.character.organise |  |
-| [`law.budget.held`](#law.budget.held) | building | 4 | - |  |
+| [`law.budget.held`](#law.budget.held) | built | 4 | - |  |
 | [`law.context.down`](#law.context.down) | built | 5 | - |  |
 | [`law.data.derived`](#law.data.derived) | planned | not built | - | - |
 | [`law.data.three`](#law.data.three) | built | 1 | - |  |
@@ -1238,8 +1238,8 @@ Every law, flow and part with its check. A measured check is a deterministic ass
 | [`law.runtime.fixed`](#law.runtime.fixed) | built | 1 | - |  |
 | [`law.scope.out`](#law.scope.out) | built | - | - | review only |
 | [`law.space.theatre`](#law.space.theatre) | built | 2 | - |  |
-| [`law.spend.conserve`](#law.spend.conserve) | building | - | - | none |
-| [`law.spend.meter`](#law.spend.meter) | building | - | - | none |
+| [`law.spend.conserve`](#law.spend.conserve) | planned | not built | - | - |
+| [`law.spend.meter`](#law.spend.meter) | planned | not built | - | - |
 | [`law.vault.golden`](#law.vault.golden) | built | 1 | - |  |
 | [`law.vault.hold`](#law.vault.hold) | planned | not built | - | - |
 | [`law.vault.travel`](#law.vault.travel) | built | 4 | - |  |
@@ -1256,7 +1256,7 @@ Every law, flow and part with its check. A measured check is a deterministic ass
 | [`part.connect.post`](#part.connect.post) | built | - | - | none |
 | [`part.connect.protocol`](#part.connect.protocol) | planned | not built | - | - |
 | [`part.connect.terminal`](#part.connect.terminal) | built | - | - | none |
-| [`part.core.rust`](#part.core.rust) | planned | not built | - | - |
+| [`part.core.rust`](#part.core.rust) | building | - | - | none |
 | [`part.docs.pages`](#part.docs.pages) | idea | not built | - | - |
 | [`part.embed`](#part.embed) | built | - | - | none |
 | [`part.error`](#part.error) | built | - | - | none |
@@ -1454,6 +1454,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0078-verify-checks-signatures-in-parallel](../decisions/0078-verify-checks-signatures-in-parallel.md) | accepted | [`place.runtime.verify`](#place.runtime.verify) |
 | [0079-a-budget-counts-as-it-goes](../decisions/0079-a-budget-counts-as-it-goes.md) | accepted | [`place.runtime.budget`](#place.runtime.budget) |
 | [0080-an-example-may-show-its-film](../decisions/0080-an-example-may-show-its-film.md) | accepted | - |
+| [0081-the-core-is-rebuilt-in-rust-layer-by-layer](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | accepted | [`part.core.rust`](#part.core.rust), [`law.vault.golden`](#law.vault.golden) |
 
 ### Unplaced
 
@@ -1487,6 +1488,7 @@ Found in the documents and fitting no row above.
 | results publish themselves | [0032-results-publish-themselves.md](../decisions/0032-results-publish-themselves.md) | A benchmark's charts, data, results page and README block are generated from the run files by one command and never edited by hand. |
 | rules outside conky | [0002-git-is-the-store.md](../decisions/0002-git-is-the-store.md) | Rules are not enforced on commits made outside conky, and removing the last commit is not detectable from one copy. Verify does not evaluate rules. |
 | standing | [standing.md](../ideas/standing.md) | A measure of how much each page matters now, which orders what is listed within a space. It needs the members list ordered by a field. |
+| the core is rebuilt layer by layer | [0081-the-core-is-rebuilt-in-rust-layer-by-layer.md](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | The Rust core is built from the ground up, one architectural layer at a time, each specified first as an OpenSpec change and made solid before the layer above starts. |
 | the docs site | [0073-the-docs-are-a-site-served-from-docs.md](../decisions/0073-the-docs-are-a-site-served-from-docs.md) | The documentation is a docsify site served by GitHub Pages from docs/ on main, laid out like a GitHub repository page, with pages that stay plain Markdown. |
 | the five pens are the chart theme's five colours | [0061-figures-take-the-chart-themes-colours.md](../decisions/0061-figures-take-the-chart-themes-colours.md) | The five pens in the token file are the five series colours of the Minty chart template, in its order; the dark value of a pen is the colour itself and the light value is that colour darkened by one stated rule, and a pen draws marks and lines only, never words. |
 | the objective | [0001-objective.md](../decisions/0001-objective.md) | An organisation that runs, delivers and improves without its builders directing each step. It is an aim and prescribes no mechanism. |
