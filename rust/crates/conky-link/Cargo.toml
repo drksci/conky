@@ -1,0 +1,35 @@
+[package]
+name = "conky-link"
+description = "The link: bytes between endpoints that are each named by a key and proven to each other."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["iroh"]
+# The network body. Off, the crate holds only the memory body and builds for wasm32-wasip2.
+iroh = ["dep:iroh", "tokio/time"]
+
+[dependencies]
+ed25519-dalek = { version = "3.0.0", default-features = false }
+tokio = { version = "1.54.1", default-features = false, features = ["sync"] }
+iroh = { version = "1.6.0", default-features = false, features = ["tls-ring"], optional = true }
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+getrandom = "0.4.3"
+
+[dev-dependencies]
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "macros", "time", "test-util"] }
+
+[[test]]
+name = "network"
+required-features = ["iroh"]
+
+[[test]]
+name = "both_bodies"
+required-features = ["iroh"]

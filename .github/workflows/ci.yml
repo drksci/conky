@@ -35,4 +35,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e '.[dev]'
+      # The Rust core is checked once, in the newest Python's job. rust/rust-toolchain.toml
+      # names the version and the two WebAssembly targets.
+      - if: matrix.python-version == '3.12'
+        run: cd rust && rustup toolchain install
       - run: scripts/check
+        env:
+          CONKY_SKIP_RUST: ${{ matrix.python-version == '3.12' && '' || '1' }}

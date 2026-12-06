@@ -70,11 +70,11 @@ iroh is behind the feature `iroh`, on by default. No type of iroh's appears in t
 
 The identity must exist where iroh is not built. `ed25519-dalek` 3.0.0 (pure Rust, BSD-3-Clause; already in iroh's tree) turns 32 secret bytes into the public key and checks that 32 public bytes are a key. With `tokio`'s `sync` part it comes to 21 crates and checks for both WebAssembly targets. The same key type is what Git's SSH signing uses, so a later layer can sign a commit with the key that names the endpoint.
 
-A new secret comes from the operating system's randomness on native targets only. On WebAssembly the caller supplies the 32 bytes, which keeps the crate free of a randomness import there.
+A new secret comes from the operating system's randomness on native targets only. On WebAssembly the caller supplies the 32 bytes, which keeps the crate free of a randomness import there. The native source is `getrandom` 0.4.3, which both iroh and ed25519-dalek already have in their trees, taken directly and only for non-WebAssembly targets.
 
 ### The memory body
 
-Endpoints of the memory body register in a `Mesh` value the test or the caller makes; there is no global registry. A dial looks up the identity in that value. Streams are channels from `tokio::sync`, which builds on every target. The identity check is real: the dialled identity must be the one the listening endpoint derived from its secret. Admission, protocol labels, finishing and closing behave as the network body's do, and the suite is what holds the two together.
+Endpoints of the memory body register in a `Mesh` value the test or the caller makes; there is no global registry. A dial looks up the address in that value, as the network body's dial does, and the identity found there must be the one dialled. The body is chosen by the type that opens the endpoint (`MemoryEndpoint::open(&mesh, &secret, settings)`, `NetworkEndpoint::open(&secret, settings)`), not by a field of `Settings`. Streams are channels from `tokio::sync`, which builds on every target. The identity check is real: the dialled identity must be the one the listening endpoint derived from its secret. Admission, protocol labels, finishing and closing behave as the network body's do, and the suite is what holds the two together.
 
 Faults are settings on a connection of the memory body: drop after N bytes, stall, cut. Time for a stalled read is supplied by the caller as a future, so the memory body needs no clock of its own and the tests do not sleep.
 
