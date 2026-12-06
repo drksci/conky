@@ -35,7 +35,7 @@ ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5"
 OPENAI_DEFAULT_MODEL: str | None = None
 # A page written before the `chat` shape named its wire format instead. It is read forward:
 # its api becomes `chat`, its model gains the format as a prefix, and its url loses the path
-# the format added, so it names the base the adapter adds that path to (decision 0076).
+# the format added, so it names the base the adapter adds that path to (decision 0077).
 FORMER = {"anthropic": "/v1/messages", "openai": "/chat/completions"}
 # The key the adapter is given for a page that names no secret: it will not call without one,
 # and given none it would read the machine's own key from the environment.

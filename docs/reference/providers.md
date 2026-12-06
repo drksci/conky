@@ -55,13 +55,13 @@ A missing page or a malformed field is recorded as a refusal with a reason that 
 
 ### A page written before the chat shape
 
-A page of `api: anthropic` or `api: openai`, the two wire formats conky spoke by hand before [decision 0076](../decisions/0076-providers-reach-every-api-through-one-adapter.md), is read forward as a `chat` page each time it is read: its model gains the format as its family (`anthropic/<model>`, `openai/<model>`), and its url loses the path the format added (`/v1/messages`, `/chat/completions`), so it names the base the adapter adds that path to. The page itself is not rewritten. The table of former shapes is the constant `FORMER`.
+A page of `api: anthropic` or `api: openai`, the two wire formats conky spoke by hand before [decision 0077](../decisions/0077-providers-reach-every-api-through-one-adapter.md), is read forward as a `chat` page each time it is read: its model gains the format as its family (`anthropic/<model>`, `openai/<model>`), and its url loses the path the format added (`/v1/messages`, `/chat/completions`), so it names the base the adapter adds that path to. The page itself is not rewritten. The table of former shapes is the constant `FORMER`.
 
 ## The wire formats
 
 ### chat
 
-A `chat` provider calls its model through [LiteLLM](https://docs.litellm.ai/) ([decision 0076](../decisions/0076-providers-reach-every-api-through-one-adapter.md)), one adapter that speaks each family's own API: the Anthropic Messages API, OpenRouter, the OpenAI chat completions API and the others it lists. The page's `model` names the family, so a new service is reached by writing its name, with no new code.
+A `chat` provider calls its model through [LiteLLM](https://docs.litellm.ai/) ([decision 0077](../decisions/0077-providers-reach-every-api-through-one-adapter.md)), one adapter that speaks each family's own API: the Anthropic Messages API, OpenRouter, the OpenAI chat completions API and the others it lists. The page's `model` names the family, so a new service is reached by writing its name, with no new code.
 
 - The call is one `litellm.completion(...)` with `stream=True` and `stream_options={"include_usage": True}`. The pieces are joined into the one answer conky records, so a long answer does not wait in silence.
 - The prompt is one user message, with no system prompt or tools. For an Anthropic model, reached directly (`anthropic/...`) or through OpenRouter (`openrouter/anthropic/...`), it is one text block marked `cache_control: {"type": "ephemeral"}`, so its start is read from the provider's cache on the next call. Other families cache by themselves and are sent the prompt as plain text. No page field turns caching off.

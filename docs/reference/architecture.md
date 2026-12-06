@@ -1449,7 +1449,8 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0073-the-docs-are-a-site-served-from-docs](../decisions/0073-the-docs-are-a-site-served-from-docs.md) | accepted | - |
 | [0074-an-anthropic-provider-calls-through-the-official-sdk](../decisions/0074-an-anthropic-provider-calls-through-the-official-sdk.md) | superseded | [`flow.ask.model`](#flow.ask.model) |
 | [0075-a-page-is-parsed-once](../decisions/0075-a-page-is-parsed-once.md) | accepted | [`part.read`](#part.read) |
-| [0076-providers-reach-every-api-through-one-adapter](../decisions/0076-providers-reach-every-api-through-one-adapter.md) | accepted | [`flow.ask.model`](#flow.ask.model) |
+| [0076-a-rule-is-compiled-once](../decisions/0076-a-rule-is-compiled-once.md) | accepted | [`part.rule`](#part.rule) |
+| [0077-providers-reach-every-api-through-one-adapter](../decisions/0077-providers-reach-every-api-through-one-adapter.md) | accepted | [`flow.ask.model`](#flow.ask.model) |
 
 ### Unplaced
 

@@ -11,7 +11,7 @@ arch:
 
 # 0074 An anthropic provider calls through the official SDK
 
-Superseded by [decision 0076](0076-providers-reach-every-api-through-one-adapter.md).
+Superseded by [decision 0077](0077-providers-reach-every-api-through-one-adapter.md).
 
 ## Context
 

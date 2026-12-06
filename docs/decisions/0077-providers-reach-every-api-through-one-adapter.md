@@ -9,7 +9,7 @@ arch:
   - flow.ask.model
 ---
 
-# 0076 Providers reach every API through one adapter
+# 0077 Providers reach every API through one adapter
 
 Supersedes [decision 0074](0074-an-anthropic-provider-calls-through-the-official-sdk.md).
 
