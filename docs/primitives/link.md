@@ -9,7 +9,7 @@ source: maintainers
 # The link
 
 > [!NOTE]
-> Layer 0 of the Rust core ([decision 0081](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md)), the lowest one. It lives in `rust/crates/conky-link/`, beside the Python reference, which does not use it. It is specified in `openspec/specs/link/spec.md` once the change `add-link-layer` is archived, and until then in that change.
+> Layer 0 of the Rust core ([decision 0081](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md)), the lowest one. It lives in `rust/crates/conky-link/`, beside the Python reference, which does not use it. It is specified in `openspec/specs/link/spec.md`.
 
 ## Overview
 

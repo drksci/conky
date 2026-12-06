@@ -1,6 +1,6 @@
 # conky-link
 
-The link: bytes between endpoints that are each named by a key and proven to each other. Layer 0 of the Rust core. See `docs/primitives/link.md` and the change `openspec/changes/add-link-layer/`.
+The link: bytes between endpoints that are each named by a key and proven to each other. Layer 0 of the Rust core. See `docs/primitives/link.md` the requirements in `openspec/specs/link/spec.md`, and the archived change `openspec/changes/archive/2026-12-06-add-link-layer/`.
 
 ```bash
 cd rust
