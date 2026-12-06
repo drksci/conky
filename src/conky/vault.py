@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import time
@@ -182,6 +183,8 @@ class Vault:
         # Absolute once, here: ssh-keygen runs inside the key folder, so a relative path breaks.
         self.keys_dir = keys.absolute()
         self.cache = cache if cache is not None else Cache.open()
+        # Derived data, never the truth: each page's text as last read and what it parsed to.
+        self._parsed: dict[Path, tuple[str, Page]] = {}
 
     @classmethod
     def init(
@@ -450,12 +453,21 @@ class Vault:
             f"run `conky --vault {self.path} rebuild` to discard them"
         )
 
+    def _parse_file(self, path: Path) -> Page:
+        """Return the page in a file, parsed again only when its text changed."""
+        text = path.read_text(encoding="utf-8")
+        kept = self._parsed.get(path)
+        if kept is None or kept[0] != text:
+            kept = (text, parse(text))
+            self._parsed[path] = kept
+        return copy.deepcopy(kept[1])
+
     def _load(self, name: str) -> Page | None:
         path = self.pages_dir / f"{name}.md"
-        return parse(path.read_text(encoding="utf-8")) if path.exists() else None
+        return self._parse_file(path) if path.exists() else None
 
     def _all(self) -> dict[str, Page]:
-        return {p.stem: parse(p.read_text(encoding="utf-8")) for p in self.pages_dir.glob("*.md")}
+        return {p.stem: self._parse_file(p) for p in self.pages_dir.glob("*.md")}
 
     @arch.law(
         "law.event.seal",
