@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from conky.cli import main
+from conky.vault import Vault
 
 from .conftest import git
 
@@ -118,17 +119,34 @@ def test_a_malformed_page_leaves_the_others_readable_and_names_itself(
     assert run(tmp_path, "verify") == 0
 
 
-def test_a_committed_malformed_page_refuses_its_write_and_records_it(tmp_path: Path) -> None:
-    from conky.vault import Vault
-
+def _commit_stray(tmp_path: Path) -> Vault:
     _plant(tmp_path)
     git(tmp_path / "v", "add", "-A")
     git(tmp_path / "v", "-c", "commit.gpgsign=false", "commit", "-qm", "stray")
-    vault = Vault(tmp_path / "v", tmp_path / "k")
+    return Vault(tmp_path / "v", tmp_path / "k")
+
+
+def test_a_write_is_refused_and_recorded_while_a_page_file_is_unreadable(tmp_path: Path) -> None:
+    vault = _commit_stray(tmp_path)
     assert vault.read("good").fields == {"n": 1}
     before = len(vault.log())
-    result = vault.write("bad", {"n": 1}, actor="alice", at="2026-12-06T00:00:00Z")
-    assert not result.ok and result.reason is not None
-    assert result.reason.startswith("shape:") and "pages/bad.md" in result.reason
-    assert len(vault.log()) == before + 1
-    assert vault.write("other", {"n": 1}, actor="alice", at="2026-12-06T00:00:01Z").ok
+    for name in ("bad", "other"):
+        result = vault.write(name, {"n": 1}, actor="alice", at="2026-12-06T00:00:00Z")
+        assert not result.ok and result.reason is not None
+        assert result.reason.startswith("shape:") and "pages/bad.md" in result.reason
+    assert len(vault.log()) == before + 2
+
+
+def test_an_unreadable_space_cannot_be_skipped_to_dodge_its_rule(tmp_path: Path) -> None:
+    assert main(["--keys", str(tmp_path / "k"), "init", str(tmp_path / "v")]) == 0
+    assert run(tmp_path, "write", "stand", 'rules=[{"each": "page.stock >= 0"}]', "--as", "a") == 0
+    (tmp_path / "v" / "pages" / "stand.md").write_text("---\nx: [\n---\n", encoding="utf-8")
+    git(tmp_path / "v", "add", "-A")
+    git(tmp_path / "v", "-c", "commit.gpgsign=false", "commit", "-qm", "stray")
+    vault = Vault(tmp_path / "v", tmp_path / "k")
+    result = vault.write(
+        "cooler", {"within": "stand", "stock": -1}, actor="a", at="2026-12-06T00:00:00Z"
+    )
+    assert not result.ok and "pages/stand.md" in (result.reason or "")
+    answer = vault.ask("cooler", "note", prompt="hi", actor="a", at="2026-12-06T00:00:01Z")
+    assert not answer.ok and (answer.reason or "").startswith("shape:")

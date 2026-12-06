@@ -703,10 +703,9 @@ class Vault:
             return refuse(_CYCLE)
         if page in RELATIONS:
             return refuse(f"{Refusal.SHAPE}: {page} names a watch relation: use another page name")
-        try:
-            before = self._load(page)
-        except BadInput as exc:
-            return refuse(f"{Refusal.SHAPE}: {exc}")
+        if unreadable := self._unreadable():
+            return refuse(f"{Refusal.SHAPE}: {unreadable[0]}")
+        before = self._load(page)
         applied = changes
         if bound is not None and BUDGET in changes:
             barred = voice.line("budget-bound", name=page, space=bound)
@@ -1420,6 +1419,9 @@ class Vault:
         """
         if depth > MAX_DEPTH:
             return self._refuse(page, {}, None, actor, at, cause, _CYCLE, depth)
+        if unreadable := self._unreadable():
+            reason = f"{Refusal.SHAPE}: {unreadable[0]}"
+            return self._refuse(page, {}, None, actor, at, cause, reason, depth)
         pages = self._all()
         prompt = resolve_text(ask.prompt, pages, self._asks_left(pages))
         if ask.writes is not None:
