@@ -67,7 +67,7 @@ def test_the_same_question_for_the_same_event_is_paid_for_once(helped: Vault, st
     assert "Cache" not in first and first["Tokens-In"] == "11"
     assert second["Cache"] == "hit"
     assert "Tokens-In" not in second and "Tokens-Out" not in second
-    assert second["Model"] == "helper" and second["Model-Name"] == "test-model"
+    assert second["Model"] == "helper" and second["Model-Name"] == "openai/test-model"
     assert helped.read("desk").fields["summary"] == "The printer keeps jamming."
     assert helped.log()[-1].endswith("model helper")
     helped.verify()
@@ -97,22 +97,25 @@ def test_a_reaction_is_keyed_to_the_event_that_caused_it(helped: Vault, stand: S
 @pytest.mark.parametrize(
     "change",
     [
-        {"api": "anthropic", "url": "http://x/v1/messages"},
-        {"model": "other-model"},
+        {"model": "anthropic/m"},
+        {"model": "openai/other-model"},
         {"max_tokens": 5},
-        {"url": "http://127.0.0.1:1/v1/chat/completions"},
+        {"url": "http://127.0.0.1:1/v1"},
+        {"effort": "low"},
     ],
 )
 def test_every_part_of_the_moment_is_in_the_key(change: dict) -> None:
-    base = model.provider("a", {"api": "openai", "url": "http://x/y", "model": "m"})
-    other = model.provider("a", {**{"api": "openai", "url": "http://x/y", "model": "m"}, **change})
+    base = model.provider("a", {"api": "chat", "url": "http://x/y", "model": "openai/m"})
+    other = model.provider(
+        "a", {**{"api": "chat", "url": "http://x/y", "model": "openai/m"}, **change}
+    )
     assert model.moment_key(base, "p", "c") != model.moment_key(other, "p", "c")
     assert model.moment_key(base, "p", "c") != model.moment_key(base, "q", "c")
     assert model.moment_key(base, "p", "c") != model.moment_key(base, "p", "d")
 
 
 def test_the_key_ignores_the_page_name_and_the_secret_name() -> None:
-    fields = {"api": "openai", "url": "http://x/y", "model": "m"}
+    fields = {"api": "chat", "url": "http://x/y", "model": "openai/m"}
     one = model.provider("one", {**fields, "secret": "a"})
     two = model.provider("two", {**fields, "secret": "b"})
     assert model.moment_key(one, "p", "c") == model.moment_key(two, "p", "c")

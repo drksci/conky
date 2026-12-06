@@ -1,0 +1,8 @@
+# A chat provider reaches its model by name, family first, so an empty name names nothing.
+pages:
+  helper: {api: chat, model: anthropic/claude-sonnet-5-5}
+write:
+  page: helper
+  set:
+    model: ""
+refused: shape

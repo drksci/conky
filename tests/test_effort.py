@@ -214,7 +214,7 @@ def test_a_page_without_an_effort_keeps_the_key_it_always_had() -> None:
         ({"api": "command", "command": "stand", "effort": "two words"}, "one plain word"),
         ({"api": "command", "command": "stand", "effort": 3}, "one plain word"),
         ({"api": "command", "command": "stand", "model": ""}, "model"),
-        ({"api": "openai", "url": "https://x.example", "model": "m", "effort": "low"}, "command"),
+        ({"api": "chat", "model": "openai/m", "effort": "two words"}, "one plain word"),
     ],
 )
 def test_a_wrong_effort_or_model_is_refused_when_the_page_is_written(
@@ -298,7 +298,7 @@ def test_the_card_s_live_call_to_the_messages_api_carries_the_effort_its_page_na
     folder.mkdir()
     (folder / "answer.txt").write_text("live", encoding="utf-8")
     budget.write_text("5", encoding="utf-8")
-    api = model.Provider("a", "anthropic", stand.url + "/v1/messages", "m", None, None)
+    api = model.Provider("a", "chat", stand.url, "anthropic/m", None, None)
     found = model.Detected([model.Choice(api, None, "stand-in")], [])
     monkeypatch.setattr(model, "detect", lambda: found)
     monkeypatch.setenv("no_proxy", "127.0.0.1")
@@ -310,7 +310,7 @@ def test_the_card_s_live_call_to_the_messages_api_carries_the_effort_its_page_na
         body = stand.requests[0]["body"]
         assert body["model"] == "claude-sonnet-5-5"
         assert body["output_config"] == {"effort": "low"}
-        assert body["cache_control"] == {"type": "ephemeral"}
+        assert body["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
         assert capsys.readouterr().out.strip() == "Shelf 12, by the window."
     finally:
         stand.stop()

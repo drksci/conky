@@ -171,6 +171,10 @@ The first of {space} reads the pages within {space} and gives none of them a num
 
 {page} is already shown above, so it is not shown again here.
 
+## model-chat
+
+A provider page of `api: chat` names its model as the adapter knows it, the family first, as in anthropic/claude-sonnet-5-5 or openrouter/some/model. Write model so.
+
 ## model-shape
 
 A provider page of `api: command` names its model with text that is not empty. Write model as the model's name, or leave it out.
@@ -182,14 +186,6 @@ A provider page names its effort with one plain word of letters, digits and hyph
 ## effort-levels
 
 The program {command} accepts the efforts {levels}. Write effort as one of them, or leave it out.
-
-## effort-levels-api
-
-A provider page of `api: anthropic` accepts the efforts {levels}. Write effort as one of them, or leave it out.
-
-## effort-not-read
-
-A provider page of `api: openai` has no effort, because its request has no field for one. Remove effort from this page, or write api: anthropic or api: command.
 
 ## aka-shape
 

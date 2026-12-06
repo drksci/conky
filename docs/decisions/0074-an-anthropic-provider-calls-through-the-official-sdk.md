@@ -1,7 +1,7 @@
 ---
 kind: decision
 title: An anthropic provider calls through the official SDK
-status: accepted
+status: superseded
 date: 2026-12-06
 source: maintainers
 arch:
@@ -10,6 +10,8 @@ arch:
 ---
 
 # 0074 An anthropic provider calls through the official SDK
+
+Superseded by [decision 0077](0077-providers-reach-every-api-through-one-adapter.md).
 
 ## Context
 

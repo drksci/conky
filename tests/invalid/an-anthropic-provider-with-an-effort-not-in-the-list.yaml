@@ -1,8 +1,0 @@
-# The Messages API accepts a stated list of efforts, and extreme is not on it.
-pages:
-  helper: {api: anthropic, url: "https://api.example.com/v1/messages", model: some-model}
-write:
-  page: helper
-  set:
-    effort: extreme
-refused: shape

@@ -1,0 +1,8 @@
+# A chat provider's effort is one plain word, sent as it is written.
+pages:
+  helper: {api: chat, model: anthropic/claude-sonnet-5-5}
+write:
+  page: helper
+  set:
+    effort: very high
+refused: shape

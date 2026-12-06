@@ -277,11 +277,11 @@ The `post` connector has three actions, each of which also takes `--vault` and `
 | `From` | The space whose rule refused the write. |
 | `Model` | The provider page that answered, or `none`. |
 | `Model-Name` | The model's name. |
-| `Effort` | The effort a command or an `anthropic` provider was told, when its provider page named one. |
+| `Effort` | The effort a command or a `chat` provider was told, when its provider page named one and the model takes one. |
 | `Tokens-In` | Tokens in the prompt, when the provider reports them. |
 | `Tokens-Out` | Tokens in the answer, when the provider reports them. |
-| `Cache-Read-Tokens` | Prompt tokens an `anthropic` provider read from its prompt cache, when it reports them. |
-| `Cache-Created-Tokens` | Prompt tokens an `anthropic` provider wrote to its prompt cache, when it reports them. |
+| `Cache-Read-Tokens` | Prompt tokens a `chat` provider read from its prompt cache, when it reports them. |
+| `Cache-Created-Tokens` | Prompt tokens a `chat` provider wrote to its prompt cache, when it reports them. |
 | `Read` | A page embedded in the prompt. |
 | `Cache` | `hit` when the answer came from the cache and was not paid for again. |
 | `Budget` | The asks of the budget a write set, or `none` when it removed it: the point where the count of asks starts again. |
@@ -327,16 +327,15 @@ The `post` connector has three actions, each of which also takes `--vault` and `
 
 | Name | Meaning |
 |---|---|
-| `openai` | The chat completions wire format. |
-| `anthropic` | The messages wire format. |
+| `chat` | A model reached through the one adapter, LiteLLM, by its name with its family first. |
 | `command` | A named program that reads the prompt on standard input. |
 
 ## Provider choices
 
 | Name | Meaning |
 |---|---|
-| `anthropic` | The `anthropic` shape with `ANTHROPIC_API_KEY`. |
-| `openai` | The `openai` shape with `OPENAI_API_KEY` and `CONKY_MODEL`. |
+| `anthropic` | A `chat` provider of the `anthropic` family with `ANTHROPIC_API_KEY`. |
+| `openai` | A `chat` provider of the `openai` family with `OPENAI_API_KEY` and `CONKY_MODEL`. |
 | `claude` | The built-in command `claude` on the `PATH`. |
 | `codex` | The built-in command `codex` on the `PATH`. |
 | `none` | No model, so an ask writes a plain sentence. |
@@ -350,7 +349,7 @@ The `post` connector has three actions, each of which also takes `--vault` and `
 
 ## Built-in efforts
 
-The same five levels are the ones an `anthropic` provider page accepts.
+A `chat` provider page takes any one plain word, sent as LiteLLM's `reasoning_effort`.
 
 | Name | Meaning |
 |---|---|
