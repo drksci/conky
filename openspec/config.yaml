@@ -5,7 +5,9 @@ context: |
   vault, a Git repository, is the authority. The Python package in src/conky is the
   reference. It is not changed by OpenSpec changes, except for mends.
 
-  The core is being rebuilt in Rust from the lowest layer upwards. One layer is specified,
+  The core is being rebuilt in Rust from the lowest layer upwards: the link (bytes between
+  keyed endpoints), then the cell, then how cells join, then what a cell holds (record, page,
+  reflex, space), then what stands on those. One layer is specified,
   built and proven before the next is specified. Do not specify or build above the layer in
   hand, and do not skip one.
 
@@ -26,7 +28,12 @@ context: |
   - A vault travels alone and verifies anywhere. A private key or a secret is never in it.
   - Derived data is optional, outside the history and safe to delete.
   - Every optional part has a default that needs nothing, and every error says what to do next.
-  - The core starts no outside program and must build for wasm32 where its layer says so.
+  - The core starts no outside program.
+
+  Runs everywhere: every layer's crate builds for the host, for wasm32-unknown-unknown (the
+  browser) and for wasm32-wasip2 (a component). Each layer's spec has a scenario for those
+  builds and its tasks add them to scripts/check. Where a part cannot work on a target, the
+  spec says so and names the fallback that does.
 
   Few parts: every new crate is a new part. Name it in design.md with its version, its
   licence, why it is taken and what was weighed against it. It waits for the maintainer's
@@ -44,7 +51,7 @@ context: |
 rules:
   proposal:
     - Name the one layer the change belongs to and say that nothing above it is touched.
-    - State what is out of scope and what stays unbuilt.
+    - State what is out of scope and what stays unbuilt, target by target.
     - List every new dependency.
   specs:
     - Every requirement uses SHALL and has a scenario for the plain case and for each refusal.

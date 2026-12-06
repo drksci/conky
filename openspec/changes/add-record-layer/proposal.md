@@ -2,9 +2,11 @@
 
 ## Why
 
-The runtime is a Python reference that needs Git and `ssh-keygen` on the machine, so it cannot run in a browser, on a phone or inside a WebAssembly room ([decision 0012](../../../docs/decisions/0012-rust-core-planned.md)). The core is to be rebuilt in Rust from the lowest layer upwards, each layer specified, built and proven before the next is specified. This change is the lowest layer: the record, the signed history of one cell, kept in Git's format and needing nothing but itself to be read and verified.
+The runtime is a Python reference that needs Git and `ssh-keygen` on the machine, so it cannot run in a browser, on a phone or inside a WebAssembly room ([decision 0012](../../../docs/decisions/0012-rust-core-planned.md)). The core is to be rebuilt in Rust from the lowest layer upwards, each layer specified, built and proven before the next is specified. This change is the record, the signed history of one cell, kept in Git's format and needing nothing but itself to be read and verified.
 
 ## What Changes
+
+This change was written before the order of layers was settled. The link and the cell come first (`add-link-layer` is the lowest layer), and this change is read again, and its groundwork tasks and its signer brought in line with the layers below, before it is started.
 
 - A Cargo workspace in `rust/` with one crate, `rust/crates/conky-record`, beside the Python reference in `src/conky/`, which is not touched.
 - The record: append one signed event, read any earlier state, walk the history, verify, and carry a history as a bundle. It reads and writes Git's own formats and never starts the `git` or `ssh-keygen` programs.

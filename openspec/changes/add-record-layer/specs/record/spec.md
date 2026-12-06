@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The record is the lowest layer of the runtime: the signed history of one cell. It appends events as signed commits in Git's own format, reads any earlier state exactly, verifies itself with nothing but its own contents, and travels as a bundle. It stores bytes at paths and has no knowledge of pages, rules or models.
+The record is the signed history of one cell, the first thing a cell holds. It appends events as signed commits in Git's own format, reads any earlier state exactly, verifies itself with nothing but its own contents, and travels as a bundle. It stores bytes at paths and has no knowledge of pages, rules or models.
 
 ## ADDED Requirements
 
