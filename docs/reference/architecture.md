@@ -1453,6 +1453,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0077-providers-reach-every-api-through-one-adapter](../decisions/0077-providers-reach-every-api-through-one-adapter.md) | accepted | [`flow.ask.model`](#flow.ask.model) |
 | [0078-verify-checks-signatures-in-parallel](../decisions/0078-verify-checks-signatures-in-parallel.md) | accepted | [`place.runtime.verify`](#place.runtime.verify) |
 | [0079-a-budget-counts-as-it-goes](../decisions/0079-a-budget-counts-as-it-goes.md) | accepted | [`place.runtime.budget`](#place.runtime.budget) |
+| [0080-an-example-may-show-its-film](../decisions/0080-an-example-may-show-its-film.md) | accepted | - |
 
 ### Unplaced
 
@@ -1469,6 +1470,7 @@ Found in the documents and fitting no row above.
 | a theatre knows itself | [0050-a-theatre-knows-itself.md](../decisions/0050-a-theatre-knows-itself.md) | A vault and the settings true only on this machine, in an optional marionette.md outside the history, found from any folder in the vault. |
 | a trial is drawn as it happened | [0043-a-trial-is-drawn-as-it-happened.md](../decisions/0043-a-trial-is-drawn-as-it-happened.md) | A card's recorded draw is published as a graph with steps, read from the vault's own history, and one view draws it, in a browser and as the pictures in the README. |
 | ahead or different with each step | [0033-ahead-or-different-with-each-step.md](../decisions/0033-ahead-or-different-with-each-step.md) | Every step states the difference it makes against other harnesses and how that is shown; parity work waits until a difference depends on it. |
+| an example shows its film | [0080-an-example-may-show-its-film.md](../decisions/0080-an-example-may-show-its-film.md) | An example page may play one film of a kept run, reviewed before it is shown, committed with its poster under docs/assets/films/. |
 | arcs | [arcs.md](../ideas/arcs.md) | A primary purpose with branches, each scored by its distance from it. Not yet worked out, and read as direction and drift. |
 | attention | [attention.md](../ideas/attention.md) | Every page hears what it chose to hear, at the cheapest layer that can deal with it, and a thinking page is shown only what its own household passed up. It needs an event a watch can read and an ordered, budgeted list of members. |
 | build on bedrock | [0031-build-on-bedrock.md](../decisions/0031-build-on-bedrock.md) | Walk a new layer one step at a time before building on it. A working rule whose check is the benchmark walkthrough. |
