@@ -90,7 +90,7 @@ Parallel checking splits the history into contiguous ranges as [decision 0078](.
 
 ### Where the code and the tests live
 
-A Cargo workspace at the repository root (`Cargo.toml`, `Cargo.lock` committed, `rust-toolchain.toml` pinning 1.95 or newer) with `crates/conky-record/`. Tests read the fixtures in `tests/golden/` by relative path, so both cores share one copy. Tests that need the `git` program or the Python reference are marked ignored and run for a landing with `cargo test -- --ignored`.
+A Cargo workspace in `rust/` (`rust/Cargo.toml`, `rust/Cargo.lock` committed, `rust/rust-toolchain.toml` pinning 1.95 or newer) with `rust/crates/conky-record/`, kept in its own folder until the full cut over (owner, 7 December 2026). Tests read the fixtures in `tests/golden/` by relative path (`../../../tests/golden/` from the crate), so both cores share one copy. Tests that need the `git` program or the Python reference are marked ignored and run for a landing with `cargo test -- --ignored`.
 
 ## Risks / Trade-offs
 

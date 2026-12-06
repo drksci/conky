@@ -9,7 +9,7 @@ Each test carries the name of the scenario it holds. Stop and report if a task i
 - [ ] 1.1 Write the decision record for rebuilding the core in Rust one layer at a time (it narrows 0011 to "reference until retired" and replaces the "later" of 0012), with the dependency table for this layer and why each crate is taken.
 - [ ] 1.2 Change `CLAUDE.md` in the same commit: the Truth line (for the Rust core a requirement is a SHALL in `openspec/specs/` whose scenarios are held by tests), and where Rust code and its checks live.
 - [ ] 1.3 Make the roadmap step for the Rust core the one tracked for this work, one entry a layer, and keep exactly one step marked `next`.
-- [ ] 1.4 Add the workspace: root `Cargo.toml`, `rust-toolchain.toml`, `crates/conky-record/` with the features `folder` (default) and the pinned features of the dependencies as the design states. Commit `Cargo.lock`. Add `target/` to `.gitignore`.
+- [ ] 1.4 Add the workspace: `rust/Cargo.toml`, `rust/rust-toolchain.toml`, `rust/crates/conky-record/` with the features `folder` (default) and the pinned features of the dependencies as the design states. Commit `rust/Cargo.lock`. Add `rust/target/` to `.gitignore`.
 - [ ] 1.5 Extend `scripts/check`: `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` where `cargo` is installed, one line saying what to install where it is not. Add the same as a job in the hosted checks.
 
 ## 2. Walk the two unknowns by hand before building on them

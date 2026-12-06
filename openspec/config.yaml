@@ -9,8 +9,8 @@ context: |
   built and proven before the next is specified. Do not specify or build above the layer in
   hand, and do not skip one.
 
-  Language: runtime and harness primitives are Rust, in crates/ under the Cargo workspace at
-  the repository root. Anything a character or a person could swap (provider adapters,
+  Language: runtime and harness primitives are Rust, in rust/crates/ under the Cargo workspace
+  in rust/ (owner, 7 December 2026: a rust dir first, before the full cut over). Anything a character or a person could swap (provider adapters,
   connectors, store drivers, codecs, presenting) is userland behind a contract and may be
   any language.
 

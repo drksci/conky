@@ -6,7 +6,7 @@ The runtime is a Python reference that needs Git and `ssh-keygen` on the machine
 
 ## What Changes
 
-- A Cargo workspace at the repository root with one crate, `crates/conky-record`, beside the Python reference in `src/conky/`, which is not touched.
+- A Cargo workspace in `rust/` with one crate, `rust/crates/conky-record`, beside the Python reference in `src/conky/`, which is not touched.
 - The record: append one signed event, read any earlier state, walk the history, verify, and carry a history as a bundle. It reads and writes Git's own formats and never starts the `git` or `ssh-keygen` programs.
 - A record is a value, not a global: a process may hold many, each over its own store. A store has two bodies from the start, a folder on disk and memory.
 - A record stores bytes at paths and knows nothing of pages. Page grammar, the `write` and `refused` kinds, trailers and rules belong to the layers above and are not in this change.
@@ -28,7 +28,7 @@ None. There are no specs yet under `openspec/specs/`.
 
 ## Impact
 
-- **Code:** new `Cargo.toml`, `crates/conky-record/`. No Python file changes.
+- **Code:** new `rust/Cargo.toml`, `rust/crates/conky-record/`. No Python file changes.
 - **Dependencies:** six crates named above, about 118 in the whole tree, all MIT or Apache-2.0. They need Rust 1.95 or newer.
 - **Checks:** `scripts/check` runs the Rust unit tests where `cargo` is installed and says so in one line where it is not. The hosted checks gain a Rust job.
 - **Docs:** a decision record, the roadmap step for the Rust core, `docs/project/status.md`, the changelog, and a short page for the layer under `docs/primitives/`.
