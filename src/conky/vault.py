@@ -345,7 +345,7 @@ class Vault:
             return
         files = self._changed_files()
         fmt = "%x1e%H%x1f%G?%x1f%GS%x1f%an%x1f%B"
-        out = git.run(["log", "--reverse", f"--format={fmt}", "main"], self.path)
+        out = git.log_in_ranges(fmt, "main", self.path)
         for record in out.split("\x1e")[1:]:
             commit, signature, signer, author, message = record.split("\x1f", 4)
             self._check_commit(commit[:7], signature, git.trailers(message), files[commit])

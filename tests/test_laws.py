@@ -757,3 +757,60 @@ def test_a_page_cannot_ask_past_its_budget(
     said = git(vault.path, "log", "--format=%B", "main")
     assert said.count("Reason: limit: Page scribe has made all 1 asks") == 2
     vault.verify()
+
+
+def _unsigned(vault: Vault, stock: int) -> str:
+    page = vault.pages_dir / "cooler.md"
+    text = page.read_text()
+    page.write_text(text.replace(text.split("stock: ")[1].split("\n")[0], str(stock), 1))
+    git(vault.path, "-c", "commit.gpgsign=false", "commit", "-qam", "edit")
+    return git(vault.path, "rev-parse", "--short=7", "HEAD").strip()
+
+
+@arch.holds("flow.vault.verify")
+def test_verify_over_several_ranges_names_the_earliest_bad_commit(
+    vault: Vault, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec 258: a bad commit in a later range is found, and the earliest is the one named."""
+    monkeypatch.setattr("conky.git.MIN_RANGE", 1)
+    make_history(vault)
+    for n in range(6):
+        assert w(vault, "ledger", {"n": n}).ok
+    first = _unsigned(vault, 50)
+    for n in range(6):
+        assert w(vault, "ledger", {"n": n + 10}).ok
+    _unsigned(vault, 60)
+    assert len(commits(vault)) >= 16
+    found = []
+    for jobs in ("1", "4", "16"):
+        monkeypatch.setenv("CONKY_VERIFY_JOBS", jobs)
+        with pytest.raises(VerifyFailed, match="signature") as raised:
+            vault.verify()
+        found.append(str(raised.value))
+    assert found[0] == found[1] == found[2]
+    assert f"commit {first} " in found[0]
+
+
+def test_verify_over_several_ranges_reads_the_same_history(
+    vault: Vault, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from conky import git as conky_git
+
+    monkeypatch.setattr(conky_git, "MIN_RANGE", 1)
+    monkeypatch.setenv("CONKY_VERIFY_JOBS", "3")
+    make_history(vault)
+    for n in range(7):
+        assert w(vault, "ledger", {"n": n}, actor=("alice", "bob")[n % 2]).ok
+    fmt = "%x1e%H%x1f%G?%x1f%GS%x1f%an%x1f%B"
+    whole = conky_git.run(["log", "--reverse", f"--format={fmt}", "main"], vault.path)
+    assert conky_git.log_in_ranges(fmt, "main", vault.path) == whole
+    vault.verify()
+
+
+def test_a_bad_verify_jobs_setting_says_what_to_set(
+    vault: Vault, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_history(vault)
+    monkeypatch.setenv("CONKY_VERIFY_JOBS", "0")
+    with pytest.raises(BadInput, match="CONKY_VERIFY_JOBS is '0': set it to a whole number"):
+        vault.verify()

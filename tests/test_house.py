@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import conky
-from conky import arch, cache, cli, connect, model, page, present, theatre, voice
+from conky import arch, cache, cli, connect, git, model, page, present, theatre, voice
 from conky.vault import KINDS, Refusal, Trailer
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -169,6 +169,7 @@ def code() -> dict[str, set[str]]:
             cache.MAX_VARIABLE,
             present.NO_COLOR,
             connect.TERM,
+            git.JOBS_VARIABLE,
         },
     }
 
