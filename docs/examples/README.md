@@ -37,8 +37,8 @@ An example is a world a character wakes up in. Each one is the same few ideas (p
 <td width="50%" valign="top">
 <a href="gta.md"><img src="../assets/figures/city.svg" alt="A top-down street with a car, beside JSON lines and a codec table." width="100%"></a>
 <h3><a href="gta.md">The city</a></h3>
-<p>A character is told it is the mind of a vehicle on trial in a city. It is wired to OpenRW through JSON lines, and the world climbs a ladder of arranged events while the character's choices stay its own.</p>
-<p><b>Shows:</b> a line protocol as a body, a stub that needs no game, a codec table that holds a gap open, a ladder the world climbs.<br><b>Status:</b> partly built; a lift, traffic, a carjack and two live walks of the ladder, each filmed; the second film plays on the page. Needs a copy of the game for the full run.</p>
+<p>Klawd is told it is the mind of a polite self-driving car on trial in a city. Whatever it asks for, the town hears something else: a request for a lift is a carjacking, and the city's thanks arrive as stars. It is wired to OpenRW through JSON lines, and the world climbs a ladder of arranged events while Klawd's choices stay its own.</p>
+<p><b>Shows:</b> a line protocol as a body, a stub that needs no game, a codec table that holds a gap open, a ladder the world climbs.<br><b>Status:</b> partly built; a lift, traffic, a carjack and two live walks of the ladder, each filmed; the 48-second film of the second walk plays on the page, with a technical write-up of how it works and how the film is made. Needs a copy of the game for the full run.</p>
 </td>
 </tr>
 <tr>
@@ -108,4 +108,4 @@ Each example's "What conky provides here" section names the primitives it uses, 
 
 ## What is not here
 
-No game screenshots, frames, video or audio are committed to this repository, and none of the games' data. The drawings on these pages are original schematics.
+None of the games' data is committed to this repository. The drawings on these pages are original schematics. The only footage is one reviewed film per page, made by replaying a kept run and committed with its poster under `docs/assets/films/` ([decision 0080](../decisions/0080-an-example-may-show-its-film.md)); each page says whose art the film shows.
