@@ -571,10 +571,12 @@ def plain_sentence(page: str, into: str, prompt: str) -> str:
 def _adapter() -> Any:
     """Return LiteLLM, imported on the first call so that a run with no `chat` page never pays.
 
-    The model list it ships is read from the package, not fetched, and it prints no advice of
-    its own: a failure reaches the record only as a `model:` reason.
+    The model list it ships is read from the package, not fetched, it reads no `.env` file (in
+    its default mode it loads one from the working folder on import), and it prints no advice
+    of its own: a failure reaches the record only as a `model:` reason.
     """
     os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+    os.environ.setdefault("LITELLM_MODE", "PRODUCTION")
     import litellm
 
     litellm.suppress_debug_info = True

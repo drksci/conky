@@ -7,7 +7,10 @@ provider.
 
 import contextlib
 import json
+import os
 import socket
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -23,6 +26,7 @@ from conky.git import trailers
 
 from .conftest import AT, git, signed_by
 
+SOURCE = Path(__file__).resolve().parents[1] / "src"
 SECRET = "sk-test-0123456789abcdef"
 PROMPT = "Summarise this request in one sentence: ![[ticket#text]]"
 ASKED = "Summarise this request in one sentence: printer jams"
@@ -359,6 +363,7 @@ def test_a_wrong_effort_or_model_on_a_chat_provider_is_refused_when_written(
     assert result.reason.startswith("shape: ") and why in result.reason
 
 
+@arch.holds("flow.ask.model")
 def test_the_answer_names_each_page_that_was_embedded_once_in_order(
     vault: Vault, stand: Stand
 ) -> None:
@@ -585,6 +590,12 @@ def broken(stand: Stand, how: str, monkeypatch: pytest.MonkeyPatch) -> tuple[str
     if how == "server-error":
         stand.status = 500
         return "helper", ["HTTP 500", "then ask again"]
+    if how == "rate-limited":
+        stand.status = 429
+        return "helper", ["HTTP 429", "then ask again"]
+    if how == "bad-request":
+        stand.status = 400
+        return "helper", ["HTTP 400", "check its model, url and secret"]
     if how == "timeout":
         stand.delay = 1.0
         monkeypatch.setattr(model, "TIMEOUT", 0.2)
@@ -606,6 +617,8 @@ def broken(stand: Stand, how: str, monkeypatch: pytest.MonkeyPatch) -> tuple[str
     "how",
     [
         "server-error",
+        "rate-limited",
+        "bad-request",
         "timeout",
         "not-an-answer",
         "not-json",
@@ -642,8 +655,10 @@ def test_every_failure_is_a_model_refusal_and_nothing_else_is_affected(
     assert vault.read("zzz").fields == {"seen": "new"}
     assert vault.read("desk").fields["summary"].startswith("No model was around")
     assert refusal["Page"] == "desk"
-    if how == "timeout":
-        assert len(stand.requests) == 1, "a timeout is not passing, so it is tried once"
+    if how in ("timeout", "bad-request"):
+        assert len(stand.requests) == 1, "a timeout or a bad request is not passing: one try"
+    if how in ("server-error", "rate-limited"):
+        assert len(stand.requests) == model.TRIES, "an overload or a rate limit is passing"
     vault.verify()
 
 
@@ -793,3 +808,37 @@ def test_a_rule_can_constrain_provider_pages(vault: Vault, stand: Stand) -> None
     ).ok
     result = w(vault, "helper", {"within": "providers", "api": "openai", "model": "other"})
     assert not result.ok and result.reason is not None and "page.model" in result.reason
+
+
+def test_the_adapter_reads_no_dotenv_file_from_the_working_folder(
+    stand: Stand, tmp_path: Path
+) -> None:
+    # A fresh process, so the adapter is imported here for the first time, in a folder with a .env.
+    room = tmp_path / "room"
+    room.mkdir()
+    (room / ".env").write_text("CONKY_DOTENV_SENTINEL=read\n", encoding="utf-8")
+    script = (
+        "import os, pathlib, sys\n"
+        "from conky import model\n"
+        "found = model.provider('helper', {'api': 'chat', 'url': sys.argv[1] + '/v1',"
+        " 'model': 'openai/test-model'})\n"
+        "print(model.ask(found, None, 'hi', pathlib.Path('keys')).text)\n"
+        "print(os.environ.get('CONKY_DOTENV_SENTINEL', 'absent'))\n"
+    )
+    env = {
+        k: v for k, v in os.environ.items() if k not in ("LITELLM_MODE", "CONKY_DOTENV_SENTINEL")
+    }
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(SOURCE), env.get("PYTHONPATH")]))
+    env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1"
+    done = subprocess.run(
+        [sys.executable, "-c", script, stand.url],
+        cwd=room,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr[-500:]
+    assert done.stdout.split()[-1] == "absent"
+    assert len(stand.requests) == 1
