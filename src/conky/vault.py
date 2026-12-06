@@ -134,6 +134,33 @@ def _compact(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+# How recent a file's time may be, against the moment its page was kept, before its stat is not
+# trusted and its text is compared. A file system may store times truncated to two seconds (FAT)
+# and the kernel stamps a file from a clock a tick behind the one Python reads, so a file written
+# after a page was kept can carry a time up to this much before that moment. Git's index has the
+# same problem and the same answer, "racy Git" (Documentation/technical/racy-git.txt).
+RACY_NS = 2_000_000_000
+
+
+def _stamp(stat: Any) -> tuple[int, int, int, int, int]:
+    """Return what a file's stat says of its content, as Git's index keeps it."""
+    return (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, stat.st_ino, stat.st_dev)
+
+
+@dataclass(frozen=True)
+class _Kept:
+    """A page file as last seen: its stat, its text, the page parsed from it, and when."""
+
+    stamp: tuple[int, int, int, int, int]
+    text: str
+    page: Page
+    at: int
+
+    def racy(self) -> bool:
+        """Whether the file's times are too close to `at` for its stat to be trusted."""
+        return max(self.stamp[0], self.stamp[1]) + RACY_NS > self.at
+
+
 @dataclass(frozen=True)
 class Result:
     """The outcome of a write: whether it held, the commit id, and why not."""
@@ -183,8 +210,8 @@ class Vault:
         # Absolute once, here: ssh-keygen runs inside the key folder, so a relative path breaks.
         self.keys_dir = keys.absolute()
         self.cache = cache if cache is not None else Cache.open()
-        # Derived data, never the truth: each page's text as last read and what it parsed to.
-        self._parsed: dict[Path, tuple[str, Page]] = {}
+        # Derived data, never the truth: each page file's stat, text and parsed page as last seen.
+        self._parsed: dict[Path, _Kept] = {}
 
     @classmethod
     def init(
@@ -209,7 +236,8 @@ class Vault:
         found = self._load(check_name(page))
         if found is None:
             raise BadInput(f"no page named {page!r}")
-        return resolve(found, self._all())
+        # The kept pages are shared inside the vault; the caller gets its own copy to change.
+        return copy.deepcopy(resolve(found, self._all()))
 
     @arch.law(
         "law.write.only",
@@ -454,13 +482,28 @@ class Vault:
         )
 
     def _parse_file(self, path: Path) -> Page:
-        """Return the page in a file, parsed again only when its text changed."""
-        text = path.read_text(encoding="utf-8")
+        """Return the page in a file, read again only when its stat changed or is too recent.
+
+        The page returned is the kept one, shared with every other caller: it is a value and is
+        never changed in place (`apply` builds a new page). A file whose stat matches the kept
+        one is not read; one whose time is too close to when it was kept is compared by its
+        text, Git's rule for a racily clean index entry.
+        """
+        stat = path.stat()
         kept = self._parsed.get(path)
-        if kept is None or kept[0] != text:
-            kept = (text, parse(text))
-            self._parsed[path] = kept
-        return copy.deepcopy(kept[1])
+        stamp = _stamp(stat)
+        if kept is not None and kept.stamp == stamp and not kept.racy():
+            return kept.page
+        now = time.time_ns()
+        text = path.read_text(encoding="utf-8")
+        found = kept.page if kept is not None and kept.text == text else parse(text)
+        self._parsed[path] = _Kept(stamp, text, found, now)
+        return found
+
+    def _keep(self, path: Path, text: str, content: Page) -> None:
+        """Keep the page the vault has just written, so its own write is not parsed again."""
+        now = time.time_ns()
+        self._parsed[path] = _Kept(_stamp(path.stat()), text, content, now)
 
     def _load(self, name: str) -> Page | None:
         path = self.pages_dir / f"{name}.md"
@@ -512,7 +555,10 @@ class Vault:
             paths.append(git.SIGNERS)
         if content is not None:
             self.pages_dir.mkdir(exist_ok=True)
-            (self.pages_dir / f"{page}.md").write_bytes(serialize(content).encode("utf-8"))
+            text = serialize(content)
+            target = self.pages_dir / f"{page}.md"
+            target.write_bytes(text.encode("utf-8"))
+            self._keep(target, text, content)
             paths.append(f"pages/{page}.md")
         trailers = [(Trailer.KIND, kind), (Trailer.PAGE, page), *extra]
         if cause is not None:

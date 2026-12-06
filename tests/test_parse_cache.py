@@ -1,6 +1,8 @@
 """A page is parsed once: the C loader reads what the Python one reads, and a read page is kept."""
 
+import dataclasses
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -72,11 +74,74 @@ def test_an_unchanged_file_is_not_parsed_again_and_a_changed_one_is(
 
 def test_a_page_read_is_a_copy_the_caller_may_change(golden: Vault) -> None:
     name = next(iter(golden._all()))
-    got = golden._load(name)
-    assert got is not None
+    got = golden.read(name)
     got.fields["scribble"] = 1
     got.body = "changed"
-    fresh = golden._load(name)
-    assert fresh is not None
+    fresh = golden.read(name)
     assert "scribble" not in fresh.fields
     assert fresh.body != "changed"
+    kept = golden._load(name)
+    assert kept is not None
+    assert "scribble" not in kept.fields
+
+
+def test_after_writes_and_reflexes_every_kept_page_is_its_file_parsed_afresh(
+    golden: Vault,
+) -> None:
+    for stock in (3, 12, 1, 7):
+        assert golden.write("stall", {"stock": stock}, actor="baker", at="2026-01-02T00:00:00Z").ok
+        golden.read("sign")
+    golden._all()
+    assert golden._parsed
+    for path, kept in golden._parsed.items():
+        text = path.read_text(encoding="utf-8")
+        assert kept.text == text
+        assert kept.page == page.parse(text)
+
+
+def test_a_page_the_vault_wrote_is_not_parsed_again(
+    golden: Vault, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    golden._all()
+    assert golden.write("stall", {"stock": 9}, actor="baker", at="2026-01-02T00:00:00Z").ok
+    calls: list[str] = []
+    real = vault_module.parse
+    monkeypatch.setattr(vault_module, "parse", lambda text: calls.append(text) or real(text))
+    assert golden._all()["stall"].fields["stock"] == 9
+    assert calls == []
+
+
+def test_a_file_older_than_its_kept_page_is_not_read_again(
+    golden: Vault, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    golden._all()
+    # Kept long after the files were last touched, as a page is in any run past its first moments.
+    later = vault_module.RACY_NS + 1
+    golden._parsed = {
+        path: dataclasses.replace(kept, at=kept.at + later) for path, kept in golden._parsed.items()
+    }
+    reads: list[Path] = []
+    real = Path.read_text
+    monkeypatch.setattr(
+        Path, "read_text", lambda self, **kw: reads.append(self) or real(self, **kw)
+    )
+    golden._all()
+    assert reads == []
+
+
+def test_a_same_size_rewrite_within_one_tick_is_seen_by_its_text(
+    golden: Vault, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Leave the change time out of the stamp, so the stat alone cannot tell the files apart and
+    # only the racy rule can.
+    monkeypatch.setattr(
+        vault_module,
+        "_stamp",
+        lambda st: (st.st_mtime_ns, 0, st.st_size, st.st_ino, st.st_dev),
+    )
+    path = golden.pages_dir / "stall.md"
+    before = path.stat().st_mtime_ns
+    assert golden._load("stall").fields["stock"] == 4  # type: ignore[union-attr]
+    path.write_text(path.read_text(encoding="utf-8").replace("stock: 4", "stock: 5"), "utf-8")
+    os.utime(path, ns=(before, before))
+    assert golden._load("stall").fields["stock"] == 5  # type: ignore[union-attr]
