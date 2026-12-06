@@ -97,7 +97,7 @@ def test_a_reaction_is_keyed_to_the_event_that_caused_it(helped: Vault, stand: S
 @pytest.mark.parametrize(
     "change",
     [
-        {"api": "anthropic"},
+        {"api": "anthropic", "url": "http://x/v1/messages"},
         {"model": "other-model"},
         {"max_tokens": 5},
         {"url": "http://127.0.0.1:1/v1/chat/completions"},

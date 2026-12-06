@@ -120,3 +120,4 @@ One numbered record per decision, each with its context, the decision and its co
 | 0072 | [An example may tell an experiment's story](0072-an-example-may-tell-an-experiment-story.md) | accepted | 2026-11-29 |
 | 0073 | [The docs are a site served from docs](0073-the-docs-are-a-site-served-from-docs.md) | accepted | 2026-11-29 |
 
+| 0074 | [An anthropic provider calls through the official SDK](0074-an-anthropic-provider-calls-through-the-official-sdk.md) | accepted | 2026-12-06 |

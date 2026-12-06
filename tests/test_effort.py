@@ -4,6 +4,7 @@ No test reaches a live model: every program is a small script written here that 
 was started.
 """
 
+import io
 import json
 import os
 import shutil
@@ -284,3 +285,32 @@ def test_a_card_draws_each_page_s_model_and_effort_into_the_call(
         ("ear-model", "claude-haiku-5-5", "low"),
         ("clerk-model", "stand", "medium"),
     ]
+
+
+def test_the_card_s_live_call_to_the_messages_api_carries_the_effort_its_page_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from .test_model import Stand
+
+    stand = Stand()
+    stand.answer = "Shelf 12, by the window."
+    folder, budget = tmp_path / "draw", tmp_path / "budget"
+    folder.mkdir()
+    (folder / "answer.txt").write_text("live", encoding="utf-8")
+    budget.write_text("5", encoding="utf-8")
+    api = model.Provider("a", "anthropic", stand.url + "/v1/messages", "m", None, None)
+    found = model.Detected([model.Choice(api, None, "stand-in")], [])
+    monkeypatch.setattr(model, "detect", lambda: found)
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setenv(model.ASK_EFFORT_VARIABLE, "low")
+    monkeypatch.setenv(model.ASK_MODEL_VARIABLE, "claude-sonnet-5-5")
+    monkeypatch.setattr(sys, "stdin", io.StringIO("Which shelf?"))
+    try:
+        assert cards.relay(folder, budget) == 0
+        body = stand.requests[0]["body"]
+        assert body["model"] == "claude-sonnet-5-5"
+        assert body["output_config"] == {"effort": "low"}
+        assert body["cache_control"] == {"type": "ephemeral"}
+        assert capsys.readouterr().out.strip() == "Shelf 12, by the window."
+    finally:
+        stand.stop()

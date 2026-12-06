@@ -64,7 +64,12 @@ class Stand:
                             {"type": "thinking", "thinking": "hm"},
                             {"type": "text", "text": text},
                         ],
-                        "usage": {"input_tokens": 11, "output_tokens": 7},
+                        "usage": {
+                            "input_tokens": 11,
+                            "output_tokens": 7,
+                            "cache_read_input_tokens": 300,
+                            "cache_creation_input_tokens": 40,
+                        },
                     }
                 else:
                     data = {
@@ -176,7 +181,7 @@ def test_an_ask_entry_answers_as_a_signed_write_by_the_asking_page(
     ("api", "path", "header", "expected"),
     [
         ("openai", "/v1/chat/completions", "authorization", "Bearer " + SECRET),
-        ("anthropic", "/v1/messages", "x-api-key", SECRET),
+        ("anthropic", "/v1/messages", "authorization", "Bearer " + SECRET),
     ],
 )
 @arch.holds("flow.ask.model")
@@ -202,11 +207,55 @@ def test_each_wire_format_sends_the_right_request_and_reads_the_answer(
         assert sent["body"] == {"model": "test-model", "messages": messages}
         assert "x-api-key" not in sent["headers"]
     else:
-        assert sent["body"] == {"model": "test-model", "max_tokens": 1024, "messages": messages}
-        assert sent["headers"]["anthropic-version"] == "2023-06-01"
-        assert "authorization" not in sent["headers"]
+        assert sent["body"] == {
+            "model": "test-model",
+            "max_tokens": 1024,
+            "messages": messages,
+            "cache_control": {"type": "ephemeral"},
+        }
+        assert "anthropic-version" in sent["headers"]
+        assert "x-api-key" not in sent["headers"]
     assert vault.read("desk").fields["summary"] == "The printer keeps jamming."
     assert message(vault)[1]["Tokens-In"] == "11" and message(vault)[1]["Tokens-Out"] == "7"
+
+
+@arch.holds("flow.ask.model")
+def test_an_anthropic_request_carries_its_effort_and_caching_and_records_the_cache_counts(
+    vault: Vault, stand: Stand
+) -> None:
+    provider(vault, stand, "anthropic", effort="medium")
+    provider(vault, stand, "anthropic", name="plain")
+    desk(vault)
+    assert new_ticket(vault).ok
+    body = stand.requests[0]["body"]
+    assert body["output_config"] == {"effort": "medium"}
+    assert body["cache_control"] == {"type": "ephemeral"}
+    _, tags = message(vault)
+    assert tags["Effort"] == "medium"
+    assert tags["Cache-Read-Tokens"] == "300" and tags["Cache-Created-Tokens"] == "40"
+    assert w(vault, "desk", {"watch": watch("plain")}).ok
+    assert w(vault, "ticket", {"status": "old"}).ok
+    assert new_ticket(vault, text="scanner jams").ok
+    plain = stand.requests[1]["body"]
+    assert "output_config" not in plain and plain["cache_control"] == {"type": "ephemeral"}
+    assert "Effort" not in message(vault)[1]
+
+
+@pytest.mark.parametrize(
+    ("fields", "why"),
+    [
+        ({"api": "anthropic", "effort": "extreme"}, "low, medium, high, xhigh, max"),
+        ({"api": "anthropic", "effort": "two words"}, "one plain word"),
+        ({"api": "anthropic", "effort": 3}, "one plain word"),
+        ({"api": "openai", "effort": "low"}, "anthropic"),
+    ],
+)
+def test_a_wrong_effort_on_an_http_provider_is_refused_when_written(
+    vault: Vault, fields: dict, why: str
+) -> None:
+    result = w(vault, "helper", {"url": "https://x.example/v1", "model": "m", **fields})
+    assert not result.ok and result.reason is not None
+    assert result.reason.startswith("shape: ") and why in result.reason
 
 
 @arch.holds("flow.ask.model")

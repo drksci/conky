@@ -194,10 +194,12 @@ A model answer is a write by the page that asked ([rules and reactions](rules.md
 |---|---|
 | `Model` | The name of the provider page, `detected:KIND` for a model found from the environment, or `none` when no model answered and a plain sentence was written |
 | `Model-Name` | The `model` field of that page as sent, or the command's name. Left out for `none` |
-| `Effort` | The `effort` of a command provider page, only when the page named one |
+| `Effort` | The `effort` of a command or `anthropic` provider page, only when the page named one |
 | `Cache` | `hit` when the answer came from the cache. No tokens were spent, so `Tokens-In` and `Tokens-Out` are left out ([the cache](providers.md#cache)) |
 | `Tokens-In` | Prompt tokens, only when the provider reported them |
 | `Tokens-Out` | Completion tokens, only when the provider reported them |
+| `Cache-Read-Tokens` | Prompt tokens read from the provider's prompt cache, only when an `anthropic` provider reported them |
+| `Cache-Created-Tokens` | Prompt tokens written to the provider's prompt cache, only when an `anthropic` provider reported them |
 | `Read` | A page whose fields or body were embedded in the prompt or in text it brought in, one trailer for each distinct page in order of first use, and none when no page was embedded |
 
 The resolved prompt sits between the subject and the trailers, exactly as sent, so the question is in the history beside its answer. A retry after a refusal sends the prompt with a note of the refusal after it, and the note is in the body.
@@ -244,7 +246,7 @@ The reason begins with one of six words, the constant `conky.vault.Refusal`. The
 | `shape` | `vault.py` | `shape: NAME names a watch relation: use another page name` |
 | `shape` | `page.py` | `shape: field name KEY must be non-empty text`, `shape: rules must be a list`, `shape: watch must be a list`, `shape: kind must be 'codec' or absent`, `shape: bindings must be a list of from/to maps: each has from (a JSON Pointer) and to (a field name)`, `shape: each binding must have from (a JSON Pointer) and to (a field name)`, `shape: from must be a JSON Pointer: a string starting with '/'`, `shape: to must be a non-empty field name` |
 | `shape` | `rules.py` | `shape: EXPRESSION is not a valid expression`, `shape: EXPRESSION reads NAME, which is not here: the names allowed are ...`, `shape: watch on PAGE: ...` |
-| `shape` | `voice.md` | `within-shape`, `within-entry`, `within-repeat`, `theatre-within`, `theatre-name`, `members-name`, `context-name`, `budget-shape`, `shows-shape`, `shows-most`, `shows-first`, `shows-scores`, `aka-shape`, `rule-shape`, `rule-words`, `watch-shape`, `each-watch-shape`, `event-field`, `model-shape`, `effort-shape`, `effort-levels`, `effort-not-command` |
+| `shape` | `voice.md` | `within-shape`, `within-entry`, `within-repeat`, `theatre-within`, `theatre-name`, `members-name`, `context-name`, `budget-shape`, `shows-shape`, `shows-most`, `shows-first`, `shows-scores`, `aka-shape`, `rule-shape`, `rule-words`, `watch-shape`, `each-watch-shape`, `event-field`, `model-shape`, `effort-shape`, `effort-levels`, `effort-levels-api`, `effort-not-read` |
 | `shape` | `vault.py` (an answer) | `shape: page block NAME: WHY` |
 | `rule` | `vault.py` | `rule: WORDS (from SPACE)`, `rule: RULE (from SPACE) is false`, `rule: RULE (from SPACE) failed to evaluate: WHY`, `rule: within chain loops back to NAME`, `rule: space NAME does not exist`, `rule: RULE (from SPACE) failed to evaluate: WHY for MEMBER, within it` |
 | `watch` | `vault.py` | `watch: WHEN (on WATCHER) failed: WHY`, with `from SPACE` after the watcher for a reflex handed down |
@@ -406,7 +408,8 @@ Every form a page can declare has examples of it written wrongly under `tests/in
 | `an-each-watch-reading-an-unknown-name` | write `den` with `{"watch": [{"each": {"on": "bell", "when": "bogus.x > 1", "set": {"n": "1"}}}]}` | `shape` |  |
 | `an-each-watch-with-ask` | write `den` {"watch": [{"each": {"on": "bell", "when": "true", "ask": {"provider": "helper", "prompt": | `limit` | A space hands down reflexes that set fields: nothing meters an ask yet. |
 | `an-each-watch-wrapping-text` | write `den` with `{"watch": [{"each": "true"}]}` | `shape` |  |
-| `an-http-provider-with-an-effort` | write `helper` with `{"effort": "low"}` | `shape` | Only a provider page of api command has an effort, because only a program is told one. |
+| `an-anthropic-provider-with-an-effort-not-in-the-list` | write `helper` with `{"effort": "extreme"}` | `shape` | The Messages API accepts a stated list of efforts, and extreme is not on it. |
+| `an-openai-provider-with-an-effort` | write `helper` with `{"effort": "low"}` | `shape` | A provider page of api openai has no effort, because its request has no field for one. |
 
 ## Limits of the history
 

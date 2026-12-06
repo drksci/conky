@@ -1,0 +1,35 @@
+# A clerk answers through the Messages API at a named effort. The card's stand provider asks the
+# model the machine offers, and when that is the Messages API its call must carry the effort the
+# page names. Without it every call would run at the model's default, and the clerk's cheap
+# questions would cost what its dear ones do.
+objective: a character gets a provider page on the Messages API that names the effort its calls are made at
+hypothesis: when the clerk's provider page names a low effort, the call is made at that effort and the clerk still gives the shelf, at one call
+success: {draws: 5, pass: 4, calls_at_most: 1}
+forecast: 5 of 5, since the question is one line with its answer in front of the clerk; a miss would be the model answering from the wrong line
+par:
+  outcome: the shelf is given correctly when the question comes
+  structure: one clerk asking through one provider page
+  cost: one call at a low effort, and its prompt read from the provider's cache on the next
+  craft: the clerk answers from the line in front of it and says nothing of how hard it tried
+dial: the effort, which is low; the next notch is medium, to compare the cost and the answer
+if_not: look first at the effort the commit records, then at whether the clerk was shown the line
+pages:
+  clerk-model: {api: command, command: stand, model: claude-sonnet-5-5, effort: low}
+  counter: {}
+  question: {}
+  clerk:
+    said: ""
+    watch:
+      - on: question
+        when: "true"
+        ask:
+          provider: clerk-model
+          into: said
+          prompt: |
+            You are the clerk. Mrs Okafor's parcel is on shelf 12, by the window.
+
+            Someone asks: ![[question]]
+steps:
+  - write: {page: question, body: "Which shelf is Mrs Okafor's parcel on?"}
+  - says: live
+  - expect: {answer: {clerk.said: "12"}}

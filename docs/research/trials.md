@@ -34,6 +34,14 @@ The animation under a card is drawn from one draw's vault history by the view in
 - Latest verdict: not drawn
 - Run: none yet
 
+## a clerk names its effort to the api
+
+- Objective: a character gets a provider page on the Messages API that names the effort its calls are made at
+- Bar: at least 4 of 5 draws pass, median calls a draw at most 1
+- Checks: measured
+- Latest verdict: not drawn
+- Run: none yet
+
 ## a clerk notices what changed
 
 - Objective: a character remembers and notices across fresh calls without being told how, because pages within it keep what matters and say what changed, in its own voice and on a small model under a budget
