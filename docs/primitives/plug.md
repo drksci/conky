@@ -9,13 +9,13 @@ source: maintainers
 # The plug
 
 > [!NOTE]
-> Layer 3 of the Rust core ([decision 0084](../decisions/0084-what-fills-a-slot-is-a-name-on-its-entry.md)), standing on [the port](port.md), [the cell](cell.md) and [the link](link.md). It lives in `rust/crates/conky-plug/`, beside the Python reference, which does not use it. It is specified in `openspec/specs/plug/spec.md`.
+> Layer 3 of the Rust core ([decision 0084](../decisions/0084-what-fills-a-slot-is-a-name-on-its-entry.md), widened to outputs by [decision 0085](../decisions/0085-an-output-is-wired-by-its-plug-and-a-message-carries-its-hops.md)), standing on [the port](port.md), [the cell](cell.md) and [the link](link.md). It lives in `rust/crates/conky-plug/`, beside the Python reference, which does not use it. It is specified in `openspec/specs/plug/spec.md`.
 
 ## Overview
 
 A telephone switchboard has a jack for each line, and the operator connects a call by moving one cord from one jack to another. Neither caller rewires a telephone, and a jack with no cord gives the dial tone, which needs nothing. A slot is the jack, a plug is the cord, and the cell's own description is the board the cord is written on.
 
-A **plug** is a cell's identity and one of its ports, written `<identity>/<port>`: 64 lowercase hexadecimal characters, `/`, and a port's name. It is kept as the key `plug` on a slot's entry in the `ports` field, beside the key `default`, whose one value is `none`: nothing answers.
+A **plug** is a cell's identity and one of its ports, written `<identity>/<port>`: 64 lowercase hexadecimal characters, `/`, and a port's name. It is kept as the key `plug` on the entry of a slot, or of an output, in the `ports` field, beside the key `default`, whose one value is `none`: nothing answers. On a slot the plug names what fills it; on an output it names where the output is wired, and [the wire](wire.md) opens it.
 
 ```text
 ---
@@ -34,22 +34,22 @@ ports:
 ---
 ```
 
-A slot with no `plug` is empty, and a slot with no `default` has `none`. Only a slot's entry holds a plug, and the form of the `ports` field and the first line of a stream are as the port layer made them. `Plugs::of` reads every slot of a description as plugged or empty, from the description alone, so whoever holds a cell or is given its description over a link knows what fills each slot.
+A slot or an output with no `plug` is empty, and one with no `default` has `none`. Only the entry of an output or a slot holds a plug or a default, once, and an `in` entry holds neither. The form of the `ports` field and the first line of a stream are as the port layer made them. `Plugs::of` reads every output and every slot of a description as plugged or empty, outputs first, from the description alone, so whoever holds a cell or is given its description over a link knows where each output leads and what fills each slot.
 
 ## Plug, unplug, replug
 
-Each is a rewrite of the description that changes one line. `plug` replaces the slot's `plug` line in place, or adds it as the last line of the entry; `unplug` removes it, and an empty slot is left alone. Every other byte stays, and the board is checked equal before the rewrite is kept. The rewrite is `Cell::rewrite`: one at a time under the cell's lock, refused if it changes `cell: 1`, the identity or the name, or is over 4096 bytes, and kept in the cell's home before it returns. The folder home writes `description.md.new` and renames it over `description.md`, so a reader finds the old description or the new one. A cell may be stopped or running, and a running cell gives the rewritten description to the next asker.
+Each is a rewrite of the description that changes one line. `plug` replaces the `plug` line of a slot or an output in place, or adds it as the last line of the entry; `unplug` removes it, and an empty port is left alone. Every other byte stays, and the board is checked equal before the rewrite is kept. The rewrite is `Cell::rewrite`: one at a time under the cell's lock, refused if it changes `cell: 1`, the identity or the name, or is over 4096 bytes, and kept in the cell's home before it returns. The folder home writes `description.md.new` and renames it over `description.md`, so a reader finds the old description or the new one. A cell may be stopped or running, and a running cell gives the rewritten description to the next asker.
 
 ## Opening a slot
 
-`open_slot` takes the cell, the slot's name, the caller's settings and a deadline, and no destination. It reads the plug from the cell's current description, asks the settings for that identity's addresses, and opens the plugged port with the port layer's `open_from`, from the slot: the type sent is the slot's, and the dial is made from the cell's own endpoint. The order tried is the plug, then the default.
+`open_slot` takes the cell, the slot's name, the caller's settings and a deadline, and no destination. It opens slots only; an output is opened by the wire layer, on the same plug and the same settings. It reads the plug from the cell's current description, asks the settings for that identity's addresses, and opens the plugged port with the port layer's `open_from`, from the slot: the type sent is the slot's, and the dial is made from the cell's own endpoint. The order tried is the plug, then the default.
 
 | What happens | What is given |
 |---|---|
 | The plug answers | `Filled::Plugged`: the stream and the plug that answered |
 | The slot holds no plug | `Filled::Default`, no dial made, the reason that the slot is empty |
 | No address, nothing listening, not admitted, refused for any reason, or no answer before the deadline | `Filled::Default` with the plug that was tried and the error it gave |
-| The port is not a slot, or the cell is not running | An error |
+| The port is not a slot (an output is not opened here), or the cell is not running | An error |
 
 A default is said in one line that names the slot, the plug and why it was not used, and what to do next. A replug takes effect at the next open; a stream opened before it goes on to its end. A plug names no address: the addresses for an identity come from the caller's `Settings`, which by default give none and allow 5 seconds. Admission is unchanged, so a plugged cell answers only an opener its own caller admitted.
 
@@ -65,11 +65,10 @@ The exit test is the middleman: a cell put between a source and a consumer by tw
 
 The crate uses no file, clock, randomness or runtime of its own, and `scripts/check` fails if its dependency tree holds `iroh` or a `tokio` feature beyond `sync`.
 
-## What is left to layers 4 to 7
+## What is left to layers 5 to 7
 
 | Layer | What it adds | What this layer does in its place |
 |---|---|---|
-| Wire | An output bound to an input as a plug binds a slot; a connection as a list of hops; messages framed in a stream; one connection reused | An output still takes its destination from the caller; each open of a slot is a dial of its own and carries bytes |
 | Wall | A slot plugged to a cell inside another, reached through the holder's board; who may cross, written on the holder's document | No nesting; admission is the link's, for the whole cell, set by the caller |
 | Room | A component's import filled by a plug; a type checked by its interface; a slot opened only by the document | An answerer is unconfined Rust code; a type is a label; a caller of the port crate can open from a slot by hand |
 | Meter | A budget on what a plugged stream spends | Nothing is counted |

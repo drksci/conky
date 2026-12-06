@@ -1,6 +1,6 @@
 [package]
 name = "conky-plug"
-description = "The plug: what fills a cell's slot, a name written on the slot's entry in the cell's own description."
+description = "The plug: what fills a cell's slot and where its output leads, a name written on the port's entry in the cell's own description."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

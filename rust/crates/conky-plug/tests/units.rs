@@ -102,41 +102,39 @@ fn a_cell_with_no_slots() {
     assert!(Plugs::of(&none).unwrap().slots().is_empty());
     let only_inputs = described(&entry("greet", "in", "text/plain", &[]));
     assert!(Plugs::of(&only_inputs).unwrap().slots().is_empty());
+    assert!(Plugs::of(&only_inputs).unwrap().ports().is_empty());
 }
 
 #[test]
 fn a_plug_written_where_it_does_not_belong() {
     let plug = format!("plug: '{TICK}/tick'");
-    for (entries, port, misplaced) in [
-        (
-            entry("greet", "in", "text/plain", &[&plug]),
-            "greet",
-            Misplaced::NotASlot(Kind::In),
-        ),
-        (
-            entry("news", "out", "text/plain", &[&plug]),
-            "news",
-            Misplaced::NotASlot(Kind::Out),
-        ),
-    ] {
-        let err = Plugs::of(&described(&entries)).unwrap_err();
-        assert_eq!(
-            err,
-            Error::Misplaced {
-                port: port.into(),
-                why: misplaced
-            }
-        );
-        let said = err.to_string();
-        assert!(
-            said.contains(&format!("`{port}`"))
-                && said.contains("only a slot's entry holds a plug, once")
-        );
-        assert!(said.contains("an identity, `/` and a port's name"));
+    let entries = entry("greet", "in", "text/plain", &[&plug]);
+    let err = Plugs::of(&described(&entries)).unwrap_err();
+    assert_eq!(
+        err,
+        Error::Misplaced {
+            port: "greet".into(),
+            why: Misplaced::NotFacingOut(Kind::In)
+        }
+    );
+    let said = err.to_string();
+    assert!(
+        said.contains("`greet`")
+            && said.contains("only an output's or a slot's entry holds a plug, once")
+    );
+    assert!(said.contains("an identity, `/` and a port's name"));
+    // An output's entry and a slot's entry hold one.
+    for kind in ["out", "slot"] {
+        assert!(Plugs::of(&described(&entry("p", kind, "x", &[&plug]))).is_ok());
     }
-    // A value that is not a plug.
-    for bad in ["plug: nothing", &format!("plug: '{TICK}tick'")] {
-        let err = Plugs::of(&described(&entry("clock", "slot", "x", &[bad]))).unwrap_err();
+    // A value that is not a plug, on a slot's entry and on an output's.
+    for (kind, bad) in [
+        ("slot", "plug: nothing"),
+        ("out", "plug: nothing"),
+        ("slot", &format!("plug: '{TICK}tick'")[..]),
+        ("out", &format!("plug: '{TICK}tick'")[..]),
+    ] {
+        let err = Plugs::of(&described(&entry("clock", kind, "x", &[bad]))).unwrap_err();
         let Error::Misplaced {
             port,
             why: Misplaced::NotAPlug(inner),
@@ -188,6 +186,17 @@ fn the_board_does_not_see_the_plug() {
     .unwrap();
     assert_eq!(plugged, bare);
     assert_eq!(plugged.listing(), bare.listing());
+    // The same for an output's entry.
+    let wired = format!("plug: '{TICK}/take'");
+    let plugged = Board::of(&described(&entry(
+        "news",
+        "out",
+        "text/plain",
+        &[&wired, "default: none"],
+    )))
+    .unwrap();
+    let bare = Board::of(&described(&entry("news", "out", "text/plain", &[]))).unwrap();
+    assert_eq!(plugged, bare);
 }
 
 #[test]
@@ -202,20 +211,66 @@ fn a_slot_with_no_default_written() {
 
 #[test]
 fn a_default_that_is_not_one() {
+    for kind in ["slot", "out"] {
+        let err =
+            Plugs::of(&described(&entry("clock", kind, "x", &["default: local"]))).unwrap_err();
+        assert_eq!(
+            err,
+            Error::BadDefault {
+                port: "clock".into(),
+                given: "local".into()
+            }
+        );
+        let said = err.to_string();
+        assert!(
+            said.contains("`clock`")
+                && said.contains("of an output or a slot is written once and is `none`")
+        );
+    }
+    // An `in` entry holds no default, even `none`.
     let err = Plugs::of(&described(&entry(
-        "clock",
-        "slot",
-        "x",
-        &["default: local"],
+        "greet",
+        "in",
+        "text/plain",
+        &["default: none"],
     )))
     .unwrap_err();
     assert_eq!(
         err,
         Error::BadDefault {
-            port: "clock".into(),
-            given: "local".into()
+            port: "greet".into(),
+            given: "none".into()
         }
     );
-    let said = err.to_string();
-    assert!(said.contains("`clock`") && said.contains("written once and is `none`"));
+    assert!(err.to_string().contains("`greet`"));
+}
+
+#[test]
+fn outputs_before_slots() {
+    let plugged = format!("plug: '{TICK}/take'");
+    let entries = [
+        entry("clock", "slot", "conky/instant/1", &[]),
+        entry("news", "out", "text/plain", &[&plugged]),
+        entry("greet", "in", "text/plain", &[]),
+    ]
+    .concat();
+    let plugs = Plugs::of(&described(&entries)).unwrap();
+    let [news, clock] = plugs.ports() else {
+        panic!("{:?}", plugs.ports());
+    };
+    assert_eq!(
+        (news.short_name(), news.port().name(), news.default()),
+        ("out0", "news", SlotDefault::None)
+    );
+    assert_eq!(news.plug(), Some(&Plug::new(tick(), "take").unwrap()));
+    assert_eq!(
+        (clock.short_name(), clock.port().name(), clock.default()),
+        ("slot0", "clock", SlotDefault::None)
+    );
+    assert_eq!(clock.plug(), None);
+    assert_eq!(
+        (plugs.outputs(), plugs.slots()),
+        (&[news.clone()][..], &[clock.clone()][..])
+    );
+    assert!(plugs.get("greet").is_none());
 }

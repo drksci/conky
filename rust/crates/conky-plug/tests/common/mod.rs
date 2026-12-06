@@ -137,10 +137,12 @@ pub fn board(ports: &[(&str, Kind, &str)]) -> Board {
     Board::new(ports.iter().map(|(n, k, t)| port(n, *k, t))).unwrap()
 }
 
-/// The board of most scenarios: `greet` takes text in, `clock` and `store` are slots.
+/// The board of most scenarios: `greet` takes text in, `news` gives it out, `clock` and `store`
+/// are slots.
 pub fn ada_board() -> Board {
     board(&[
         ("greet", Kind::In, TEXT),
+        ("news", Kind::Out, TEXT),
         ("clock", Kind::Slot, "conky/instant/1"),
         ("store", Kind::Slot, TEXT),
     ])

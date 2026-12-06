@@ -15,9 +15,9 @@
 //!
 //! Nothing here starts a thread, a runtime or a program, and nothing needs a file, a clock or
 //! randomness, so the crate builds for the host, the browser and a component. Slots hold
-//! nothing of their own, an output is bound to nothing, a stream is bytes, and a type is not
-//! checked against the bytes: wires, walls, rooms and meters are other layers, and the plug layer
-//! writes what fills a slot.
+//! nothing of their own, a stream is bytes, and a type is not checked against the bytes: walls,
+//! rooms and meters are other layers, the plug layer writes what fills a slot or where an output
+//! leads, and the wire layer frames messages on a stream.
 
 mod answer;
 mod board;

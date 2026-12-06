@@ -33,6 +33,14 @@ fn two_ports() -> Board {
     ])
 }
 
+fn three_ports() -> Board {
+    board(&[
+        ("greet", Kind::In, TEXT),
+        ("news", Kind::Out, TEXT),
+        ("clock", Kind::Slot, "conky/instant/1"),
+    ])
+}
+
 /// `ada` as the spec makes her, in a home the test keeps a handle to.
 fn ada(home: impl Home, board: &Board) -> MemoryCell {
     conky_port::make(home, "ada", hex(SECRET), board, "").unwrap()
@@ -64,6 +72,44 @@ fn a_plugged_slot_in_the_description() {
     assert_eq!(text(&cell), format!("{}\n", lines.join("\n")));
     // The board the port layer reads is the board the cell was made with.
     assert_eq!(Board::of(&cell.description()).unwrap(), two_ports());
+}
+
+#[test]
+fn a_plugged_output_in_the_description() {
+    let cell = ada(MemoryHome::new(), &board(&[("news", Kind::Out, TEXT)]));
+    plug(&cell, "news", &to("take")).unwrap();
+    let lines = [
+        "---",
+        "cell: 1",
+        "identity: d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "name: ada",
+        "ports:",
+        "- name: news",
+        "  kind: out",
+        "  type: text/plain",
+        "  plug: '3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c/take'",
+        "---",
+    ];
+    assert_eq!(text(&cell), format!("{}\n", lines.join("\n")));
+    assert_eq!(
+        Board::of(&cell.description()).unwrap(),
+        board(&[("news", Kind::Out, TEXT)])
+    );
+}
+
+#[test]
+fn an_output_re_plugged() {
+    let cell = ada(MemoryHome::new(), &three_ports());
+    plug(&cell, "news", &to("take")).unwrap();
+    let first = text(&cell);
+    plug(&cell, "news", &to("other")).unwrap();
+    assert_eq!(text(&cell), first.replace("/take'", "/other'"));
+    assert_eq!(text(&cell).matches("plug:").count(), 1);
+    let plugs = Plugs::of(&cell.description()).unwrap();
+    assert_eq!(plugs.get("news").unwrap().plug(), Some(&to("other")));
+    unplug(&cell, "news").unwrap();
+    assert!(!text(&cell).contains("plug:"));
+    assert_eq!(Board::of(&cell.description()).unwrap(), three_ports());
 }
 
 #[test]
@@ -106,7 +152,7 @@ fn unplugging_an_empty_slot() {
 #[test]
 fn a_port_that_is_not_a_slot() {
     let home = MemoryHome::new();
-    let cell = ada(home.clone(), &two_ports());
+    let cell = ada(home.clone(), &three_ports());
     let before = text(&cell);
     for wrong in ["greet", "clok"] {
         for err in [
@@ -115,9 +161,9 @@ fn a_port_that_is_not_a_slot() {
         ] {
             assert_eq!(
                 err,
-                Error::NotASlot {
+                Error::NotFacingOut {
                     port: wrong.into(),
-                    slots: vec!["slot0 clock".into()]
+                    ports: vec!["out0 news".into(), "slot0 clock".into()]
                 }
             );
         }

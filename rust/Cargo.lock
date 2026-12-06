@@ -311,6 +311,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "conky-wire"
+version = "0.0.0"
+dependencies = [
+ "conky-cell",
+ "conky-link",
+ "conky-plug",
+ "conky-port",
+ "tokio",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
