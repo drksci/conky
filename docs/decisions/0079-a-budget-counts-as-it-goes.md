@@ -35,3 +35,5 @@ arch:
 - `python -m bench.budget_time` (a scribe with a budget woken by twenty writes of a ticket, after a history of plain writes), one run each on one machine: at 100, 600 and 1,200 commits a budgeted write took 75, 102 and 128 ms before and 76, 78 and 75 ms after; git's log time for the twenty writes went from 233, 665 and 1,213 ms to 46 to 49 ms, and a count read on its own from 6.3, 13.3 and 20.0 ms to about 4 ms, most of it the `rev-parse` and the `branch --list` that already guarded `asks`. At 100 commits the three `rev-parse` calls a write cost about what the shorter log saved.
 - The first count of a vault object still reads the whole history once.
 - The tally holds two integers per ask and per budget write for the life of the vault object.
+- The tally is changed in place and the vault holds no lock, so one vault object is not shared between threads while it counts; the only threads in conky today are verify's, which do not count.
+- A page name is now compared exactly; the old `git log --grep` read it as a pattern, so a name holding a pattern character could have matched other pages.
