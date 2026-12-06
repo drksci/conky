@@ -6,6 +6,8 @@
  *   - GitHub alerts (> [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]) render as on GitHub;
  *   - images and <picture> sources written relative to the page resolve relative to the page;
  *   - ```mermaid blocks become diagrams that follow the light or dark scheme;
+ *   - a poster image linked to a film (<a href="x.mp4"><img></a>) plays the film in place on the site,
+ *     while GitHub shows the poster as a link to the file;
  *   - every page ends with a link to edit it on GitHub.
  */
 (function () {
@@ -134,6 +136,23 @@
         if (/^([a-z]+:|\/|#|data:)/i.test(raw)) return;
         el.setAttribute('data-raw-' + attr, raw);
         el.setAttribute(attr, new URL(raw, base).href);
+      });
+      // A poster linked to a film becomes a player, with the poster as its first frame.
+      section.querySelectorAll('a[href$=".mp4"]').forEach(function (a) {
+        var img = a.querySelector('img');
+        if (!img) return;
+        var v = document.createElement('video');
+        v.controls = true;
+        v.preload = 'none';
+        v.playsInline = true;
+        v.poster = img.src;
+        v.src = new URL(a.getAttribute('href'), base).href;
+        v.setAttribute('aria-label', img.alt);
+        v.textContent = 'This browser cannot play the film. ';
+        v.appendChild(a.cloneNode(true));
+        v.style.width = '100%';
+        v.style.height = 'auto';
+        a.replaceWith(v);
       });
       // Mermaid.
       if (window.mermaid) {
