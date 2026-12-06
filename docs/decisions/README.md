@@ -121,3 +121,4 @@ One numbered record per decision, each with its context, the decision and its co
 | 0073 | [The docs are a site served from docs](0073-the-docs-are-a-site-served-from-docs.md) | accepted | 2026-11-29 |
 | 0074 | [An anthropic provider calls through the official SDK](0074-an-anthropic-provider-calls-through-the-official-sdk.md) | accepted | 2026-12-06 |
 | 0075 | [A page is parsed once](0075-a-page-is-parsed-once.md) | accepted | 2026-12-06 |
+| 0076 | [A rule is compiled once](0076-a-rule-is-compiled-once.md) | accepted | 2026-12-06 |
