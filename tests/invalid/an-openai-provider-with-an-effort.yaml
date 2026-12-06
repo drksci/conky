@@ -1,4 +1,4 @@
-# Only a provider page of api command has an effort, because only a program is told one.
+# A provider page of api openai has no effort, because its request has no field for one.
 pages:
   helper: {api: openai, url: "https://api.example.com/v1/chat/completions", model: some-model}
 write:

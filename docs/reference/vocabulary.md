@@ -277,9 +277,11 @@ The `post` connector has three actions, each of which also takes `--vault` and `
 | `From` | The space whose rule refused the write. |
 | `Model` | The provider page that answered, or `none`. |
 | `Model-Name` | The model's name. |
-| `Effort` | The effort a command was told, when its provider page named one. |
+| `Effort` | The effort a command or an `anthropic` provider was told, when its provider page named one. |
 | `Tokens-In` | Tokens in the prompt, when the provider reports them. |
 | `Tokens-Out` | Tokens in the answer, when the provider reports them. |
+| `Cache-Read-Tokens` | Prompt tokens an `anthropic` provider read from its prompt cache, when it reports them. |
+| `Cache-Created-Tokens` | Prompt tokens an `anthropic` provider wrote to its prompt cache, when it reports them. |
 | `Read` | A page embedded in the prompt. |
 | `Cache` | `hit` when the answer came from the cache and was not paid for again. |
 | `Budget` | The asks of the budget a write set, or `none` when it removed it: the point where the count of asks starts again. |
@@ -347,6 +349,8 @@ The `post` connector has three actions, each of which also takes `--vault` and `
 | `codex` | Runs `codex exec`. |
 
 ## Built-in efforts
+
+The same five levels are the ones an `anthropic` provider page accepts.
 
 | Name | Meaning |
 |---|---|

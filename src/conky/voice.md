@@ -177,15 +177,19 @@ A provider page of `api: command` names its model with text that is not empty. W
 
 ## effort-shape
 
-A provider page of `api: command` names its effort with one plain word of letters, digits and hyphens, as in effort: low. Write effort as one such word, or leave it out.
+A provider page names its effort with one plain word of letters, digits and hyphens, as in effort: low. Write effort as one such word, or leave it out.
 
 ## effort-levels
 
 The program {command} accepts the efforts {levels}. Write effort as one of them, or leave it out.
 
-## effort-not-command
+## effort-levels-api
 
-Only a provider page of `api: command` has an effort, because only a program is told one. Remove effort from this page, or write api: command and the command's name.
+A provider page of `api: anthropic` accepts the efforts {levels}. Write effort as one of them, or leave it out.
+
+## effort-not-read
+
+A provider page of `api: openai` has no effort, because its request has no field for one. Remove effort from this page, or write api: anthropic or api: command.
 
 ## aka-shape
 

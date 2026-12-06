@@ -71,6 +71,8 @@ class Trailer(StrEnum):
     EFFORT = "Effort"
     TOKENS_IN = "Tokens-In"
     TOKENS_OUT = "Tokens-Out"
+    CACHE_READ = "Cache-Read-Tokens"
+    CACHE_CREATED = "Cache-Created-Tokens"
     READ = "Read"
     CACHE = "Cache"
     BUDGET = "Budget"
@@ -1527,6 +1529,10 @@ class Vault:
             trailers.append((Trailer.TOKENS_IN, str(reply.tokens_in)))
         if reply.tokens_out is not None:
             trailers.append((Trailer.TOKENS_OUT, str(reply.tokens_out)))
+        if reply.cache_read is not None:
+            trailers.append((Trailer.CACHE_READ, str(reply.cache_read)))
+        if reply.cache_created is not None:
+            trailers.append((Trailer.CACHE_CREATED, str(reply.cache_created)))
         read = embedded(ask.prompt, pages, self._asks_left(pages))
         trailers += [(Trailer.READ, name) for name in read]
         text, blocks = reply.text, []

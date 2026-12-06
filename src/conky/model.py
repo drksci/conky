@@ -14,9 +14,11 @@ import tempfile
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
+
+import anthropic
 
 from conky import arch, voice
 from conky.cache import Cache, Mode, digest
@@ -32,7 +34,7 @@ APIS = arch.constant(
     "How a provider page says to reach a model.",
     doc="providers.md#the-wire-formats",
 )
-ANTHROPIC_VERSION = "2023-06-01"
+ANTHROPIC_PATH = "/v1/messages"
 ANTHROPIC_MAX_TOKENS = 1024
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -65,6 +67,8 @@ BUILTIN_COMMANDS = arch.constant(
     "Programs a command provider can run with nothing set up.",
     doc="providers.md#command",
 )
+# The efforts a request to the Anthropic Messages API accepts, from the lightest to the heaviest.
+ANTHROPIC_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # What each built-in program takes: the option that names a model, the option that names an
 # effort, and the efforts it accepts. A program with no entry for an option takes none.
 BUILTIN_OPTIONS = arch.constant(
@@ -72,7 +76,7 @@ BUILTIN_OPTIONS = arch.constant(
         "claude": {
             "model": "--model",
             "effort": "--effort",
-            "efforts": ("low", "medium", "high", "xhigh", "max"),
+            "efforts": ANTHROPIC_EFFORTS,
         },
         "codex": {},
     },
@@ -186,36 +190,53 @@ class Answer:
     cached: bool = False
     # The model a built-in program was told to answer with; None when the program's own was used.
     model: str | None = None
-    # The effort a command was told; None when none was.
+    # The effort a command or an `anthropic` provider was told; None when none was.
     effort: str | None = None
+    # The prompt tokens an `anthropic` provider read from its own prompt cache and wrote to it;
+    # None when it did not report them.
+    cache_read: int | None = None
+    cache_created: int | None = None
 
 
-def check_provider(fields: dict[str, Any]) -> str | None:
-    """Return what is wrong with the model and effort of a command provider page, else None.
-
-    A page with no `api` is not a provider page and is never checked. A page of another `api` is
-    checked only for an `effort`, which only a command reads.
-    """
-    api = fields.get("api")
-    if api is None:
-        return None
-    if api != "command":
-        return voice.line("effort-not-command") if "effort" in fields else None
-    model = fields.get("model")
-    if "model" in fields and not (isinstance(model, str) and model):
-        return voice.line("model-shape")
+def _effort_fault(fields: dict[str, Any], levels: tuple[str, ...] | None) -> str | None:
+    """Return `shape` when a page's effort is not one plain word, `levels` when it is not one of
+    the levels accepted, else None."""
     if "effort" not in fields:
         return None
     effort = fields["effort"]
     if not (isinstance(effort, str) and EFFORT.match(effort)):
-        return voice.line("effort-shape")
+        return "shape"
+    return "levels" if levels and effort not in levels else None
+
+
+def check_provider(fields: dict[str, Any]) -> str | None:
+    """Return what is wrong with the model and effort of a provider page, else None.
+
+    A page with no `api` is not a provider page and is never checked. A command page is checked
+    for its model and effort, an `anthropic` page for its effort, which its request carries, and
+    an `openai` page for having none, since its request has no field for one.
+    """
+    api = fields.get("api")
+    if api == "openai":
+        return voice.line("effort-not-read") if "effort" in fields else None
+    if api == "anthropic":
+        fault = _effort_fault(fields, ANTHROPIC_EFFORTS)
+        if fault == "levels":
+            return voice.line("effort-levels-api", levels=", ".join(ANTHROPIC_EFFORTS))
+        return voice.line("effort-shape") if fault else None
+    if api != "command":
+        return None
+    model = fields.get("model")
+    if "model" in fields and not (isinstance(model, str) and model):
+        return voice.line("model-shape")
     command = fields.get("command")
     levels = None
     if isinstance(command, str):
         levels = BUILTIN_OPTIONS.get(command, {}).get("efforts")
-    if levels and effort not in levels:
-        return voice.line("effort-levels", command=command, levels=", ".join(levels))
-    return None
+    fault = _effort_fault(fields, levels)
+    if fault == "levels":
+        return voice.line("effort-levels", command=command, levels=", ".join(levels or ()))
+    return voice.line("effort-shape") if fault else None
 
 
 @arch.law(
@@ -268,6 +289,8 @@ def provider(page: str, fields: dict[str, Any] | None) -> Provider:
         return Provider(page, api, None, model, None, None, name, fields.get("effort"))
     if not (isinstance(url, str) and url.startswith(("http://", "https://"))):
         raise bad("url must be an http or https address")
+    if api == "anthropic" and not url.endswith(ANTHROPIC_PATH):
+        raise bad(f"url of an anthropic page must end with {ANTHROPIC_PATH}")
     if not (isinstance(model, str) and model):
         raise bad("model must be the model's name")
     if secret is not None and not (isinstance(secret, str) and NAME.match(secret)):
@@ -276,7 +299,10 @@ def provider(page: str, fields: dict[str, Any] | None) -> Provider:
         isinstance(limit, int) and not isinstance(limit, bool) and limit > 0
     ):
         raise bad("max_tokens must be a positive whole number")
-    return Provider(page, api, url, model, secret, limit)
+    problem = check_provider(fields)
+    if problem is not None:
+        raise bad(problem)
+    return Provider(page, api, url, model, secret, limit, None, fields.get("effort"))
 
 
 def _read(path: Path) -> str:
@@ -527,26 +553,59 @@ def plain_sentence(page: str, into: str, prompt: str) -> str:
 
 
 def _request(found: Provider, secret: str | None, prompt: str) -> urllib.request.Request:
+    """Return the request an `openai` provider is sent, built by hand."""
     headers = {"Content-Type": "application/json"}
-    messages = [{"role": "user", "content": prompt}]
-    if found.api == "openai":
-        body: dict[str, Any] = {"model": found.model, "messages": messages}
-        if found.max_tokens is not None:
-            body["max_tokens"] = found.max_tokens
-        if secret is not None:
-            headers["Authorization"] = f"Bearer {secret}"
-    else:
-        body = {
-            "model": found.model,
-            "max_tokens": found.max_tokens or ANTHROPIC_MAX_TOKENS,
-            "messages": messages,
-        }
-        headers["anthropic-version"] = ANTHROPIC_VERSION
-        if secret is not None:
-            headers["x-api-key"] = secret
+    body: dict[str, Any] = {
+        "model": found.model,
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    if found.max_tokens is not None:
+        body["max_tokens"] = found.max_tokens
+    if secret is not None:
+        headers["Authorization"] = f"Bearer {secret}"
     return urllib.request.Request(
         found.url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
     )
+
+
+def anthropic_arguments(found: Provider, prompt: str) -> dict[str, Any]:
+    """Return the arguments of the one Messages API call an `anthropic` provider makes.
+
+    The effort goes only when the page names one. Automatic caching is always asked for, so the
+    stable start of a prompt is read from the provider's cache on the next call.
+    """
+    arguments: dict[str, Any] = {
+        "model": found.model,
+        "max_tokens": found.max_tokens or ANTHROPIC_MAX_TOKENS,
+        "messages": [{"role": "user", "content": prompt}],
+        "cache_control": {"type": "ephemeral"},
+    }
+    if found.effort is not None:
+        arguments["output_config"] = {"effort": found.effort}
+    return arguments
+
+
+def _anthropic_client(found: Provider, secret: str | None) -> anthropic.Anthropic:
+    """Return the official SDK's client for an `anthropic` provider page.
+
+    The SDK adds `/v1/messages` to the base, so the page's url, which ends there, is cut back to
+    it. It never retries by itself: `ask` has the one retry rule. The key is the page's
+    secret only: the machine's own `ANTHROPIC_API_KEY` is never read.
+    """
+    base = (found.url or "").removesuffix(ANTHROPIC_PATH)
+    return anthropic.Anthropic(api_key=secret or "", base_url=base, timeout=TIMEOUT, max_retries=0)
+
+
+def _fetch(found: Provider, secret: str | None, prompt: str) -> Any:
+    """Return the decoded reply of one call, from the SDK for `anthropic`, else by hand."""
+    if found.api == "anthropic":
+        arguments = anthropic_arguments(found, prompt)
+        if secret is None:
+            # No key was named: send no credential at all, as a local gateway may want.
+            arguments["extra_headers"] = {"Authorization": anthropic.Omit()}
+        return _anthropic_client(found, secret).messages.create(**arguments).model_dump()
+    with urllib.request.urlopen(_request(found, secret, prompt), timeout=TIMEOUT) as reply:
+        return json.loads(reply.read())
 
 
 def _count(usage: Any, key: str) -> int | None:
@@ -564,7 +623,13 @@ def _parse(found: Provider, data: Any) -> Answer:
     if not isinstance(text, str) or not text.strip():
         raise ValueError("no text")
     usage = data.get("usage")
-    return Answer(text.strip(), _count(usage, names[0]), _count(usage, names[1]))
+    return Answer(
+        text.strip(),
+        _count(usage, names[0]),
+        _count(usage, names[1]),
+        cache_read=_count(usage, "cache_read_input_tokens"),
+        cache_created=_count(usage, "cache_creation_input_tokens"),
+    )
 
 
 @arch.step(
@@ -581,13 +646,29 @@ def ask(found: Provider, secret: str | None, prompt: str, keys_dir: Path) -> Ans
         argv, told = find_command(found.command, keys_dir, found.model, found.effort)
         return _run(found, argv, prompt, told)
     try:
-        with urllib.request.urlopen(_request(found, secret, prompt), timeout=TIMEOUT) as reply:
-            data = json.loads(reply.read())
-    except urllib.error.HTTPError as exc:
-        passing = exc.code in (408, 429) or 500 <= exc.code < 600
+        data = _fetch(found, secret, prompt)
+    except (urllib.error.HTTPError, anthropic.APIStatusError) as exc:
+        code = exc.code if isinstance(exc, urllib.error.HTTPError) else exc.status_code
+        passing = code in (408, 429) or 500 <= code < 600
         raise ModelError(
-            f"{where} answered HTTP {exc.code}: check its url, model and secret, then ask again",
+            f"{where} answered HTTP {code}: check its url, model and secret, then ask again",
             passing=passing,
+        ) from exc
+    except anthropic.APITimeoutError as exc:
+        raise ModelError(
+            f"{where} gave no answer in {TIMEOUT} seconds: check its url and the network, "
+            "then ask again"
+        ) from exc
+    except anthropic.APIConnectionError as exc:
+        raise ModelError(
+            f"cannot reach {where} ({type(exc.__cause__ or exc).__name__}): check its url and "
+            "the network, then ask again",
+            passing=True,
+        ) from exc
+    except anthropic.AnthropicError as exc:
+        raise ModelError(
+            f"{where} did not answer as the Messages API does: check that its url is the right "
+            "endpoint"
         ) from exc
     except (OSError, http.client.HTTPException) as exc:
         reason = getattr(exc, "reason", exc)
@@ -607,7 +688,7 @@ def ask(found: Provider, secret: str | None, prompt: str, keys_dir: Path) -> Ans
             f"{where} did not send JSON: check that its url is the right endpoint"
         ) from exc
     try:
-        return _parse(found, data)
+        return replace(_parse(found, data), effort=found.effort)
     except (KeyError, IndexError, TypeError, StopIteration, ValueError, AttributeError) as exc:
         raise ModelError(
             f"{where} sent no answer text in the {found.api} format: check that api matches "

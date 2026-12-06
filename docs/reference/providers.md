@@ -45,11 +45,11 @@ max_tokens: 400
 | `url` | The full address that requests are posted to, beginning `http://` or `https://`. Required for `openai` and `anthropic`. |
 | `model` | The model's name, sent as it is written. Required for `openai` and `anthropic`. For `command` it is optional text that is not empty. |
 | `command` | For `command` only: the name of a program, never a command line. See [command](#command). |
-| `effort` | For `command` only: how hard the model is to try, one plain word of letters, digits and hyphens, as in `effort: low`. Optional. See [command](#command). |
+| `effort` | For `command` and `anthropic`: how hard the model is to try, one plain word of letters, digits and hyphens, as in `effort: low`. Optional. For `anthropic` it is one of `low`, `medium`, `high`, `xhigh` or `max`, and is sent as `output_config.effort`. See [command](#command). An `openai` page has none. |
 | `secret` | The name of a secret, never the secret itself: lowercase letters, digits, `-` and `_`. Optional for `openai` and `anthropic`. Without it no credential is sent. Ignored by `command`. |
 | `max_tokens` | The most tokens the model may write, a positive whole number. Optional for `openai` and `anthropic`. Ignored by `command`. |
 
-A page with an `api` is checked in part when it is written. For `api: command`, `model`, when present, must be text that is not empty, and `effort`, when present, must be one plain word, and for a built-in program it must be one the program accepts. A page of another `api` that has an `effort` is refused, because only a program is told one. A page with no `api` is not a provider page and is never checked. The rest of a provider page is checked when it is asked. Other fields and the body are ignored, so a provider page can carry notes. Rules constrain provider pages like any page, for example a space that allows only approved model names.
+A page with an `api` is checked in part when it is written. For `api: command`, `model`, when present, must be text that is not empty, and `effort`, when present, must be one plain word, and for a built-in program it must be one the program accepts. For `api: anthropic`, `effort`, when present, must be one the Messages API accepts. A page of `api: openai` that has an `effort` is refused, because its request has no field for one. A page with no `api` is not a provider page and is never checked. The rest of a provider page is checked when it is asked. Other fields and the body are ignored, so a provider page can carry notes. Rules constrain provider pages like any page, for example a space that allows only approved model names.
 
 A missing page or a malformed field is recorded as a refusal with a reason that starts `model:` and names the field to correct. What happens next is in [when no model answers](#when-no-model-answers).
 
@@ -70,10 +70,11 @@ Chat completions, used by most hosted providers and by local servers.
 
 Messages.
 
-- Body: `{"model": ..., "max_tokens": ..., "messages": [{"role": "user", "content": <prompt>}]}`. `max_tokens` is the page's value, or 1024 when the page sets none (`ANTHROPIC_MAX_TOKENS`).
-- Headers: `x-api-key: <secret>`, only when the page names a secret, and `anthropic-version: 2023-06-01`.
+- The call is made with the official `anthropic` Python SDK ([decision 0074](../decisions/0074-an-anthropic-provider-calls-through-the-official-sdk.md)): `client.messages.create(model, max_tokens, messages, cache_control)`, plus `output_config` when the page names an `effort`. The `url` must end with `/v1/messages`; the SDK is given what comes before it as its base, so a gateway or a local server is reached by writing its address. The SDK does not retry on its own: the retry rule below is the only one.
+- Body: `{"model": ..., "max_tokens": ..., "messages": [{"role": "user", "content": <prompt>}], "cache_control": {"type": "ephemeral"}}`, plus `"output_config": {"effort": <effort>}` when the page names one. `max_tokens` is the page's value, or 1024 when the page sets none (`ANTHROPIC_MAX_TOKENS`). The top-level `cache_control` is automatic prompt caching: it is always sent, and no page field turns it off.
+- Key: the page's secret, sent as the SDK sends a key, only when the page names one; with none, no credential is sent. The machine's own `ANTHROPIC_API_KEY` is never read here.
 - Answer: the first block of `content` whose type is `text`.
-- Token counts: `usage.input_tokens` and `usage.output_tokens`, when present.
+- Token counts: `usage.input_tokens` and `usage.output_tokens`, when present. `usage.cache_read_input_tokens` and `usage.cache_creation_input_tokens` are kept in the commit as `Cache-Read-Tokens` and `Cache-Created-Tokens`, so a run shows whether caching held.
 
 ### command
 
@@ -181,10 +182,10 @@ Each failure is a `ModelError` whose message says what to do next. They are writ
 | `provider 'X' printed no answer` | Yes |
 | `provider 'X' answered HTTP N` | Only for 408, 429 and 5xx |
 | `cannot reach provider 'X' (<error>)` | Yes |
-| `provider 'X' did not send JSON` | No |
+| `provider 'X' did not send JSON` (`openai`) or `did not answer as the Messages API does` (`anthropic`) | No |
 | `provider 'X' sent no answer text in the <api> format` | No |
 
-The `<why>` of a malformed page is one of: `api must be one of openai, anthropic, command`; `command must be the name of a program, never a command line`; `url must be an http or https address`; `model must be the model's name`; `secret must be the name of a secret, not the secret itself`; `max_tokens must be a positive whole number`; or one of the `model`, `effort` sentences of `voice.md`.
+The `<why>` of a malformed page is one of: `api must be one of openai, anthropic, command`; `command must be the name of a program, never a command line`; `url must be an http or https address`; `model must be the model's name`; `secret must be the name of a secret, not the secret itself`; `max_tokens must be a positive whole number`; `url of an anthropic page must end with /v1/messages`; or one of the `model`, `effort` sentences of `voice.md`.
 
 ## When no model answers
 
@@ -211,7 +212,7 @@ A question is paid for once. Before any provider is called, Conky looks for the 
 
 The key of an entry is the hash of:
 
-- the provider's shape, its `url` or `command` name, its `model`, the most tokens it may write (1024 for `anthropic` when the page sets none), and its `effort` when it names one;
+- the provider's shape, its `url` or `command` name, its `model`, the most tokens it may write (1024 for `anthropic` when the page sets none), and its `effort` when it names one (for `command` and `anthropic`);
 - the whole prompt as sent, including the instruction added when the entry may write pages, and the note added on the one second try after a refusal;
 - the cause of the question: the commit that made a watch entry react, or for `conky ask` the latest commit of the vault.
 
