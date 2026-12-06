@@ -124,6 +124,7 @@ Ideas that arrive faster than they can be built stop at step 9 and are recorded.
 ## Working here
 
 - Work is taken from the step marked `next` in `docs/project/roadmap.md`; there is exactly one. (check: `scripts/check_docs.py`)
+- The Rust workspace is `rust/` (`rust/crates/<layer>/`, `Cargo.lock` committed, toolchain pinned in `rust/rust-toolchain.toml`). Every layer builds for the host, for `wasm32-unknown-unknown` and for `wasm32-wasip2`, or says in its design which of the three it does not and why. `scripts/check` runs `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` and the WebAssembly checks where `cargo` and the targets are installed. (check: `scripts/check`)
 - Run `scripts/check` before every push; the pre-push hook does it for you once enabled. (check: `scripts/hooks/pre-push`)
 - Commit subjects are `<type>: <summary>` with type feat, fix, docs, test, refactor or chore. (check: `scripts/check_commits.py`)
 - A change is done when the checks pass, the docs and status match the code, a decision is recorded if the design moved, and the changelog has its line. (review)

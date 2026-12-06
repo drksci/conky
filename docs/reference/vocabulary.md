@@ -2,7 +2,7 @@
 kind: reference
 title: Vocabulary
 status: current
-date: 2026-11-29
+date: 2026-12-06
 source: maintainers
 ---
 
@@ -118,6 +118,17 @@ Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an 
 | `codec` | A page with `kind: codec` and `bindings`, a list of `{from, to}` pairs where `from` is a JSON pointer into the source page's fields and `to` is a field of the target. A watch entry with `codec` applies it by reflex, with no model call. |
 | `kind` | A field a page may carry. The runtime reads it for one value: `codec`. |
 | `bindings` | The field of a codec page that lists its `{from, to}` pairs. |
+| `identity` | The public key that names a link endpoint, written as 64 lowercase hexadecimal characters. The Rust link layer ([the link](../primitives/link.md)). |
+| `secret` | The 32 bytes a caller gives to make an endpoint. Its identity is the matching public key. It is never printed, never stored by the link, and never sent. |
+| `endpoint` | A place in the link that listens and dials, named by its identity. It holds no state shared with another endpoint except through a connection. |
+| `link address` | Where an endpoint can be dialled, as plain text that can be passed to another process. |
+| `connection` | A proven pairing of two endpoints for one protocol label. Each end is told the other's identity before any byte of a stream is delivered. |
+| `stream` | Bytes both ways on a connection, in order and unchanged, ended only by the writer finishing it. A failure is an error and never looks like an end. |
+| `protocol label` | The short text a dial names and an endpoint was told to accept, such as `conky/test/0`. |
+| `admit` | An endpoint lets in only the identities its caller listed or its caller's decision said yes to. With neither it admits nobody. |
+| `mesh` | The value that memory-body endpoints meet in. There is no global one. |
+| `memory body` | The link body that connects endpoints inside one process and needs no network, no file system and no clock. |
+| `network body` | The link body, built on iroh, that connects endpoints across processes and machines. With default settings it listens on loopback only. |
 | `rule` | An expression the runtime evaluates before a write is kept. |
 | `event` | A commit: one write or one refusal. In a rule it is the write being judged, with `kind`, `by`, `reason` and `id`; in a watch it is the event reacted to. |
 | `seal` | The signature on an event. |

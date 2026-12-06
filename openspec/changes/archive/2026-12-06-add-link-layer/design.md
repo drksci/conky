@@ -43,11 +43,14 @@ In outline, with names to be settled in the code and the vocabulary:
 | `endpoint.accept()` | The next admitted connection, with the caller's proven identity |
 | `connection.open_stream()`, `connection.accept_stream()` | A stream with a reading side and a writing side |
 | `stream.write`, `stream.finish`, `stream.read` | Bytes, in order |
+| `stream.split()` | An owned reading half and an owned writing half, each movable to its own task |
 | `endpoint.close()` | Nothing listening |
 
 `Settings` holds: the body, the identities admitted or a decision function, the protocol labels accepted, and for the network body the address to listen on and, later, a relay. Every value has a default, and the defaults admit nobody and listen on loopback.
 
-The calls are asynchronous, since the network library is. The contract is two traits (`Endpoint`, `Connection`) and the bodies implement them, so a body written later, such as one a host hands to a component, is another implementation and no layer above changes.
+The calls are asynchronous, since the network library is. Each returns `impl Future + Send`, and `Endpoint`, `Connection` and the stream types are `Send` and `'static` (the endpoint and connection also `Sync`), so a layer above that is generic over a body can `tokio::spawn` its work on a multi-thread runtime. No crate is added for this: the traits are written with `impl Future + Send` return types, not with `trait_variant`. A body is therefore not one that borrows; it owns what it needs. On `wasm32-unknown-unknown` iroh's futures are `Send` too, so the same signatures hold there with no `cfg` and both WebAssembly checks pass; if a later iroh makes them `!Send` in the browser, that target gets a marker trait that is `Send` everywhere else, and this page says so then.
+
+A stream reads and writes through `&mut self`, so one task cannot read while another writes. `Stream::split(self)` gives an owned `StreamReader` and an owned `StreamWriter` (the traits `Stream` itself is built from, so a whole stream is used as before). The cell reads and writes a stream at once, which is why it is here. Finishing the writing half finishes the writing side of the stream. The contract is two traits (`Endpoint`, `Connection`) and the bodies implement them, so a body written later, such as one a host hands to a component, is another implementation and no layer above changes.
 
 ### iroh for the network body
 
@@ -64,17 +67,21 @@ Alternatives weighed:
 - **libp2p.** A larger framework with its own identity and protocol negotiation. More parts than this layer needs.
 - **Radicle and Yggdrasil**, the other two of the earlier trial. Radicle replicates Git repositories and belongs, if anywhere, at the layer that carries bundles. Yggdrasil is a network a machine joins, not a library a crate links.
 
+Telling the wrong endpoint from nothing answering: iroh reports a key mismatch as a failed handshake, a transport error with the TLS alert `unknown_ca` (48) raised by the dialler, because the certificate shown does not hold the key asked for. The network body maps exactly that to `WrongEndpoint`. A refused connection or silence is not an error iroh reports before the time allowed ends, so it stays `NothingAnswered` when the time runs out. An alert from the peer (`no_application_protocol`, 120) is `ProtocolRefused`, and the close code the admitting endpoint uses is `Refused`. Tests assert each variant, not words in a message.
+
+What default settings mean is built, not only pinned: the network body clears the relay transports and the address lookup on its builder by name, the Cargo features leave port mapping out, `scripts/check` fails if a port mapper appears in `cargo tree -p conky-link -e features,normal`, and a unit test reads iroh's own view of a default endpoint (no lookup service, no home relay, no relay in its address, sockets on loopback only) beside a control that shows the same view does list a lookup when one is set. iroh does not expose the configured relay map, so the relay half of the check is its home relay status and address, which are empty without a relay.
+
 iroh is behind the feature `iroh`, on by default. No type of iroh's appears in the contract. A layer above depends on `conky-link` and is never made to build iroh if it turns the feature off.
 
 ### ed25519-dalek for the key
 
 The identity must exist where iroh is not built. `ed25519-dalek` 3.0.0 (pure Rust, BSD-3-Clause; already in iroh's tree) turns 32 secret bytes into the public key and checks that 32 public bytes are a key. With `tokio`'s `sync` part it comes to 21 crates and checks for both WebAssembly targets. The same key type is what Git's SSH signing uses, so a later layer can sign a commit with the key that names the endpoint.
 
-A new secret comes from the operating system's randomness on native targets only. On WebAssembly the caller supplies the 32 bytes, which keeps the crate free of a randomness import there.
+A new secret comes from the operating system's randomness on native targets only. On WebAssembly the caller supplies the 32 bytes, which keeps the crate free of a randomness import there. The native source is `getrandom` 0.4.3, which both iroh and ed25519-dalek already have in their trees, taken directly and only for non-WebAssembly targets.
 
 ### The memory body
 
-Endpoints of the memory body register in a `Mesh` value the test or the caller makes; there is no global registry. A dial looks up the identity in that value. Streams are channels from `tokio::sync`, which builds on every target. The identity check is real: the dialled identity must be the one the listening endpoint derived from its secret. Admission, protocol labels, finishing and closing behave as the network body's do, and the suite is what holds the two together.
+Endpoints of the memory body register in a `Mesh` value the test or the caller makes; there is no global registry. A dial looks up the address in that value, as the network body's dial does, and the identity found there must be the one dialled. The body is chosen by the type that opens the endpoint (`MemoryEndpoint::open(&mesh, &secret, settings)`, `NetworkEndpoint::open(&secret, settings)`), not by a field of `Settings`. Streams are channels from `tokio::sync`, which builds on every target. The identity check is real: the dialled identity must be the one the listening endpoint derived from its secret. Admission, protocol labels, finishing and closing behave as the network body's do, and the suite is what holds the two together.
 
 Faults are settings on a connection of the memory body: drop after N bytes, stall, cut. Time for a stalled read is supplied by the caller as a future, so the memory body needs no clock of its own and the tests do not sleep.
 

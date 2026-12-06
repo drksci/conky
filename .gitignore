@@ -16,6 +16,7 @@ node_modules/
 
 # Rust build artifacts (crates/ directory)
 target/
+rust/target/
 crates/conky-daemon/
 crates/experiments/
 
