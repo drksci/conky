@@ -25,7 +25,7 @@
   - [Oregon Trail](/examples/oregon.md)
   - [The house](/examples/sims.md)
   - [The city](/examples/gta.md)
-  - [Leisure Suit Larry (planned)](/examples/larry.md)
+  - [Leisure Suit Larry](/examples/larry.md)
 
 - **Reference**
   - [Command line](/reference/cli.md)

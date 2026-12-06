@@ -4,6 +4,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+- The Leisure Suit Larry example page describes what is built: a patched open engine behind a line protocol, a stub game, a connector with a codec table, and a rule that bounds each answer, with a schematic. It says that two free demos and a stub walk have been shown and that no model has played it. Its code and records live outside this repository.
 - Conky ships like a library. The package carries `py.typed` and `mypy` runs clean in `scripts/check` (20 errors fixed, none silenced). CI runs the whole check on Python 3.11 and 3.12, the two versions the package claims. The version is written once, in `pyproject.toml`, and `conky --version` prints it; bare `conky` prints the usage. `no page named`, `already a vault`, a failed `git` call and an unclosed or missing frontmatter now say what to do next. [The Python API](docs/reference/python.md) is a reference page, and a test fails when it names something the package does not export or leaves an export out.
 
 - A budget counts as it goes ([decision 0079](docs/decisions/0079-a-budget-counts-as-it-goes.md)). A vault keeps the asks it has read from the history in memory, up to a commit, and reads only the commits after it, so a budgeted ask no longer runs `git log --grep` over the whole history. A budgeted write at 1,200 commits went from 128 ms to 75 ms (`python -m bench.budget_time`); the count still equals the history's answer, tested against the old log.

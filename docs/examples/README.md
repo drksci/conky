@@ -10,7 +10,7 @@ source: maintainers
 
 ## Overview
 
-An example is a world a character wakes up in. Each one is the same few ideas (pages, reflexes, spaces, characters and a connector) pointed at a different world, from a lemonade stand that fits in six pages to a household in a game engine. Two run from this repository today with no game and no model. Two describe larger experiments that need a copy of a game, and say plainly what is built and what is not.
+An example is a world a character wakes up in. Each one is the same few ideas (pages, reflexes, spaces, characters and a connector) pointed at a different world, from a lemonade stand that fits in six pages to a household in a game engine. Two run from this repository today with no game and no model. Three describe larger experiments that need a copy of a game, and say plainly what is built and what is not.
 
 <table>
 <tr>
@@ -41,11 +41,20 @@ An example is a world a character wakes up in. Each one is the same few ideas (p
 <p><b>Shows:</b> a line protocol as a body, a stub that needs no game, a codec table.<br><b>Status:</b> partly built; a lift, traffic and a carjack walked. Needs a copy of the game for the full run.</p>
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+<a href="larry.md"><img src="../assets/figures/larry.svg" alt="A street front with a lit doorway and a command line, beside the wiring from engine to host, connector and character page." width="100%"></a>
+<h3><a href="larry.md">Leisure Suit Larry</a></h3>
+<p>A character is told it is a man out alone for the evening. It is wired to a point-and-click adventure through a patched open engine, with a parser for hands.</p>
+<p><b>Shows:</b> a game's own interface as a body, a rule that bounds each answer, a stub that needs no game.<br><b>Status:</b> partly built; a stub walk and two free demos shown, no model run yet. Needs a copy of the game.</p>
+</td>
+<td width="50%" valign="top"></td>
+</tr>
 </table>
 
 ## Next: Leisure Suit Larry
 
-Planned, not built. A character in a classic point-and-click adventure, played through an open engine. See [the plan](larry.md). Support pays for the time and tokens it takes.
+Partly built. A character in a classic point-and-click adventure, played through a patched open engine, shown so far on a stub and on two free demos. See [the page](larry.md). Support pays for the time and tokens it takes.
 
 <p align="center"><a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/support/donate-larry.dark.svg"><img src="../assets/support/donate-larry.light.svg" alt="Button: Donate, Leisure Suit Larry. Funds the next example, on Ko-fi." width="390"></picture></a>&nbsp;&nbsp;<a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/support/support-conky.dark.svg"><img src="../assets/support/support-conky.light.svg" alt="Button: Support conky, time and materials. Supports the project on Ko-fi." width="390"></picture></a></p>
 
@@ -74,13 +83,13 @@ flowchart LR
 
 Schematic: every example is this loop, with a different world on the left.
 
-| Pattern | Lemonade | Oregon Trail | The house | The city |
-|---|---|---|---|---|
-| The world | Pages only | A text game | A game engine, headless | A city engine, or a stub |
-| The connector | None | Terminal | A house connector | A city connector and a codec table |
-| Fast layer | Rule, reaction, measure | A reflex that types a key | Senses that set fields | Reflexes while a model thinks |
-| Slow layer | None | A model, in the benchmark | The character asks a model | The mind asks a model |
-| Runs from here | Yes | Yes, offline | No | No |
+| Pattern | Lemonade | Oregon Trail | The house | The city | Larry |
+|---|---|---|---|---|---|
+| The world | Pages only | A text game | A game engine, headless | A city engine, or a stub | An adventure engine, or a stub |
+| The connector | None | Terminal | A house connector | A city connector and a codec table | A connector and a codec table |
+| Fast layer | Rule, reaction, measure | A reflex that types a key | Senses that set fields | Reflexes while a model thinks | A reflex that clears each message box, a rule on each answer |
+| Slow layer | None | A model, in the benchmark | The character asks a model | The mind asks a model | The character asks a model; none has run yet |
+| Runs from here | Yes | Yes, offline | No | No | No |
 
 ## Which to read first
 
@@ -88,7 +97,7 @@ Schematic: every example is this loop, with a different world on the left.
 2. [Oregon Trail](oregon.md): a real program on the other side of a connector, and the benchmark.
 3. [The house](sims.md): the longest story, and the honest account of what does not work yet.
 4. [The city](gta.md): the same shape with a world that does not pause.
-5. [Leisure Suit Larry](larry.md): planned, a point-and-click adventure with a parser for hands.
+5. [Leisure Suit Larry](larry.md): partly built, a point-and-click adventure with a parser for hands and a rule on every answer.
 
 Each example's "What conky provides here" section names the primitives it uses, with links into the [stack](../primitives/README.md). To go the other way, from a primitive to a place it is used, read the primitive's page and then the example that shows it.
 
