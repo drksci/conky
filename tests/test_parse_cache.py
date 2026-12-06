@@ -19,6 +19,9 @@ def _plain_load(text: str) -> object:
     return yaml.load(text, Loader=loader)  # noqa: S506
 
 
+@pytest.mark.skipif(
+    not hasattr(yaml, "CSafeLoader"), reason="PyYAML here has no C loader to compare"
+)
 def test_the_loader_reads_every_golden_page_as_the_python_loader_does() -> None:
     texts = json.loads((GOLDEN / "v1.pages.json").read_text(encoding="utf-8"))
     assert texts
@@ -37,8 +40,9 @@ def test_the_boolean_rule_holds_on_the_loader_in_use() -> None:
 
 def test_without_the_c_loader_the_python_one_is_used(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delattr(yaml, "CSafeLoader", raising=False)
-    assert getattr(yaml, "CSafeLoader", yaml.SafeLoader) is yaml.SafeLoader
-    assert page.parse("---\nwithin: den\n---\nhi").within == "den"
+    loader = page._choose_loader()
+    assert issubclass(loader, yaml.SafeLoader)
+    assert yaml.load("on: true\nyes: no", Loader=loader) == {"on": True, "yes": "no"}  # noqa: S506
 
 
 @pytest.fixture
