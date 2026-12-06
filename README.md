@@ -18,6 +18,8 @@ A lemonade stand that minds its own business.
 🍋 user@lemonstand ❯ uvx --from git+https://github.com/drksci/conky conky demo lemonade
 ```
 
+It needs Python 3.11 or newer, Git 2.34 or newer and `ssh-keygen`. From Python, `from conky import Vault` ([Python API](docs/reference/python.md)).
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/figures/demo.dark.svg"><img src="docs/assets/figures/demo.light.svg" alt="On the left, six numbered terminal steps, each marked written or refused in a coloured block; on the right, a window of four panels named stand, cooler, supplier and daybook, holding the house rule, a count of 4 cups, an order for lemons and four diary lines." width="800"></picture></p>
 
 Example: the demo's output beside the same pages drawn as a screen, updating in step. Sam's minus one cup is refused, and the supplier orders lemons with nobody asking.

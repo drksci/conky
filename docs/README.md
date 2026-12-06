@@ -58,7 +58,7 @@ The book runs from the root down. Each page opens with a plain overview, then it
 <a class="card" href="guide/start.md"><span class="card-kicker">Guide</span><span class="card-title">Hands on, in plain words</span><span class="card-text">Install, write a first page, break a rule, watch a reflex, play a program.</span></a>
 <a class="card" href="primitives/README.md"><span class="card-kicker">Primitives</span><span class="card-title">Six layers, from Git up</span><span class="card-text">Git, pages and history, reflexes, spaces, characters and the edge, element by element.</span></a>
 <a class="card" href="examples/README.md"><span class="card-kicker">Examples</span><span class="card-title">Worlds made of pages</span><span class="card-text">A lemonade stand, Oregon Trail, a household and a city, each told as a story.</span></a>
-<a class="card" href="reference/cli.md"><span class="card-kicker">Reference</span><span class="card-title">Exact facts for lookup</span><span class="card-text">Commands, the vault format, rules, providers, connectors and the architecture index.</span></a>
+<a class="card" href="reference/cli.md"><span class="card-kicker">Reference</span><span class="card-title">Exact facts for lookup</span><span class="card-text">Commands, the Python API, the vault format, rules, providers, connectors and the architecture index.</span></a>
 <a class="card" href="decisions/README.md"><span class="card-kicker">Why</span><span class="card-title">The reasons on record</span><span class="card-text">Essays, numbered decisions, ideas on their rungs, outside research and the roadmap.</span></a>
 </div>
 

@@ -7,7 +7,6 @@ from conky.page import Page
 from conky.vault import Result, Vault
 
 
-
 def _version() -> str:
     """Return the installed version, which pyproject.toml alone declares."""
     try:

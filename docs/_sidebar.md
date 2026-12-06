@@ -29,6 +29,7 @@
 
 - **Reference**
   - [Command line](/reference/cli.md)
+  - [Python API](/reference/python.md)
   - [Vault format](/reference/vault.md)
   - [Rules and reactions](/reference/rules.md)
   - [Providers](/reference/providers.md)

@@ -12,6 +12,8 @@ conky is early: the core works and is tested, and much is unbuilt. This page say
 
 ## What exists
 
+- Conky ships as a typed library: `py.typed` is in the wheel, `mypy` runs clean over `src/conky` in `scripts/check`, `conky --version` prints the one version (declared in `pyproject.toml`, read with `importlib.metadata`), and [the Python API](../reference/python.md) is checked against the code by `tests/test_packaging.py`. CI runs `scripts/check` on Python 3.11 and 3.12. Unverified: the dependency floors (`cel-python>=0.2`, `pyyaml>=6`) are not tested at their lowest versions, and the 3.11 job has not run yet: the suite was run locally on 3.13 only.
+
 From [design](../design.md) and the [reference](../reference/vault.md):
 
 - Pages with deterministic serialisation, and a write path that is the only way state changes.
