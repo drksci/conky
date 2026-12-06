@@ -205,3 +205,76 @@ def test_a_budget_is_a_record_in_the_history_and_nothing_else(house: Vault) -> N
     assert history(house)[-1]["Budget"] == "none"
     assert w(house, "scribe", {"mood": "keen"}).ok
     assert "Budget" not in history(house)[-1]
+
+
+def counted_in_log(vault: Vault, name: str, holder: str) -> int:
+    """The count as the history answers it, with one `git log --grep`: the reference."""
+    pattern = f"^Page: ({name}|{holder})$"
+    out = git(vault.path, "log", "--reverse", "-E", f"--grep={pattern}", "--format=%x1e%B", "main")
+    spent = 0
+    for record in out.split("\x1e")[1:]:
+        found = trailers(record)
+        if "Budget" in found:
+            spent = 0
+        elif found.get("Page") == name and "Cache" not in found:
+            spent += int(found.get("Model", "none") != "none")
+    return spent
+
+
+def agrees(vault: Vault) -> None:
+    for name, holder in [("scribe", "scribe"), ("scribe", "den"), ("a", "den"), ("b", "den")]:
+        assert vault._count(name, holder) == counted_in_log(vault, name, holder)
+
+
+def test_the_kept_count_equals_the_history_after_writes_refusals_rebuild_and_clone(
+    house: Vault, stand: Stand, tmp_path: Path, keys_dir: Path
+) -> None:
+    assert w(house, "den", {"budget": {"asks": 2}}).ok
+    assert w(house, "scribe", scribe(within="den")).ok
+    for name in ("a", "b"):
+        assert w(house, name, scribe(PROMPT + name, within="den")).ok
+    wake(house, 3)
+    assert limits(house)
+    agrees(house)
+    assert w(house, "den", {"budget": {"asks": 2}}).ok
+    agrees(house)
+    wake(house, 1, start=4)
+    assert w(house, "scribe", {"budget": {"asks": 5}}).ok
+    wake(house, 2, start=5)
+    agrees(house)
+    house.rebuild()
+    agrees(house)
+    git(tmp_path, "clone", "-q", str(house.path), "copy")
+    copy = Vault(tmp_path / "copy", keys_dir)
+    agrees(copy)
+    assert copy._tally.tip == house._tally.tip
+    assert copy._tally.asks == house._tally.asks
+
+
+def test_an_ask_spent_by_another_vault_on_the_same_folder_is_counted(
+    house: Vault, stand: Stand, keys_dir: Path
+) -> None:
+    assert w(house, "scribe", scribe(budget={"asks": 3})).ok
+    wake(house, 1)
+    assert house._count("scribe", "scribe") == 1
+    other = Vault(house.path, keys_dir)
+    wake(other, 1, start=2)
+    assert house._count("scribe", "scribe") == 2
+    wake(other, 20, start=3)
+    assert len(stand.prompts) == 3
+    agrees(house)
+
+
+def test_the_kept_count_is_safe_to_lose_and_read_anew_when_the_history_is_rewritten(
+    house: Vault, stand: Stand
+) -> None:
+    assert w(house, "scribe", scribe(budget={"asks": 3})).ok
+    wake(house, 2)
+    assert house._count("scribe", "scribe") == 2
+    git(house.path, "reset", "-q", "--hard", "HEAD~2")
+    assert house._count("scribe", "scribe") == 1 == counted_in_log(house, "scribe", "scribe")
+    message = "a\n\nPage: scribe\nModel: m"
+    git(house.path, "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", message)
+    agrees(house)
+    house._tally = type(house._tally)()
+    agrees(house)

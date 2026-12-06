@@ -1452,6 +1452,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0076-a-rule-is-compiled-once](../decisions/0076-a-rule-is-compiled-once.md) | accepted | [`part.rule`](#part.rule) |
 | [0077-providers-reach-every-api-through-one-adapter](../decisions/0077-providers-reach-every-api-through-one-adapter.md) | accepted | [`flow.ask.model`](#flow.ask.model) |
 | [0078-verify-checks-signatures-in-parallel](../decisions/0078-verify-checks-signatures-in-parallel.md) | accepted | [`place.runtime.verify`](#place.runtime.verify) |
+| [0079-a-budget-counts-as-it-goes](../decisions/0079-a-budget-counts-as-it-goes.md) | accepted | [`place.runtime.budget`](#place.runtime.budget) |
 
 ### Unplaced
 

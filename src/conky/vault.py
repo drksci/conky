@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import bisect
 import copy
 import hashlib
 import json
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from functools import cache
@@ -161,6 +162,47 @@ class _Kept:
         return max(self.stamp[0], self.stamp[1]) + RACY_NS > self.at
 
 
+# Commits read back at first when the tally has fallen behind, and the most before it is read anew.
+CATCH_UP = 8
+CATCH_UP_MOST = 512
+
+
+@dataclass
+class _Tally:
+    """The asks and budget writes of the history, read up to the commit `tip`, by page.
+
+    Each commit read takes the next number. `asks` holds, for each page, the numbers of the
+    commits that spent one of its asks; `refills` the number of the last commit that wrote a
+    budget and names the page on a line of its message. Derived data, never the truth.
+    """
+
+    tip: str = ""
+    read: int = 0
+    asks: dict[str, list[int]] = field(default_factory=dict)
+    refills: dict[str, int] = field(default_factory=dict)
+
+    def add(self, message: str) -> None:
+        """Count one commit, the next after `tip`, from its message."""
+        number = self.read
+        self.read += 1
+        found = git.trailers(message)
+        if Trailer.BUDGET in found:
+            prefix = f"{Trailer.PAGE}: "
+            for line in message.split("\n"):
+                if line.startswith(prefix):
+                    self.refills[line[len(prefix) :]] = number
+        elif Trailer.CACHE not in found and found.get(Trailer.MODEL, "none") != "none":
+            page = found.get(Trailer.PAGE)
+            if page is not None:
+                self.asks.setdefault(page, []).append(number)
+
+    def count(self, name: str, holder: str) -> int:
+        """Return the asks `name` has spent since a budget write of `name` or `holder`."""
+        since = max(self.refills.get(name, -1), self.refills.get(holder, -1))
+        spent = self.asks.get(name, [])
+        return len(spent) - bisect.bisect_right(spent, since)
+
+
 @dataclass(frozen=True)
 class Result:
     """The outcome of a write: whether it held, the commit id, and why not."""
@@ -212,6 +254,8 @@ class Vault:
         self.cache = cache if cache is not None else Cache.open()
         # Derived data, never the truth: each page file's stat, text and parsed page as last seen.
         self._parsed: dict[Path, _Kept] = {}
+        # Derived data, never the truth: the history's asks by page, read up to a commit.
+        self._tally = _Tally()
 
     @classmethod
     def init(
@@ -1411,19 +1455,47 @@ class Vault:
         a rule refused is spent, and so is the ask repeated after it. A write that sets `budget`,
         on the page or on the space that holds the budget, starts the count again, whether or not
         the value changed.
+
+        The commits are counted once each and kept in memory with the commit they were read to
+        (decision 0079). When `main` has moved on from it, only the new commits are read; when
+        it is not a descendant of that commit, the whole history is read again.
         """
-        pattern = f"^{Trailer.PAGE}: ({name}|{holder})$"
-        out = git.run(
-            ["log", "--reverse", "-E", f"--grep={pattern}", "--format=%x1e%B", "main"], self.path
-        )
-        spent = 0
-        for record in out.split("\x1e")[1:]:
-            found = git.trailers(record)
-            if Trailer.BUDGET in found:
-                spent = 0
-            elif found.get(Trailer.PAGE) == name and Trailer.CACHE not in found:
-                spent += int(found.get(Trailer.MODEL, "none") != "none")
-        return spent
+        tip = git.run(["rev-parse", "main"], self.path).strip()
+        if tip != self._tally.tip:
+            self._tally = self._catch_up(self._tally, tip)
+        return self._tally.count(name, holder)
+
+    def _catch_up(self, tally: _Tally, tip: str) -> _Tally:
+        """Return the tally read up to `tip`, reading only the commits after its own when it can.
+
+        The new commits are read back from `tip`, a few at a time, until the tally's own commit
+        is met along a line of single parents. A range such as `kept..tip` would do the same,
+        but Git walks the whole history for it when the commits share one date. Anything else,
+        a merge, a rewritten history or a long way back, reads the whole history again.
+        """
+        if tally.tip:
+            want = CATCH_UP
+            while want <= CATCH_UP_MOST:
+                out = git.run(["log", f"-{want}", "--format=%x1e%H%x1f%P%x1f%B", tip], self.path)
+                records = [r.split("\x1f", 2) for r in out.split("\x1e")[1:]]
+                ids = [r[0] for r in records]
+                if tally.tip in ids:
+                    new = records[: ids.index(tally.tip)]
+                    if all(r[1] == older for r, older in zip(new, ids[1:], strict=False)):
+                        for _, _, message in reversed(new):
+                            tally.add(message)
+                        tally.tip = tip
+                        return tally
+                    break
+                if len(records) < want:
+                    break
+                want *= 4
+        fresh = _Tally()
+        out = git.run(["log", "--reverse", "--format=%x1e%B", tip], self.path)
+        for message in out.split("\x1e")[1:]:
+            fresh.add(message)
+        fresh.tip = tip
+        return fresh
 
     def _asks(self, name: str, page: Page) -> dict[str, int]:
         """Return `asks` as a rule reads it: what a page has spent and has left.
