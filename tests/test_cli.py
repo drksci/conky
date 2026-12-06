@@ -88,3 +88,47 @@ def test_a_relative_key_directory_signs_from_any_working_folder(
     assert main(["--vault", "v", "--keys", "k", "write", "note", "text=hi", "--as", "maya"]) == 0
     assert (tmp_path / "k" / "maya").exists()
     assert main(["--vault", "v", "--keys", "k", "verify"]) == 0
+
+
+def _plant(tmp_path: Path) -> Path:
+    assert main(["--keys", str(tmp_path / "k"), "init", str(tmp_path / "v")]) == 0
+    assert run(tmp_path, "write", "good", "n=1", "--as", "alice") == 0
+    bad = tmp_path / "v" / "pages" / "bad.md"
+    bad.write_text("---\nx: [\n---\n", encoding="utf-8")
+    (tmp_path / "v" / "pages" / "bare.md").write_text("no frontmatter\n", encoding="utf-8")
+    return bad
+
+
+def test_a_malformed_page_leaves_the_others_readable_and_names_itself(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _plant(tmp_path)
+    capsys.readouterr()
+    assert run(tmp_path, "read", "good") == 0
+    assert capsys.readouterr().out == "---\nn: 1\n---\n"
+    for name in ("bad", "bare"):
+        assert run(tmp_path, "read", name) == 1
+        err = capsys.readouterr().err
+        assert f"pages/{name}.md" in err and "rebuild" in err and "Traceback" not in err
+    assert run(tmp_path, "verify") == 1
+    assert "pages/bad.md" in capsys.readouterr().err
+    assert run(tmp_path, "write", "good", "n=2", "--as", "alice") == 1
+    assert "pages/bad.md" in capsys.readouterr().err
+    assert run(tmp_path, "rebuild") == 0
+    assert run(tmp_path, "verify") == 0
+
+
+def test_a_committed_malformed_page_refuses_its_write_and_records_it(tmp_path: Path) -> None:
+    from conky.vault import Vault
+
+    _plant(tmp_path)
+    git(tmp_path / "v", "add", "-A")
+    git(tmp_path / "v", "-c", "commit.gpgsign=false", "commit", "-qm", "stray")
+    vault = Vault(tmp_path / "v", tmp_path / "k")
+    assert vault.read("good").fields == {"n": 1}
+    before = len(vault.log())
+    result = vault.write("bad", {"n": 1}, actor="alice", at="2026-12-06T00:00:00Z")
+    assert not result.ok and result.reason is not None
+    assert result.reason.startswith("shape:") and "pages/bad.md" in result.reason
+    assert len(vault.log()) == before + 1
+    assert vault.write("other", {"n": 1}, actor="alice", at="2026-12-06T00:00:01Z").ok

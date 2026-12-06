@@ -15,6 +15,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from conky import answer, arch, git, model, theatre, voice
 from conky.cache import Cache
 from conky.errors import BadInput, VerifyFailed
@@ -409,6 +411,8 @@ class Vault:
         self._check_theatre_file()
         if self._dirty():
             raise VerifyFailed(self._dirty_message())
+        if bad := self._unreadable():
+            raise VerifyFailed(bad[0])
         try:
             git.run(["fsck", "--strict"], self.path)
         except BadInput as exc:
@@ -523,6 +527,7 @@ class Vault:
         return (
             "the working tree has changes that were not made through conky: "
             f"run `conky --vault {self.path} rebuild` to discard them"
+            + "".join(f"; {line}" for line in self._unreadable())
         )
 
     def _parse_file(self, path: Path) -> Page:
@@ -540,7 +545,14 @@ class Vault:
             return kept.page
         now = time.time_ns()
         text = path.read_text(encoding="utf-8")
-        found = kept.page if kept is not None and kept.text == text else parse(text)
+        try:
+            found = kept.page if kept is not None and kept.text == text else parse(text)
+        except (BadInput, yaml.YAMLError) as exc:
+            reason = str(exc).splitlines()[0] if str(exc) else "it cannot be read"
+            raise BadInput(
+                f"pages/{path.name} is not a page ({reason}): run `conky --vault {self.path} "
+                f"rebuild` to discard a stray edit, or restore the file from the history"
+            ) from exc
         self._parsed[path] = _Kept(stamp, text, found, now)
         return found
 
@@ -550,11 +562,33 @@ class Vault:
         self._parsed[path] = _Kept(_stamp(path.stat()), text, content, now)
 
     def _load(self, name: str) -> Page | None:
+        """Return a page, None if it has no file, or raise BadInput naming a bad file."""
         path = self.pages_dir / f"{name}.md"
         return self._parse_file(path) if path.exists() else None
 
+    def _peek(self, name: str) -> Page | None:
+        """Return a page, or None if it has no file or its file cannot be read."""
+        try:
+            return self._load(name)
+        except BadInput:
+            return None
+
+    def _names(self) -> list[str]:
+        """Return the names of the pages whose files can be read, in order."""
+        return sorted(p.stem for p in self.pages_dir.glob("*.md") if self._peek(p.stem))
+
     def _all(self) -> dict[str, Page]:
-        return {p.stem: self._parse_file(p) for p in self.pages_dir.glob("*.md")}
+        return {n: page for n in self._names() if (page := self._peek(n)) is not None}
+
+    def _unreadable(self) -> list[str]:
+        """Return a line for each page file that cannot be read, naming the file and why."""
+        found = []
+        for path in sorted(self.pages_dir.glob("*.md")):
+            try:
+                self._parse_file(path)
+            except BadInput as exc:
+                found.append(str(exc))
+        return found
 
     @arch.law(
         "law.event.seal",
@@ -669,7 +703,10 @@ class Vault:
             return refuse(_CYCLE)
         if page in RELATIONS:
             return refuse(f"{Refusal.SHAPE}: {page} names a watch relation: use another page name")
-        before = self._load(page)
+        try:
+            before = self._load(page)
+        except BadInput as exc:
+            return refuse(f"{Refusal.SHAPE}: {exc}")
         applied = changes
         if bound is not None and BUDGET in changes:
             barred = voice.line("budget-bound", name=page, space=bound)
@@ -766,8 +803,8 @@ class Vault:
         if not rules:
             return None
         terms = Terms(self._all)
-        for member in sorted(p.stem for p in self.pages_dir.glob("*.md")):
-            held = self._load(member)
+        for member in self._names():
+            held = self._peek(member)
             if member == name or held is None or not self._inside(held.within, name, member):
                 continue
             scope = self._scope(member, held, actor)
@@ -868,7 +905,7 @@ class Vault:
             if (
                 isinstance(entry, dict)
                 and "ask" in entry
-                and self._budget(name, self._load(name) or Page()) is None
+                and self._budget(name, self._peek(name) or Page()) is None
             ):
                 return (
                     f"a space can be given reflexes that ask only when the space has a "
@@ -1079,7 +1116,7 @@ class Vault:
     ) -> None:
         terms = Terms(self._all)
         linked = cache(lambda: links(written, terms, source))
-        for watcher in sorted(p.stem for p in self.pages_dir.glob("*.md")):
+        for watcher in self._names():
             for entry, owner in self._reflexes(watcher):
                 if self._notices(entry["on"], watcher, source, written, linked):
                     other = (written.fields, source, _size(written), written.body)
@@ -1111,7 +1148,7 @@ class Vault:
         or the nearest space's above it, because nothing on the page would stop an unbudgeted
         ask from running.
         """
-        current = self._load(watcher) or Page()
+        current = self._peek(watcher) or Page()
         has_budget = self._budget(watcher, current) is not None
         found: list[tuple[dict[str, Any], str | None]] = [
             (entry, None) for entry in current.watch if "each" not in entry
@@ -1151,7 +1188,7 @@ class Vault:
         """
         if depth > MAX_DEPTH:
             return
-        kept = self._load(page)
+        kept = self._peek(page)
         place = kept.within if kept is not None else changes.get("within")
         other = (changes, page, 0, "")
         event = {
@@ -1160,7 +1197,7 @@ class Vault:
             "by": actor,
             "reason": " ".join((refusal.reason or "").split()),
         }
-        for watcher in sorted(p.stem for p in self.pages_dir.glob("*.md")):
+        for watcher in self._names():
             told = (
                 (watcher == page and kept is not None)
                 or watcher == actor
@@ -1186,7 +1223,7 @@ class Vault:
         have the fields it reads off `page`, as an `each` rule does, and does nothing for the rest.
         """
         fields, name, size, text = other
-        current = self._load(watcher) or Page()
+        current = self._peek(watcher) or Page()
         scope = {
             "other": fields,
             "other_name": name,
@@ -1269,8 +1306,8 @@ class Vault:
         The target write is caused by `cause`, the commit that triggered the codec
         reflex, so the history shows which source change drove each codec write.
         """
-        source_page = self._load(source)
-        target_page = self._load(target) or Page()
+        source_page = self._peek(source)
+        target_page = self._peek(target) or Page()
         if source_page is None:
             return
         lookup: dict[str, Page] = {source: source_page, target: target_page}
@@ -1283,7 +1320,7 @@ class Vault:
                     break
         if codec_name is None:
             return
-        codec_page_ = lookup.get(codec_name) or self._load(codec_name)
+        codec_page_ = lookup.get(codec_name) or self._peek(codec_name)
         if codec_page_ is None:
             return
         bindings = codec_page_.fields.get("bindings", [])
@@ -1391,7 +1428,7 @@ class Vault:
                 for found in EMBED.finditer(ask.prompt)
             )
             prompt = answer.instruction(page, ask.writes, shown) + prompt
-        current = (self._load(page) or Page()).fields
+        current = (self._peek(page) or Page()).fields
         if (
             skip_settled
             and (ask.into is None or ask.into in current)
@@ -1510,7 +1547,7 @@ class Vault:
 
     def _spent(self, name: str) -> str | None:
         """Return the limit reason when the page's budget is spent, or None when it may ask."""
-        page = self._load(name) or Page()
+        page = self._peek(name) or Page()
         held = self._budget(name, page)
         if held is None or self._count(name, held[0]) < held[1]:
             return None
@@ -1584,7 +1621,7 @@ class Vault:
         moment = cause or self._head()
         if ask.provider is not None:
             try:
-                loaded = self._load(ask.provider)
+                loaded = self._peek(ask.provider)
                 found = model.provider(ask.provider, None if loaded is None else loaded.fields)
 
                 def secret(found: model.Provider = found) -> str | None:
@@ -1758,7 +1795,7 @@ class Vault:
             text = model.plain_sentence(page, ask.into, prompt)
         else:
             text = resolve_text(ask.otherwise, pages).strip()
-        if skip_same and (self._load(page) or Page()).fields.get(ask.into) == text:
+        if skip_same and (self._peek(page) or Page()).fields.get(ask.into) == text:
             return None
         trailers = [(Trailer.MODEL, "none")] + [
             (Trailer.READ, name) for name in embedded(ask.prompt, pages, self._asks_left(pages))
