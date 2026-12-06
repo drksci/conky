@@ -12,7 +12,7 @@ import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from conky import arch, voice
 from conky.cache import Cache, Mode, digest
@@ -43,7 +43,7 @@ NO_KEY = "none"
 # What an agent program is told so that it answers as a model would: its own instructions
 # are replaced, so the prompt is the only thing it reads.
 PLAIN = voice.line("plain")
-BUILTIN_COMMANDS = arch.constant(
+BUILTIN_COMMANDS: dict[str, list[str]] = arch.constant(
     {
         "claude": [
             "claude",
@@ -70,7 +70,17 @@ BUILTIN_COMMANDS = arch.constant(
 ANTHROPIC_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # What each built-in program takes: the option that names a model, the option that names an
 # effort, and the efforts it accepts. A program with no entry for an option takes none.
-BUILTIN_OPTIONS = arch.constant(
+
+
+class BuiltinOptions(TypedDict, total=False):
+    """What one built-in program takes; a missing key means it takes none."""
+
+    model: str
+    effort: str
+    efforts: tuple[str, ...]
+
+
+BUILTIN_OPTIONS: dict[str, BuiltinOptions] = arch.constant(
     {
         "claude": {
             "model": "--model",
@@ -121,14 +131,26 @@ WAYS = (
     "set ANTHROPIC_API_KEY, set OPENAI_API_KEY with CONKY_MODEL, "
     "put claude or codex on the PATH, or write a provider page and name it"
 )
+
+
+class Probe(TypedDict):
+    """The shape of PROBE."""
+
+    variables: tuple[str, ...]
+    programs: tuple[str, ...]
+    address: tuple[str, str, int]
+    host: str
+    rooms: tuple[str, ...]
+
+
 PROBE = arch.constant(
-    {
-        "variables": ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"),
-        "programs": ("claude", "codex", "llm", "ollama"),
-        "address": ("ollama", "127.0.0.1", 11434),
-        "host": "CLAUDECODE",
-        "rooms": ("bwrap", "docker", "podman"),
-    },
+    Probe(
+        variables=("ANTHROPIC_API_KEY", "OPENAI_API_KEY"),
+        programs=("claude", "codex", "llm", "ollama"),
+        address=("ollama", "127.0.0.1", 11434),
+        host="CLAUDECODE",
+        rooms=("bwrap", "docker", "podman"),
+    ),
     "probe",
     "conky.model.PROBE",
     "slot.probe",

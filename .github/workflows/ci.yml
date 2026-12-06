@@ -4,7 +4,8 @@ name: CI
 # $0 budget that blocks every job once they run out. So CI runs on a pull
 # request, on main after a push, and by hand; a newer push to the same ref
 # cancels the run still going (38 of November's 224 main runs overlapped one).
-# scripts/check runs in the pre-push hook as well, so run it before pushing.
+# scripts/check runs in the pre-push hook as well, so run it before pushing. It runs once for
+# each Python the package claims, so a run costs two jobs.
 on:
   pull_request:
   push:
@@ -19,14 +20,19 @@ permissions:
   contents: read
 
 jobs:
+  # One job per Python the package claims (requires-python in pyproject.toml).
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - run: pip install -e '.[dev]'
       - run: scripts/check

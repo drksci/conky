@@ -13,7 +13,7 @@ license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 dependencies = ["pyyaml>=6", "cel-python>=0.2", "litellm==1.110.2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-xdist>=3", "pytest-testmon>=2", "ruff>=0.6", "vale>=3"]
+dev = ["pytest>=8", "pytest-xdist>=3", "pytest-testmon>=2", "ruff>=0.6", "vale>=3", "mypy>=1.10", "types-PyYAML>=6"]
 bench = ["plotly>=7.1,<8", "kaleido>=1.5,<2", "dash-bootstrap-templates>=3,<4"]
 
 [project.urls]
@@ -31,6 +31,9 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+files = ["src/conky"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

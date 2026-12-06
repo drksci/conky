@@ -38,7 +38,10 @@ def _run(
     )
     if proc.returncode != 0:
         detail = (proc.stderr.strip() or proc.stdout.strip() or "no output").splitlines()[-1]
-        raise BadInput(f"{' '.join(command[:2])} failed: {detail}")
+        raise BadInput(
+            f"{' '.join(command[:2])} failed in {cwd}: {detail}: "
+            "run conky verify there to see whether the vault was changed outside conky"
+        )
     return proc.stdout
 
 

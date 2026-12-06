@@ -266,7 +266,9 @@ class Vault:
         """Create an empty vault at path and return it."""
         git.require_tools()
         if git.is_repository(Path(path)):
-            raise BadInput(f"{path} is already a vault")
+            raise BadInput(
+                f"{path} is already a vault: use it as it is, or init a different folder"
+            )
         git.init(Path(path))
         theatre.exclude(Path(path))
         return cls(path, keys_dir, cache)
@@ -281,7 +283,10 @@ class Vault:
         """Return the page with its embeds resolved."""
         found = self._load(check_name(page))
         if found is None:
-            raise BadInput(f"no page named {page!r}")
+            raise BadInput(
+                f"no page named {page!r}: write it with conky write {page} field=value "
+                "--as <actor>, or see what exists with conky log"
+            )
         # The kept pages are shared inside the vault; the caller gets its own copy to change.
         return copy.deepcopy(resolve(found, self._all()))
 
@@ -669,7 +674,10 @@ class Vault:
         depth: int,
         asked: tuple[list[tuple[str, str]], str] = ([], ""),
     ) -> Result:
-        extra = [(Trailer.REASON, " ".join(reason.split())), (Trailer.ATTEMPT, _compact(changes))]
+        extra: list[tuple[str, str]] = [
+            (Trailer.REASON, " ".join(reason.split())),
+            (Trailer.ATTEMPT, _compact(changes)),
+        ]
         if body is not None:
             extra.append((Trailer.BODY_BYTES, str(len(body.encode("utf-8")))))
         extra += asked[0]
@@ -715,7 +723,7 @@ class Vault:
             if problem:
                 return refuse(f"{Refusal.LIMIT}: {problem}")
             assert before is not None
-            kept = {"rules": before.rules, "watch": before.watch}
+            kept: dict[str, list[Any]] = {"rules": before.rules, "watch": before.watch}
             applied = {key: _joined(kept[key], changes[key]) for key in changes}
         try:
             result = apply(before or Page(), applied, body)
@@ -1647,13 +1655,17 @@ class Vault:
                         depth,
                     )
             except model.ModelError as exc:
-                failed = f"{Refusal.MODEL}: {exc}"
-                self._refuse(page, {}, None, actor, at, cause, failed, depth)
+                told = f"{Refusal.MODEL}: {exc}"
+                self._refuse(page, {}, None, actor, at, cause, told, depth)
         for choice in model.detect().choices:
+
+            def kept_secret(choice: model.Choice = choice) -> str | None:
+                return choice.secret
+
             _, result = self._try_provider(
                 choice.provider.page,
                 choice.provider,
-                lambda choice=choice: choice.secret,
+                kept_secret,
                 ask,
                 pages,
                 prompt,

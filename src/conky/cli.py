@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from conky import (
+    __version__,
     arch,
     assimilate,
     cache,
@@ -31,6 +32,7 @@ from conky.vault import Vault
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="conky", description="A vault of living Markdown pages.")
+    parser.add_argument("--version", action="version", version=f"conky {__version__}")
     parser.add_argument(
         "--vault",
         default=None,
@@ -54,7 +56,7 @@ def _parser() -> argparse.ArgumentParser:
         default="auto",
         help="style output: auto styles a terminal unless NO_COLOR is set (default: auto)",
     )
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command")
     init = sub.add_parser("init", help="create an empty vault")
     init.add_argument("path")
     write = sub.add_parser("write", help="write fields and a body to a page")
@@ -283,10 +285,10 @@ def _in(
             return post.send(vault, args.peer, where, name, args.out, _now, print)
         return post.take(vault, args.peer, name, args.source, _now, ui, print)
     if args.command == "connect":
-        settings = connect.Settings(
+        link = connect.Settings(
             args.actor, args.screen, args.hands, args.settle, args.max_steps, args.first_line
         )
-        return connect.terminal(vault, args.program, settings, _now, ui, print)
+        return connect.terminal(vault, args.program, link, _now, ui, print)
     if args.command == "export":
         show = export.obsidian if args.format == "obsidian" else export.notion
         folder, count = show(vault, Path(args.out) if args.out else None)
@@ -371,7 +373,11 @@ def _in(
 )
 def main(argv: list[str] | None = None) -> int:
     """Run the command line and return the exit code."""
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
     ui = present.choose(args.color, sys.stdout)
     err = present.choose(args.color, sys.stderr)
     try:

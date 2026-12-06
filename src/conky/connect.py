@@ -16,6 +16,7 @@ import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from conky import arch, git, present
 from conky.errors import BadInput
@@ -188,7 +189,10 @@ def _typed(
     "create the screen and hands pages if missing",
 )
 def _prepare(vault: Vault, settings: Settings, now: Callable[[], str]) -> None:
-    start = ((settings.screen, _SCREEN_BODY, {"turn": 0}), (settings.hands, _HANDS_BODY, {}))
+    start: tuple[tuple[str, str, dict[str, Any]], ...] = (
+        (settings.screen, _SCREEN_BODY, {"turn": 0}),
+        (settings.hands, _HANDS_BODY, {}),
+    )
     for page, body, fields in start:
         if (vault.pages_dir / f"{page}.md").exists():
             continue

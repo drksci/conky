@@ -16,6 +16,7 @@ import shutil
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from conky import arch, git
 from conky.errors import BadInput
@@ -172,7 +173,7 @@ def _canvas(pages: dict[str, Page], spaces: set[str]) -> str:
     missing = [n for n in sorted(pages) if f"page-{n}" not in shown]
     if missing:
         base = max((n["y"] + n["height"] for n in nodes), default=-GAP) + GAP
-        extra = [
+        extra: list[dict[str, Any]] = [
             {
                 "id": f"page-{n}",
                 "type": "file",

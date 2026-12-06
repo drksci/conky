@@ -317,8 +317,8 @@ def _walk(node: Any, bound: frozenset[str], names: set[str], reads: list[tuple[s
             names.add(str(kids[0]))
         return
     if node.data == "member_dot" and getattr(kids[0], "data", "") == "member":
-        head = kids[0].children[0] if len(kids[0].children) == 1 else None
-        found = head.children[0] if getattr(head, "data", "") == "primary" else None
+        head: Any = kids[0].children[0] if len(kids[0].children) == 1 else None
+        found: Any = head.children[0] if getattr(head, "data", "") == "primary" else None
         if getattr(found, "data", "") == "ident" and str(found.children[0]) not in bound:
             reads.append((str(found.children[0]), str(kids[1])))
     if node.data == "member_dot_arg" and str(kids[1]) in _BINDING and len(kids) == 3:
