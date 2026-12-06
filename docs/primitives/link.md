@@ -19,7 +19,7 @@ An endpoint is made from 32 bytes the caller supplies. Its identity is the match
 
 ## One contract, two bodies
 
-The contract is two traits, `Endpoint` and `Connection`, and a `Stream` on each connection. A dial names the identity wanted, the addresses to try, a protocol label and the time allowed. An endpoint admits only the identities its caller listed or its caller's decision approved, and with neither it admits nobody. Reachable does not mean admitted.
+The contract is two traits, `Endpoint` and `Connection`, and a `Stream` on each connection. Every future it returns is `Send`, so code generic over a body can spawn its work on a multi-thread runtime, and a stream splits into an owned reading half and an owned writing half that can be used at the same time. A dial that reaches an endpoint holding another key is told so (`WrongEndpoint`), and a dial that reaches nothing is told that (`NothingAnswered`). A dial names the identity wanted, the addresses to try, a protocol label and the time allowed. An endpoint admits only the identities its caller listed or its caller's decision approved, and with neither it admits nobody. Reachable does not mean admitted.
 
 | Body | Where it connects | What it needs |
 |---|---|---|

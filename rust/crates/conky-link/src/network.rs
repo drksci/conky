@@ -31,12 +31,15 @@ use tokio::sync::{
 };
 
 use crate::{
-    Address, Connection, Endpoint, Error, Identity, Result, Secret, Settings, Stream,
-    settings::Admission,
+    Address, Connection, Endpoint, Error, Identity, Result, Secret, Settings, Stream, StreamReader,
+    StreamWriter, settings::Admission,
 };
 
 /// The code a refusing endpoint closes a connection with.
 const REFUSED: u32 = 403;
+/// The TLS alert a dialler raises when the certificate it is shown is not one that holds the key
+/// it asked for (`unknown_ca`): the endpoint answered, and it is not the one named.
+const WRONG_KEY_ALERT: u8 = 48;
 /// The TLS alert a peer answers with when it speaks none of the protocols offered.
 const NO_PROTOCOL_ALERT: u8 = 120;
 /// The one byte an admitting endpoint sends on a stream of its own, before anything else.
@@ -103,10 +106,7 @@ impl NetworkEndpoint {
             .listen
             .unwrap_or_else(|| SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0));
         let unavailable = |what: &str| Error::Unavailable { what: what.into() };
-        let inner = iroh::Endpoint::builder(presets::Minimal)
-            .secret_key(SecretKey::from_bytes(secret.expose()))
-            .hooks(Gate(settings.admission()));
-        let inner = listening(inner, listen)
+        let inner = listening(builder(secret, &settings), listen)
             .map_err(|_| unavailable("the address to listen on is not one this body reads"))?
             .bind()
             .await
@@ -127,6 +127,17 @@ impl NetworkEndpoint {
     fn is_closed(&self) -> bool {
         self.closed.load(Ordering::SeqCst)
     }
+}
+
+/// The builder every endpoint starts from. The two things a default would add are cleared by
+/// name, so that no preset can bring them back: relays and address lookup. Port mapping is a
+/// feature of iroh that this crate does not turn on.
+fn builder(secret: &Secret, settings: &Settings) -> iroh::endpoint::Builder {
+    iroh::Endpoint::builder(presets::Minimal)
+        .clear_relay_transports()
+        .clear_address_lookup()
+        .secret_key(SecretKey::from_bytes(secret.expose()))
+        .hooks(Gate(settings.admission()))
 }
 
 /// Listens on `listen` and nowhere else.
@@ -174,6 +185,14 @@ fn connection_error<'a>(
         at = e.source();
     }
     None
+}
+
+fn joined(addresses: &[Address]) -> String {
+    addresses
+        .iter()
+        .map(Address::as_str)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn socket(address: &Address) -> Result<SocketAddr> {
@@ -245,11 +264,7 @@ impl Endpoint for NetworkEndpoint {
         let sockets = addresses.iter().map(socket).collect::<Result<Vec<_>>>()?;
         let nothing = || Error::NothingAnswered {
             identity,
-            addresses: addresses
-                .iter()
-                .map(Address::as_str)
-                .collect::<Vec<_>>()
-                .join(", "),
+            addresses: joined(addresses),
         };
         let wanted = iroh::EndpointId::from_bytes(identity.as_bytes()).map_err(|_| nothing())?;
         let target = EndpointAddr::from_parts(wanted, sockets.into_iter().map(TransportAddr::Ip));
@@ -265,6 +280,14 @@ impl Endpoint for NetworkEndpoint {
                     {
                         Error::ProtocolRefused {
                             label: protocol.to_owned(),
+                        }
+                    }
+                    Some(ConnectionError::TransportError(wrong))
+                        if wrong.code == TransportErrorCode::crypto(WRONG_KEY_ALERT) =>
+                    {
+                        Error::WrongEndpoint {
+                            identity,
+                            address: joined(addresses),
                         }
                     }
                     Some(ConnectionError::ApplicationClosed(close))
@@ -353,12 +376,12 @@ impl Connection for NetworkConnection {
 
     async fn open_stream(&self) -> Result<NetworkStream> {
         let (send, recv) = self.conn.open_bi().await.map_err(|e| lost(&e))?;
-        Ok(NetworkStream { send, recv })
+        Ok(NetworkStream::new(send, recv))
     }
 
     async fn accept_stream(&self) -> Result<NetworkStream> {
         let (send, recv) = self.conn.accept_bi().await.map_err(|e| lost(&e))?;
-        Ok(NetworkStream { send, recv })
+        Ok(NetworkStream::new(send, recv))
     }
 
     async fn close(&self) {
@@ -368,8 +391,23 @@ impl Connection for NetworkConnection {
 
 /// One stream of the network body.
 pub struct NetworkStream {
-    send: SendStream,
-    recv: RecvStream,
+    reader: NetworkReader,
+    writer: NetworkWriter,
+}
+
+/// The reading half of a stream of the network body.
+pub struct NetworkReader(RecvStream);
+
+/// The writing half of a stream of the network body.
+pub struct NetworkWriter(SendStream);
+
+impl NetworkStream {
+    fn new(send: SendStream, recv: RecvStream) -> Self {
+        Self {
+            reader: NetworkReader(recv),
+            writer: NetworkWriter(send),
+        }
+    }
 }
 
 impl fmt::Debug for NetworkStream {
@@ -378,22 +416,102 @@ impl fmt::Debug for NetworkStream {
     }
 }
 
+impl fmt::Debug for NetworkReader {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("NetworkReader")
+    }
+}
+
+impl fmt::Debug for NetworkWriter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("NetworkWriter")
+    }
+}
+
 impl Stream for NetworkStream {
+    type Reader = NetworkReader;
+    type Writer = NetworkWriter;
+
+    fn split(self) -> (NetworkReader, NetworkWriter) {
+        (self.reader, self.writer)
+    }
+}
+
+impl StreamReader for NetworkStream {
+    async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>> {
+        self.reader.read(buf).await
+    }
+}
+
+impl StreamWriter for NetworkStream {
     async fn write(&mut self, bytes: &[u8]) -> Result<()> {
-        self.send
-            .write_all(bytes)
-            .await
-            .map_err(|e| write_failed(&e))
+        self.writer.write(bytes).await
     }
 
     async fn finish(&mut self) -> Result<()> {
-        self.send.finish().map_err(|_| Error::Closed)
+        self.writer.finish().await
     }
+}
 
+impl StreamReader for NetworkReader {
     async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>> {
         if buf.is_empty() {
             return Ok(Some(0));
         }
-        self.recv.read(buf).await.map_err(|e| read_failed(&e))
+        self.0.read(buf).await.map_err(|e| read_failed(&e))
+    }
+}
+
+impl StreamWriter for NetworkWriter {
+    async fn write(&mut self, bytes: &[u8]) -> Result<()> {
+        self.0.write_all(bytes).await.map_err(|e| write_failed(&e))
+    }
+
+    async fn finish(&mut self) -> Result<()> {
+        self.0.finish().map_err(|_| Error::Closed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use iroh::Watcher;
+
+    /// Scenario "Default settings", the half that needs iroh's own view of the endpoint: with
+    /// default settings it has no address lookup, no relay and a socket on loopback only.
+    #[tokio::test]
+    async fn default_settings_configure_no_relay_and_no_lookup() {
+        if std::net::UdpSocket::bind("127.0.0.1:0").is_err() {
+            eprintln!("skipped: loopback cannot be bound here; the network body is not tested");
+            return;
+        }
+        let e = NetworkEndpoint::open(&Secret::from_bytes([1; 32]), Settings::new())
+            .await
+            .unwrap();
+        let inner = e.router.endpoint();
+        assert!(inner.address_lookup().unwrap().is_empty());
+        assert!(inner.home_relay_status().get().is_empty());
+        assert_eq!(inner.addr().relay_urls().count(), 0);
+        let bound = inner.bound_sockets();
+        assert!(!bound.is_empty());
+        assert!(bound.iter().all(|s| s.ip().is_loopback()), "{bound:?}");
+        e.close().await;
+    }
+
+    /// The same view of an endpoint iroh was told to look up and relay does show them, so the
+    /// test above can fail.
+    #[tokio::test]
+    async fn the_view_shows_a_lookup_when_one_is_set() {
+        let with = iroh::Endpoint::builder(presets::N0)
+            .bind_addr("127.0.0.1:0")
+            .unwrap()
+            .bind()
+            .await;
+        let Ok(with) = with else {
+            eprintln!("skipped: loopback cannot be bound here");
+            return;
+        };
+        assert!(!with.address_lookup().unwrap().is_empty());
+        with.close().await;
     }
 }

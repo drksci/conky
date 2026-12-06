@@ -2,7 +2,7 @@
 mod common;
 
 use common::*;
-use conky_link::{Connection, Endpoint, Stream, memory::Mesh};
+use conky_link::{Connection, Endpoint, StreamReader, StreamWriter, memory::Mesh};
 use std::time::Duration;
 
 /// Dials, exchanges bytes both ways, closes, and says what the caller saw, in order.

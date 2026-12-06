@@ -24,6 +24,11 @@ rust_check() {
         cargo fmt --check
         cargo clippy --all-targets -- -D warnings
         cargo test -q
+        # With defaults nothing leaves the machine: iroh's port mapping must not be built in.
+        if cargo tree -p conky-link -e features,normal | grep -qi portmap; then
+            echo "rust: conky-link builds a port mapper; turn off the iroh feature that brings it in"
+            exit 1
+        fi
         # Every layer builds for the browser, and for a component without its network body.
         for target in wasm32-unknown-unknown wasm32-wasip2; do
             if command -v rustup >/dev/null 2>&1 && ! rustup target list --installed | grep -qx "$target"; then

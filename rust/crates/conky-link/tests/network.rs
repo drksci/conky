@@ -3,7 +3,8 @@ mod common;
 
 use common::*;
 use conky_link::{
-    Address, Connection, Endpoint, Identity, Secret, Stream, network::NetworkEndpoint,
+    Address, Connection, Endpoint, Identity, Secret, StreamReader, StreamWriter,
+    network::NetworkEndpoint,
 };
 use std::{net::SocketAddr, process::Command, time::Duration};
 
@@ -51,6 +52,19 @@ suite!(
     using_a_closed_endpoint_is_an_error,
     an_endpoint_is_printed,
 );
+
+macro_rules! spawning {
+    ($($name:ident),* $(,)?) => {$(
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn $name() {
+            if loopback() {
+                common::$name(&Network).await;
+            }
+        }
+    )*};
+}
+
+spawning!(a_stream_splits_into_halves, the_futures_can_be_spawned);
 
 #[tokio::test]
 async fn default_settings() {

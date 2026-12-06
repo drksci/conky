@@ -3,7 +3,7 @@ mod common;
 
 use common::*;
 use conky_link::{
-    Address, Connection, Endpoint, Error, Stream,
+    Address, Connection, Endpoint, Error, StreamReader, StreamWriter,
     memory::{MemoryEndpoint, Mesh},
 };
 use std::time::Duration;
@@ -36,6 +36,17 @@ suite!(
     using_a_closed_endpoint_is_an_error,
     an_endpoint_is_printed,
 );
+
+macro_rules! spawning {
+    ($($name:ident),* $(,)?) => {$(
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn $name() {
+            common::$name(&Memory(Mesh::new())).await;
+        }
+    )*};
+}
+
+spawning!(a_stream_splits_into_halves, the_futures_can_be_spawned);
 
 async fn linked() -> (
     <MemoryEndpoint as Endpoint>::Connection,

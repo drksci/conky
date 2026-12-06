@@ -41,4 +41,4 @@ jobs:
         run: cd rust && rustup toolchain install
       - run: scripts/check
         env:
-          CONKY_SKIP_RUST: ${{ matrix.python-version == '3.12' && '' || '1' }}
+          CONKY_SKIP_RUST: ${{ matrix.python-version != '3.12' && '1' || '' }}

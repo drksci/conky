@@ -6,10 +6,12 @@
 //! the network body (feature `iroh`) connects them across machines. One suite of tests runs
 //! against both.
 //!
+//! Every future a trait method returns is `Send`, and every value of the traits is `Send` and
+//! `'static`, so code that is generic over a body can spawn its work on a multi-thread runtime.
+//! A stream splits into an owned reading half and an owned writing half that work at once.
+//!
 //! A stream is announced to the other end by the first thing written to it, or by finishing it.
 //! The network body cannot announce it sooner; the memory body behaves the same way in the suite.
-
-#![allow(async_fn_in_trait)]
 
 mod deadline;
 mod error;
@@ -49,7 +51,7 @@ impl core::fmt::Display for Address {
 
 /// A place that listens and dials. Its identity is the public key of the secret it was opened
 /// with, and nothing of the secret appears in any output.
-pub trait Endpoint: core::fmt::Debug {
+pub trait Endpoint: core::fmt::Debug + Send + Sync + 'static {
     /// The connections this endpoint makes and accepts.
     type Connection: Connection;
 
@@ -62,24 +64,24 @@ pub trait Endpoint: core::fmt::Debug {
     /// Dials the endpoint that holds the secret of `identity`, at one of `addresses`, for the
     /// protocol `protocol`, and gives up when `within` has passed. The memory body connects at
     /// once and needs no clock, so it does not use `within`.
-    async fn dial(
+    fn dial(
         &self,
         identity: Identity,
         addresses: &[Address],
         protocol: &str,
         within: Duration,
-    ) -> Result<Self::Connection>;
+    ) -> impl Future<Output = Result<Self::Connection>> + Send;
 
     /// Waits for the next admitted connection. The identity of the caller is proven before it is
     /// returned. After [`close`](Self::close) it is an error.
-    async fn accept(&self) -> Result<Self::Connection>;
+    fn accept(&self) -> impl Future<Output = Result<Self::Connection>> + Send;
 
     /// Closes the endpoint: its connections end, each other end sees it, and nothing listens.
-    async fn close(&self);
+    fn close(&self) -> impl Future<Output = ()> + Send;
 }
 
 /// A proven connection between two endpoints, for one protocol.
-pub trait Connection: core::fmt::Debug {
+pub trait Connection: core::fmt::Debug + Send + Sync + 'static {
     /// The streams this connection carries.
     type Stream: Stream;
 
@@ -90,45 +92,65 @@ pub trait Connection: core::fmt::Debug {
     fn protocol(&self) -> &str;
 
     /// Opens a stream that carries bytes both ways.
-    async fn open_stream(&self) -> Result<Self::Stream>;
+    fn open_stream(&self) -> impl Future<Output = Result<Self::Stream>> + Send;
 
     /// Waits for a stream the other end opened.
-    async fn accept_stream(&self) -> Result<Self::Stream>;
+    fn accept_stream(&self) -> impl Future<Output = Result<Self::Stream>> + Send;
 
     /// Closes the connection. The other end sees it.
-    async fn close(&self);
+    fn close(&self) -> impl Future<Output = ()> + Send;
 }
 
-/// Bytes both ways, in order and unchanged.
-pub trait Stream: core::fmt::Debug {
-    /// Writes every byte of `bytes`.
-    async fn write(&mut self, bytes: &[u8]) -> Result<()>;
-
-    /// Finishes the writing side: the other end reads the end of the bytes after every byte
-    /// written.
-    async fn finish(&mut self) -> Result<()>;
-
+/// The reading side of a stream.
+pub trait StreamReader: core::fmt::Debug + Send + 'static {
     /// Reads some bytes into `buf`, which must not be empty. `None` is the end of the stream,
     /// given only when the writer finished it; any other end is an error.
-    async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>>;
+    fn read(&mut self, buf: &mut [u8]) -> impl Future<Output = Result<Option<usize>>> + Send;
 
     /// Like [`read`](Self::read), but fails with [`Error::TimedOut`] when `deadline` finishes
     /// first. The caller supplies the time, so no body needs a clock.
-    async fn read_within(
+    fn read_within(
         &mut self,
         buf: &mut [u8],
-        deadline: impl Future<Output = ()>,
-    ) -> Result<Option<usize>> {
-        deadline::within(self.read(buf), deadline).await
+        deadline: impl Future<Output = ()> + Send,
+    ) -> impl Future<Output = Result<Option<usize>>> + Send {
+        deadline::within(self.read(buf), deadline)
     }
 
     /// Reads until the end of the stream.
-    async fn read_to_end(&mut self) -> Result<Vec<u8>> {
-        let mut all = Vec::new();
-        let mut buf = vec![0u8; 16 * 1024];
-        while let Some(n) = self.read(&mut buf).await? {
-            all.extend_from_slice(&buf[..n]);
+    fn read_to_end(&mut self) -> impl Future<Output = Result<Vec<u8>>> + Send {
+        async {
+            let mut all = Vec::new();
+            let mut buf = vec![0u8; 16 * 1024];
+            while let Some(n) = self.read(&mut buf).await? {
+                all.extend_from_slice(&buf[..n]);
+            }
+            Ok(all)
         }
-        Ok(all)
     }
+}
+
+/// The writing side of a stream.
+pub trait StreamWriter: core::fmt::Debug + Send + 'static {
+    /// Writes every byte of `bytes`.
+    fn write(&mut self, bytes: &[u8]) -> impl Future<Output = Result<()>> + Send;
+
+    /// Finishes the writing side: the other end reads the end of the bytes after every byte
+    /// written.
+    fn finish(&mut self) -> impl Future<Output = Result<()>> + Send;
+}
+
+/// Bytes both ways, in order and unchanged. A stream reads and writes through `&mut self`; to
+/// read in one task while another writes, [`split`](Self::split) it.
+pub trait Stream: StreamReader + StreamWriter {
+    /// The reading half.
+    type Reader: StreamReader;
+
+    /// The writing half.
+    type Writer: StreamWriter;
+
+    /// Splits the stream into an owned reading half and an owned writing half. Each can be moved
+    /// to its own task and used at the same time as the other. Finishing the writing half
+    /// finishes the stream's writing side, exactly as finishing the whole stream does.
+    fn split(self) -> (Self::Reader, Self::Writer);
 }

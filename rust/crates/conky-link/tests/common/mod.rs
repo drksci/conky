@@ -6,7 +6,8 @@
 use std::time::{Duration, Instant};
 
 use conky_link::{
-    Address, Connection, Endpoint, Error, Identity, Secret, Settings, Stream,
+    Address, Connection, Endpoint, Error, Identity, Secret, Settings, Stream, StreamReader,
+    StreamWriter,
     memory::{MemoryEndpoint, Mesh},
 };
 
@@ -102,7 +103,10 @@ pub async fn the_wrong_endpoint_answers<B: Body>(body: &B) {
         .await
         .unwrap_err();
     assert!(started.elapsed() < Duration::from_secs(3));
-    assert!(err.to_string().contains("not the one named"), "{err}");
+    assert!(
+        matches!(&err, Error::WrongEndpoint { identity, .. } if *identity == b.identity()),
+        "{err:?}"
+    );
     // No connection was made at either endpoint.
     let waiting = tokio::time::timeout(Duration::from_millis(50), c.accept()).await;
     assert!(waiting.is_err(), "c was handed a connection");
@@ -294,17 +298,48 @@ pub async fn closed_and_dialled_again<B: Body>(body: &B) {
 }
 
 pub async fn closing_one_leaves_the_others<B: Body>(body: &B) {
-    let (_a, b, from_a, at_b) = pair(body).await;
-    let third = body.open(3, base().admit(id(1))).await;
+    // Three endpoints, each connected to both of the others.
+    let a = body.open(1, base().admit(id(3))).await;
+    let b = body.open(2, base().admit(id(1)).admit(id(3))).await;
+    let third = body.open(3, base()).await;
+    let (a_addrs, b_addrs) = (a.addresses(), b.addresses());
+    let (a_to_b, at_b) = tokio::join!(a.dial(b.identity(), &b_addrs, LABEL, SHORT), b.accept());
+    let (a_to_b, at_b) = (a_to_b.unwrap(), at_b.unwrap());
+    let (third_to_a, at_a) =
+        tokio::join!(third.dial(a.identity(), &a_addrs, LABEL, SHORT), a.accept());
+    let (third_to_a, _at_a) = (third_to_a.unwrap(), at_a.unwrap());
+    let (third_to_b, at_b_from_third) =
+        tokio::join!(third.dial(b.identity(), &b_addrs, LABEL, SHORT), b.accept());
+    let (_third_to_b, at_b_from_third) = (third_to_b.unwrap(), at_b_from_third.unwrap());
+    assert_eq!(at_b_from_third.remote_identity(), third.identity());
+    assert_eq!(third_to_a.remote_identity(), a.identity());
+
+    // Bytes cross a to b before the close, and the close is seen on the connection it ended.
+    let before = exchange_once(&a_to_b, &at_b, b"before").await;
+    assert_eq!(before, b"before");
     third.close().await;
+    let seen = tokio::time::timeout(Duration::from_secs(2), at_b_from_third.accept_stream())
+        .await
+        .expect("b did not see the close of the third endpoint");
+    assert!(seen.is_err());
+
+    // The connection between the other two still carries bytes, both ways, after the close.
+    let after = exchange_once(&a_to_b, &at_b, b"still here").await;
+    assert_eq!(after, b"still here");
+    let back = exchange_once(&at_b, &a_to_b, b"and back").await;
+    assert_eq!(back, b"and back");
+}
+
+/// Opens a stream on `from`, writes `bytes` and finishes it, and returns what `to` reads.
+async fn exchange_once<C: Connection>(from: &C, to: &C, bytes: &[u8]) -> Vec<u8> {
     let opener = async {
-        let mut s = from_a.open_stream().await.unwrap();
-        s.write(b"still here").await.unwrap();
+        let mut s = from.open_stream().await.unwrap();
+        s.write(bytes).await.unwrap();
         s.finish().await.unwrap();
         s
     };
     let accepter = async {
-        at_b.accept_stream()
+        to.accept_stream()
             .await
             .unwrap()
             .read_to_end()
@@ -312,8 +347,79 @@ pub async fn closing_one_leaves_the_others<B: Body>(body: &B) {
             .unwrap()
     };
     let (_keep, got) = tokio::join!(opener, accepter);
-    assert_eq!(got, b"still here");
-    drop(b);
+    got
+}
+
+fn send_all<W: StreamWriter>(mut w: W, data: Vec<u8>) -> tokio::task::JoinHandle<W> {
+    tokio::spawn(async move {
+        for chunk in data.chunks(32 * 1024) {
+            w.write(chunk).await.unwrap();
+        }
+        w.finish().await.unwrap();
+        w
+    })
+}
+
+/// Both ends of one stream read and write at the same moment, each half in its own task on a
+/// multi-thread runtime. One megabyte each way is more than a transport buffers, so a body that
+/// could not read while it writes would stop here.
+pub async fn a_stream_splits_into_halves<B: Body>(body: &B) {
+    let (_a, _b, from_a, at_b) = pair(body).await;
+    let (ours, theirs) = (pattern(1_048_576), pattern(1_048_576 + 5));
+    let mut opened = from_a.open_stream().await.unwrap();
+    // The network body announces a stream with its first bytes.
+    opened.write(b"hi").await.unwrap();
+    let accepted = at_b.accept_stream().await.unwrap();
+    let (mut read_here, write_here) = opened.split();
+    let (mut read_there, write_there) = accepted.split();
+
+    let w1 = send_all(write_here, ours.clone());
+    let w2 = send_all(write_there, theirs.clone());
+    let r1 = tokio::spawn(async move { (read_here.read_to_end().await.unwrap(), read_here) });
+    let r2 = tokio::spawn(async move { (read_there.read_to_end().await.unwrap(), read_there) });
+    let (got_here, got_there) = (r1.await.unwrap().0, r2.await.unwrap().0);
+    let (_w1, _w2) = (w1.await.unwrap(), w2.await.unwrap());
+    // `hi` came first on the opened stream.
+    assert_eq!(&got_there[..2], b"hi");
+    assert!(got_there[2..] == ours[..], "the bytes changed on the way");
+    assert!(got_here == theirs, "the bytes changed on the way");
+}
+
+/// Everything a caller does with an endpoint is a future that can be spawned: the work runs as
+/// tasks on a multi-thread runtime, which only compiles if every future is `Send`.
+pub async fn the_futures_can_be_spawned<B: Body>(body: &B) {
+    let b = std::sync::Arc::new(body.open(2, base().admit(id(1))).await);
+    let a = std::sync::Arc::new(body.open(1, base()).await);
+    let addrs = b.addresses();
+    let accepting = tokio::spawn({
+        let b = b.clone();
+        async move {
+            let conn = b.accept().await.unwrap();
+            let mut s = conn.accept_stream().await.unwrap();
+            let got = s.read_to_end().await.unwrap();
+            (got, conn, s)
+        }
+    });
+    let dialling = tokio::spawn({
+        let (a, identity) = (a.clone(), b.identity());
+        async move {
+            let conn = a.dial(identity, &addrs, LABEL, SHORT).await.unwrap();
+            let mut s = conn.open_stream().await.unwrap();
+            s.write(b"from a task").await.unwrap();
+            s.finish().await.unwrap();
+            (conn, s)
+        }
+    });
+    let (got, _, _) = accepting.await.unwrap();
+    let _keep = dialling.await.unwrap();
+    assert_eq!(got, b"from a task");
+    let (a, b) = (a.clone(), b.clone());
+    tokio::spawn(async move {
+        a.close().await;
+        b.close().await;
+    })
+    .await
+    .unwrap();
 }
 
 pub async fn a_dial_with_no_address<B: Body>(body: &B) {

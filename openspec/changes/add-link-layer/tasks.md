@@ -54,3 +54,9 @@ Each test carries the name of the scenario it holds. Stop and report if task 2.1
 - [x] 8.2 Say in `docs/project/status.md` what is built and what is not: no finding of peers, no relay, the browser builds and reaches nobody, no network body as a component, the suite not run inside a browser.
 - [x] 8.3 Add the changelog line.
 - [x] 8.4 Run `scripts/check` once, in full, for the landing.
+
+## 9. Review changes
+
+- [x] 9.1 Tests assert their scenarios: default settings checked against iroh's own view of the endpoint (no lookup, no relay, loopback sockets) with a control, no port mapper in the dependency tree checked in `scripts/check`, `closing_one_leaves_the_others` over three connected endpoints, and the wrong endpoint told from nothing answering by its error variant.
+- [x] 9.2 Every future of the contract is `Send` and every value of it is `Send` and `'static`, so a layer above can spawn them; a test spawns the work on a multi-thread runtime against both bodies.
+- [x] 9.3 A stream splits into an owned reading half and an owned writing half, with a test that reads and writes one stream at once in separate tasks, against both bodies.

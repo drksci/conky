@@ -24,7 +24,7 @@ iroh = { version = "1.6.0", default-features = false, features = ["tls-ring"], o
 getrandom = "0.4.3"
 
 [dev-dependencies]
-tokio = { version = "1.54.1", default-features = false, features = ["rt", "macros", "time", "test-util"] }
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "macros", "time", "test-util"] }
 
 [[test]]
 name = "network"

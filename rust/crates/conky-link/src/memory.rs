@@ -19,8 +19,8 @@ use tokio::sync::{
 };
 
 use crate::{
-    Address, Connection, Endpoint, Error, Identity, Result, Secret, Settings, Stream,
-    settings::Admission,
+    Address, Connection, Endpoint, Error, Identity, Result, Secret, Settings, Stream, StreamReader,
+    StreamWriter, settings::Admission,
 };
 
 const SCHEME: &str = "memory:";
@@ -536,17 +536,7 @@ impl Connection for MemoryConnection {
             state.senders.retain(|tx| !tx.is_closed());
             state.senders.push(to_peer.clone());
             state.senders.push(to_me.clone());
-            let make = |side, tx, rx| MemoryStream {
-                link: self.link.clone(),
-                side,
-                tx,
-                rx,
-                pending: Vec::new(),
-                taken: 0,
-                ended: false,
-                broken: false,
-                finished: false,
-            };
+            let make = |side, tx, rx| MemoryStream::new(self.link.clone(), side, tx, rx);
             (
                 make(self.side, to_peer, from_peer),
                 make(
@@ -580,15 +570,54 @@ impl Connection for MemoryConnection {
 
 /// One stream of the memory body: two channels of bytes, one each way.
 pub struct MemoryStream {
+    reader: MemoryReader,
+    writer: MemoryWriter,
+}
+
+/// The reading half of a stream of the memory body.
+pub struct MemoryReader {
     link: Arc<Link>,
     side: Side,
-    tx: UnboundedSender<Message>,
     rx: UnboundedReceiver<Message>,
     pending: Vec<u8>,
     taken: usize,
     ended: bool,
     broken: bool,
+}
+
+/// The writing half of a stream of the memory body.
+pub struct MemoryWriter {
+    link: Arc<Link>,
+    side: Side,
+    tx: UnboundedSender<Message>,
     finished: bool,
+}
+
+impl MemoryStream {
+    fn new(
+        link: Arc<Link>,
+        side: Side,
+        tx: UnboundedSender<Message>,
+        rx: UnboundedReceiver<Message>,
+    ) -> Self {
+        Self {
+            reader: MemoryReader {
+                link: link.clone(),
+                side,
+                rx,
+                pending: Vec::new(),
+                taken: 0,
+                ended: false,
+                broken: false,
+            },
+            writer: MemoryWriter {
+                link,
+                side,
+                tx,
+                finished: false,
+            },
+        }
+    }
 }
 
 impl fmt::Debug for MemoryStream {
@@ -597,7 +626,44 @@ impl fmt::Debug for MemoryStream {
     }
 }
 
+impl fmt::Debug for MemoryReader {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("MemoryReader")
+    }
+}
+
+impl fmt::Debug for MemoryWriter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("MemoryWriter")
+    }
+}
+
 impl Stream for MemoryStream {
+    type Reader = MemoryReader;
+    type Writer = MemoryWriter;
+
+    fn split(self) -> (MemoryReader, MemoryWriter) {
+        (self.reader, self.writer)
+    }
+}
+
+impl StreamReader for MemoryStream {
+    async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>> {
+        self.reader.read(buf).await
+    }
+}
+
+impl StreamWriter for MemoryStream {
+    async fn write(&mut self, bytes: &[u8]) -> Result<()> {
+        self.writer.write(bytes).await
+    }
+
+    async fn finish(&mut self) -> Result<()> {
+        self.writer.finish().await
+    }
+}
+
+impl StreamWriter for MemoryWriter {
     async fn write(&mut self, bytes: &[u8]) -> Result<()> {
         if self.finished {
             return Err(Error::Closed);
@@ -617,7 +683,9 @@ impl Stream for MemoryStream {
         self.finished = true;
         Ok(())
     }
+}
 
+impl StreamReader for MemoryReader {
     async fn read(&mut self, buf: &mut [u8]) -> Result<Option<usize>> {
         if buf.is_empty() {
             return Ok(Some(0));
