@@ -455,13 +455,16 @@ def serialize(page: Page) -> str:
 def _split(text: str) -> tuple[str, str]:
     """Return the frontmatter text and the body of serialised Markdown."""
     if not text.startswith("---\n"):
-        raise BadInput("page does not start with frontmatter")
+        raise BadInput(
+            "page does not start with frontmatter: begin it with a line of three dashes, "
+            "then its fields"
+        )
     rest = text[4:]
     if rest.startswith("---\n"):
         return "", rest[4:]
     end = rest.find("\n---\n")
     if end < 0:
-        raise BadInput("frontmatter is not closed")
+        raise BadInput("frontmatter is not closed: end the fields with a line of three dashes")
     return rest[: end + 1], rest[end + 5 :]
 
 

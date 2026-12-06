@@ -150,3 +150,44 @@ def test_an_unreadable_space_cannot_be_skipped_to_dodge_its_rule(tmp_path: Path)
     assert not result.ok and "pages/stand.md" in (result.reason or "")
     answer = vault.ask("cooler", "note", prompt="hi", actor="a", at="2026-12-06T00:00:01Z")
     assert not answer.ok and (answer.reason or "").startswith("shape:")
+
+
+def test_version_is_the_one_in_pyproject_and_bare_conky_prints_help(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import tomllib
+    from importlib.metadata import version
+
+    declared = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+    assert version("conky") == declared
+    with pytest.raises(SystemExit) as stop:
+        main(["--version"])
+    assert stop.value.code == 0
+    assert capsys.readouterr().out.strip() == f"conky {declared}"
+    assert main([]) == 0
+    assert "usage: conky" in capsys.readouterr().out
+
+
+def test_errors_that_stopped_a_newcomer_say_what_to_do_next(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["--keys", str(tmp_path / "k"), "init", str(tmp_path / "v")]) == 0
+    assert main(["--keys", str(tmp_path / "k"), "init", str(tmp_path / "v")]) == 1
+    assert "init a different folder" in capsys.readouterr().err
+    assert run(tmp_path, "read", "nothere") == 1
+    assert "conky write nothere" in capsys.readouterr().err
+    (tmp_path / "v" / ".git" / "HEAD").write_text("garbage\n")
+    assert run(tmp_path, "log") == 1
+    err = capsys.readouterr().err
+    assert str(tmp_path / "v") in err
+    assert "conky verify" in err
+
+
+def test_a_page_without_closed_frontmatter_says_how_to_write_one() -> None:
+    from conky.errors import BadInput
+    from conky.page import parse
+
+    with pytest.raises(BadInput, match="begin it with a line of three dashes"):
+        parse("no fields here\n")
+    with pytest.raises(BadInput, match="end the fields with a line of three dashes"):
+        parse("---\na: 1\n")

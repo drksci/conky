@@ -266,7 +266,9 @@ class Vault:
         """Create an empty vault at path and return it."""
         git.require_tools()
         if git.is_repository(Path(path)):
-            raise BadInput(f"{path} is already a vault")
+            raise BadInput(
+                f"{path} is already a vault: use it as it is, or init a different folder"
+            )
         git.init(Path(path))
         theatre.exclude(Path(path))
         return cls(path, keys_dir, cache)
@@ -281,7 +283,10 @@ class Vault:
         """Return the page with its embeds resolved."""
         found = self._load(check_name(page))
         if found is None:
-            raise BadInput(f"no page named {page!r}")
+            raise BadInput(
+                f"no page named {page!r}: write it with conky write {page} field=value "
+                "--as <actor>, or see what exists with conky log"
+            )
         # The kept pages are shared inside the vault; the caller gets its own copy to change.
         return copy.deepcopy(resolve(found, self._all()))
 

@@ -75,7 +75,7 @@ Fourteen subcommands, in the order the parser declares them.
 ## Global options
 
 ```text
-conky [--vault DIR] [--keys DIR] [--cache-dir DIR] [--cache-mode MODE] [--color WHEN] <command> ...
+conky [--vault DIR] [--keys DIR] [--cache-dir DIR] [--cache-mode MODE] [--color WHEN] [--version] <command> ...
 ```
 
 | Option | Meaning |
@@ -85,8 +85,9 @@ conky [--vault DIR] [--keys DIR] [--cache-dir DIR] [--cache-mode MODE] [--color 
 | `--cache-dir DIR` | The directory that holds the cache. Default: `CONKY_CACHE_DIR`, else the `cache` setting of `marionette.md`, else `~/.conky/cache`. |
 | `--cache-mode MODE` | `on`, `off`, `refresh` or `only`. Default: `on`, or the value of `CONKY_CACHE`. See [the cache](providers.md#cache). |
 | `--color WHEN` | `auto`, `always` or `never`. Default: `auto`. |
+| `--version` | Print `conky <version>` and exit 0. The version is the one in `pyproject.toml`, read from the installed package. |
 
-The global options go before the command. `init` takes the vault path as its own argument and ignores `--vault`. `connect terminal`, `connect post` and `assimilate` also accept `--vault` or `--keys` after their name. An invalid `--cache-mode` is a parse error (exit 2), and an invalid `CONKY_CACHE` is an error (exit 1) that names the four values.
+The global options go before the command. `init` takes the vault path as its own argument and ignores `--vault`. `connect terminal`, `connect post` and `assimilate` also accept `--vault` or `--keys` after their name. `conky` with no command prints the usage and exits 0. An invalid `--cache-mode` is a parse error (exit 2), and an invalid `CONKY_CACHE` is an error (exit 1) that names the four values.
 
 ```console
 $ conky --cache-mode bogus cache
@@ -123,7 +124,7 @@ Creates an empty vault at `path`, making the directory if needed, with branch `m
 $ conky init stand
 initialised stand
 $ conky init stand
-error: stand is already a vault
+error: stand is already a vault: use it as it is, or init a different folder
 ```
 
 Exit 1 if `path` is already a vault, or if Git older than 2.34 or `ssh-keygen` is missing (`error: git is older than 2.34: upgrade Git to 2.34 or newer`).
@@ -303,7 +304,7 @@ cups: 31
 ---
 Forty cups, made this morning.
 $ conky read nothere
-error: no page named 'nothere'
+error: no page named 'nothere': write it with conky write nothere field=value --as <actor>, or see what exists with conky log
 ```
 
 ## log
