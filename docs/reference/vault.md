@@ -319,6 +319,8 @@ Then, for each commit on `main`, oldest first:
 | 7 | The principal of the key that signed is `<author>@conky` | `commit ID names 'AUTHOR' but was signed as 'SIGNER': a name cannot be borrowed, so restore the vault from another clone` |
 | 8 | A commit that changes `keys/allowed_signers` only appends lines for names not yet listed | `commit ID changes or removes a line of keys/allowed_signers, or lists a name twice: a name is claimed by first use and its key cannot change, so restore the vault from another clone (changing a key is not built yet)` |
 
+The signatures are checked by `git log` over contiguous ranges of `main` at once, as many as `CONKY_VERIFY_JOBS` says (the machine's cores by default, at least 64 commits to a range), and the records are joined and checked oldest first, so the first problem named is the same as in one pass ([decision 0078](../decisions/0078-verify-checks-signatures-in-parallel.md)). A value that is not a whole number of 1 or more is refused with what to set.
+
 `verify` does not evaluate rules. A commit made outside conky, signed by a listed key and shaped like a write, passes whatever it says. Rules are enforced when a write goes through conky. An empty vault with no commits verifies. A success prints `ok: N commits verified`.
 
 ## Rebuild

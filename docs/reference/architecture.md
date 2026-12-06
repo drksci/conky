@@ -661,7 +661,7 @@ Verify stops at the first problem and checks seals and shape, not rules.
 
 | Flow | Doc | Code | Test | Step | State |
 |---|---|---|---|---|---|
-| <a id="flow.vault.verify"></a>`flow.vault.verify` | [vault.md#what-verify-checks](vault.md#what-verify-checks) | `conky.vault.Vault.verify`<br>`conky.vault.Vault._check_commit`<br>`conky.cli.main` | `tests/test_laws.py::test_unsigned_commit_fails_verify`<br>`tests/test_laws.py::test_commit_signed_by_an_unlisted_key_fails_verify`<br>`tests/test_laws.py::test_commit_without_a_kind_trailer_fails_verify`<br>`tests/test_laws.py::test_write_commit_touching_other_files_fails_verify`<br>`tests/test_laws.py::test_refused_commit_that_changes_a_page_fails_verify` | - | built |
+| <a id="flow.vault.verify"></a>`flow.vault.verify` | [vault.md#what-verify-checks](vault.md#what-verify-checks) | `conky.vault.Vault.verify`<br>`conky.vault.Vault._check_commit`<br>`conky.cli.main` | `tests/test_laws.py::test_unsigned_commit_fails_verify`<br>`tests/test_laws.py::test_commit_signed_by_an_unlisted_key_fails_verify`<br>`tests/test_laws.py::test_commit_without_a_kind_trailer_fails_verify`<br>`tests/test_laws.py::test_write_commit_touching_other_files_fails_verify`<br>`tests/test_laws.py::test_refused_commit_that_changes_a_page_fails_verify`<br>`tests/test_laws.py::test_verify_over_several_ranges_names_the_earliest_bad_commit` | - | built |
 
 <a id="flow.vault.rebuild#1"></a><a id="flow.vault.rebuild#2"></a><a id="flow.vault.rebuild#3"></a><a id="flow.vault.rebuild#4"></a><a id="flow.vault.rebuild#5"></a><a id="flow.vault.rebuild#6"></a>
 
@@ -1195,7 +1195,7 @@ Every law, flow and part with its check. A measured check is a deterministic ass
 | [`flow.vault.link`](#flow.vault.link) | idea | not built | - | - |
 | [`flow.vault.rebuild`](#flow.vault.rebuild) | built | 2 | - |  |
 | [`flow.vault.step`](#flow.vault.step) | planned | not built | - | - |
-| [`flow.vault.verify`](#flow.vault.verify) | built | 5 | - |  |
+| [`flow.vault.verify`](#flow.vault.verify) | built | 6 | - |  |
 | [`flow.watch.measure`](#flow.watch.measure) | built | 3 | - |  |
 | [`flow.watch.react`](#flow.watch.react) | built | 4 | - |  |
 | [`flow.write.accept`](#flow.write.accept) | built | 2 | - |  |
@@ -1451,6 +1451,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0075-a-page-is-parsed-once](../decisions/0075-a-page-is-parsed-once.md) | accepted | [`part.read`](#part.read) |
 | [0076-a-rule-is-compiled-once](../decisions/0076-a-rule-is-compiled-once.md) | accepted | [`part.rule`](#part.rule) |
 | [0077-providers-reach-every-api-through-one-adapter](../decisions/0077-providers-reach-every-api-through-one-adapter.md) | accepted | [`flow.ask.model`](#flow.ask.model) |
+| [0078-verify-checks-signatures-in-parallel](../decisions/0078-verify-checks-signatures-in-parallel.md) | accepted | [`place.runtime.verify`](#place.runtime.verify) |
 
 ### Unplaced
 

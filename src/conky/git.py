@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from conky import arch
@@ -13,6 +14,9 @@ from conky.errors import BadInput
 
 SIGNERS = "keys/allowed_signers"
 MIN_GIT = (2, 34)
+JOBS_VARIABLE = "CONKY_VERIFY_JOBS"
+# Fewer commits than this to a range and the extra git processes cost more than they save.
+MIN_RANGE = 64
 _ISOLATION = {
     "GIT_CONFIG_GLOBAL": "/dev/null",
     "GIT_CONFIG_NOSYSTEM": "1",
@@ -64,6 +68,39 @@ def run(
     signers = (cwd / SIGNERS).resolve()
     config = ["-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={signers}"]
     return _run(["git", *config, *args], cwd, env, stdin)
+
+
+def jobs() -> int:
+    """Return how many git processes may read history at once: CONKY_VERIFY_JOBS, else the cores."""
+    text = os.environ.get(JOBS_VARIABLE, "").strip()
+    if not text:
+        return os.cpu_count() or 1
+    if not text.isdigit() or int(text) < 1:
+        raise BadInput(f"{JOBS_VARIABLE} is {text!r}: set it to a whole number of 1 or more")
+    return int(text)
+
+
+def log_in_ranges(fmt: str, revision: str, cwd: Path) -> str:
+    """Return `git log --reverse --format=fmt revision`, made over several ranges at once.
+
+    The commits are listed once, split into contiguous ranges in history order, and each range is
+    formatted by its own git process (`--no-walk=unsorted` keeps the order given). The outputs are
+    joined in order, so the text is the same as one process would give. A signature placeholder
+    in fmt runs one ssh-keygen per commit, which is what makes the ranges worth having.
+    """
+    workers = jobs()
+    commits = run(["rev-list", "--reverse", revision], cwd).split()
+    size = max(MIN_RANGE, -(-len(commits) // workers))
+    ranges = [commits[start : start + size] for start in range(0, len(commits), size)]
+    if len(ranges) <= 1:
+        return run(["log", "--reverse", f"--format={fmt}", revision], cwd)
+
+    def one(chunk: list[str]) -> str:
+        args = ["log", "--no-walk=unsorted", "--stdin", f"--format={fmt}"]
+        return run(args, cwd, stdin="\n".join(chunk) + "\n")
+
+    with ThreadPoolExecutor(max_workers=len(ranges)) as pool:
+        return "".join(pool.map(one, ranges))
 
 
 def require_tools() -> None:

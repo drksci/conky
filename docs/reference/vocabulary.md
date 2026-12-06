@@ -374,5 +374,6 @@ A `chat` provider page takes any one plain word, sent as LiteLLM's `reasoning_ef
 | `CONKY_CACHE` | The cache mode, the same as `--cache-mode`. |
 | `CONKY_CACHE_DIR` | The cache directory, the same as `--cache-dir`. |
 | `CONKY_CACHE_MAX` | The most megabytes the cache keeps. |
+| `CONKY_VERIFY_JOBS` | How many git processes `verify` runs at once to check signatures; the machine's cores by default, and 1 checks the history in one pass. |
 | `NO_COLOR` | Turns styling off under `--color auto`. |
 | `TERM` | Passed to a program run by `connect terminal`. |
