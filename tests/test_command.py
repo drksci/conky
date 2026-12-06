@@ -282,7 +282,7 @@ def test_detection_lists_anthropic_then_openai_then_claude_then_codex(
     monkeypatch.setenv("ANTHROPIC_API_KEY", "a")
     found = model.detect()
     assert pages(found) == [f"detected:{n}" for n in ("anthropic", "openai", "claude", "codex")]
-    assert found.choices[0].provider.name == "m" and found.choices[0].secret == "a"
+    assert found.choices[0].provider.name == "anthropic/m" and found.choices[0].secret == "a"
     monkeypatch.setenv("CONKY_PROVIDER", "codex")
     assert pages(model.detect())[:2] == ["detected:codex", "detected:anthropic"]
     monkeypatch.delenv("CONKY_PROVIDER")
@@ -307,11 +307,11 @@ def test_anthropic_has_a_default_model_and_openai_is_skipped_without_one(
     monkeypatch.delenv("CONKY_PROVIDER")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "a")
     found = model.detect().choices[0].provider
-    assert found.name == model.ANTHROPIC_DEFAULT_MODEL
+    assert found.name == f"anthropic/{model.ANTHROPIC_DEFAULT_MODEL}"
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     monkeypatch.setenv("OPENAI_API_KEY", "o")
     skipped = model.detect()
-    assert not any(c.provider.api == "openai" for c in skipped.choices)
+    assert not any(c.provider.page == "detected:openai" for c in skipped.choices)
     assert any("set CONKY_MODEL" in note for note in skipped.notes)
 
 

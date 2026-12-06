@@ -1,7 +1,8 @@
 """Pages that ask a model: a provider is a page, an answer is an ordinary recorded write.
 
-Every test talks to a real HTTP server on 127.0.0.1 that speaks the two wire formats.
-No test reaches a live provider.
+Every test talks to a real HTTP server on 127.0.0.1 that streams answers in the two wire
+formats the adapter speaks to Anthropic and to OpenAI-shaped services. No test reaches a live
+provider.
 """
 
 import contextlib
@@ -27,8 +28,67 @@ PROMPT = "Summarise this request in one sentence: ![[ticket#text]]"
 ASKED = "Summarise this request in one sentence: printer jams"
 
 
+def anthropic_events(text: str) -> list[dict[str, Any]]:
+    """The stream the Messages API sends for one answer, in two pieces, with its usage."""
+    half = len(text) // 2
+    usage = {
+        "input_tokens": 11,
+        "output_tokens": 1,
+        "cache_read_input_tokens": 300,
+        "cache_creation_input_tokens": 40,
+    }
+    return [
+        {
+            "type": "message_start",
+            "message": {
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": "test-model",
+                "content": [],
+                "stop_reason": None,
+                "usage": usage,
+            },
+        },
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+        {
+            "type": "content_block_delta",
+            "index": 0,
+            "delta": {"type": "text_delta", "text": text[:half]},
+        },
+        {
+            "type": "content_block_delta",
+            "index": 0,
+            "delta": {"type": "text_delta", "text": text[half:]},
+        },
+        {"type": "content_block_stop", "index": 0},
+        {
+            "type": "message_delta",
+            "delta": {"stop_reason": "end_turn"},
+            "usage": {"output_tokens": 7},
+        },
+        {"type": "message_stop"},
+    ]
+
+
+def openai_events(text: str) -> list[dict[str, Any]]:
+    """The stream chat completions send for one answer, in two pieces, then the usage."""
+    half = len(text) // 2
+    head = {"id": "c1", "object": "chat.completion.chunk", "created": 1, "model": "test-model"}
+    return [
+        {**head, "choices": [{"index": 0, "delta": {"role": "assistant", "content": text[:half]}}]},
+        {**head, "choices": [{"index": 0, "delta": {"content": text[half:]}}]},
+        {**head, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
+        {
+            **head,
+            "choices": [],
+            "usage": {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18},
+        },
+    ]
+
+
 class Stand:
-    """A stand-in provider: records every request and answers in either wire format."""
+    """A stand-in provider: records every request and streams an answer in either wire format."""
 
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
@@ -58,26 +118,24 @@ class Stand:
                 text = stand.answer
                 if callable(text):
                     text = text(len(stand.requests))
-                if self.path.endswith("/messages"):
-                    data = {
-                        "content": [
-                            {"type": "thinking", "thinking": "hm"},
-                            {"type": "text", "text": text},
-                        ],
-                        "usage": {
-                            "input_tokens": 11,
-                            "output_tokens": 7,
-                            "cache_read_input_tokens": 300,
-                            "cache_creation_input_tokens": 40,
-                        },
-                    }
-                else:
-                    data = {
-                        "choices": [{"message": {"content": text}}],
-                        "usage": {"prompt_tokens": 11, "completion_tokens": 7},
-                    }
-                payload = stand.raw if stand.raw is not None else json.dumps(data).encode()
-                self.send_response(stand.status)
+                if stand.raw is not None or stand.status != 200:
+                    payload = stand.raw if stand.raw is not None else b'{"error": "no"}'
+                    self.send_response(stand.status)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    return
+                events = (
+                    anthropic_events(text)
+                    if self.path.endswith("/messages")
+                    else (openai_events(text))
+                )
+                payload = "".join(f"data: {json.dumps(e)}\n\n" for e in events).encode()
+                if not self.path.endswith("/messages"):
+                    payload += b"data: [DONE]\n\n"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
@@ -110,9 +168,12 @@ def w(vault: Vault, page: str, changes: dict, actor: str = "alice"):
     return vault.write(page, changes, None, actor=actor, at=AT)
 
 
-def provider(vault: Vault, stand: Stand, api: str = "openai", name: str = "helper", **extra: Any):
-    path = "/v1/messages" if api == "anthropic" else "/v1/chat/completions"
-    fields = {"api": api, "url": stand.url + path, "model": "test-model", **extra}
+def provider(
+    vault: Vault, stand: Stand, family: str = "openai", name: str = "helper", **extra: Any
+):
+    """Write a `chat` provider page whose model is of the family named, at the stand's address."""
+    base = stand.url if family == "anthropic" else stand.url + "/v1"
+    fields = {"api": "chat", "url": base, "model": f"{family}/test-model", **extra}
     assert w(vault, name, fields).ok
 
 
@@ -166,7 +227,7 @@ def test_an_ask_entry_answers_as_a_signed_write_by_the_asking_page(
         "Kind": "write",
         "Page": "desk",
         "Model": "helper",
-        "Model-Name": "test-model",
+        "Model-Name": "openai/test-model",
         "Tokens-In": "11",
         "Tokens-Out": "7",
         "Read": "ticket",
@@ -178,58 +239,62 @@ def test_an_ask_entry_answers_as_a_signed_write_by_the_asking_page(
 
 
 @pytest.mark.parametrize(
-    ("api", "path", "header", "expected"),
+    ("family", "path", "header", "expected"),
     [
         ("openai", "/v1/chat/completions", "authorization", "Bearer " + SECRET),
-        ("anthropic", "/v1/messages", "authorization", "Bearer " + SECRET),
+        ("anthropic", "/v1/messages", "x-api-key", SECRET),
     ],
 )
 @arch.holds("flow.ask.model")
-def test_each_wire_format_sends_the_right_request_and_reads_the_answer(
+def test_each_family_is_sent_the_right_streamed_request_and_its_answer_is_read(
     vault: Vault,
     stand: Stand,
     monkeypatch: pytest.MonkeyPatch,
-    api: str,
+    family: str,
     path: str,
     header: str,
     expected: str,
 ) -> None:
     monkeypatch.setenv("CONKY_SECRET_HELPER", SECRET)
-    provider(vault, stand, api, secret="helper")
+    provider(vault, stand, family, secret="helper")
     desk(vault)
     new_ticket(vault)
     sent = stand.requests[0]
     assert sent["path"] == path
     assert sent["headers"][header] == expected
-    assert sent["headers"]["content-type"] == "application/json"
-    messages = [{"role": "user", "content": ASKED}]
-    if api == "openai":
-        assert sent["body"] == {"model": "test-model", "messages": messages}
+    body = sent["body"]
+    assert body["model"] == "test-model" and body["stream"] is True
+    assert body["max_tokens"] == model.MAX_TOKENS
+    content = body["messages"][0]["content"]
+    if family == "openai":
+        assert body["messages"] == [{"role": "user", "content": ASKED}]
+        assert body["stream_options"] == {"include_usage": True}
         assert "x-api-key" not in sent["headers"]
     else:
-        assert sent["body"] == {
-            "model": "test-model",
-            "max_tokens": 1024,
-            "messages": messages,
-            "cache_control": {"type": "ephemeral"},
-        }
+        assert content == [{"type": "text", "text": ASKED, "cache_control": {"type": "ephemeral"}}]
         assert "anthropic-version" in sent["headers"]
-        assert "x-api-key" not in sent["headers"]
+        assert "authorization" not in sent["headers"]
     assert vault.read("desk").fields["summary"] == "The printer keeps jamming."
-    assert message(vault)[1]["Tokens-In"] == "11" and message(vault)[1]["Tokens-Out"] == "7"
+    tags = message(vault)[1]
+    assert tags["Tokens-Out"] == "7"
+    if family == "openai":
+        assert tags["Tokens-In"] == "11" and "Cache-Read-Tokens" not in tags
+    else:
+        # Every prompt token is counted, the ones read from or written to the cache included.
+        assert tags["Tokens-In"] == "351"
 
 
 @arch.holds("flow.ask.model")
-def test_an_anthropic_request_carries_its_effort_and_caching_and_records_the_cache_counts(
+def test_an_anthropic_model_is_told_its_effort_and_caching_and_the_cache_counts_are_kept(
     vault: Vault, stand: Stand
 ) -> None:
-    provider(vault, stand, "anthropic", effort="medium")
-    provider(vault, stand, "anthropic", name="plain")
+    provider(vault, stand, "anthropic", model="anthropic/claude-sonnet-5-5", effort="medium")
+    provider(vault, stand, "anthropic", name="plain", model="anthropic/claude-sonnet-5-5")
     desk(vault)
     assert new_ticket(vault).ok
     body = stand.requests[0]["body"]
     assert body["output_config"] == {"effort": "medium"}
-    assert body["cache_control"] == {"type": "ephemeral"}
+    assert body["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
     _, tags = message(vault)
     assert tags["Effort"] == "medium"
     assert tags["Cache-Read-Tokens"] == "300" and tags["Cache-Created-Tokens"] == "40"
@@ -237,28 +302,63 @@ def test_an_anthropic_request_carries_its_effort_and_caching_and_records_the_cac
     assert w(vault, "ticket", {"status": "old"}).ok
     assert new_ticket(vault, text="scanner jams").ok
     plain = stand.requests[1]["body"]
-    assert "output_config" not in plain and plain["cache_control"] == {"type": "ephemeral"}
+    assert "output_config" not in plain
+    assert plain["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
     assert "Effort" not in message(vault)[1]
+
+
+def test_an_effort_reaches_an_openrouter_model_and_one_a_model_cannot_take_is_not_told(
+    vault: Vault, stand: Stand
+) -> None:
+    routed = {"model": "openrouter/anthropic/claude-sonnet-4.5", "effort": "low"}
+    provider(vault, stand, **routed)
+    provider(vault, stand, "anthropic", name="plain", effort="low")
+    desk(vault)
+    assert new_ticket(vault).ok
+    body = stand.requests[0]["body"]
+    assert body["model"] == "anthropic/claude-sonnet-4.5" and body["reasoning_effort"] == "low"
+    assert message(vault)[1]["Effort"] == "low"
+    assert w(vault, "desk", {"watch": watch("plain")}).ok
+    assert w(vault, "ticket", {"status": "old"}).ok
+    assert new_ticket(vault, text="scanner jams").ok
+    told = stand.requests[1]["body"]
+    assert "output_config" not in told and "reasoning_effort" not in told
+    assert "Effort" not in message(vault)[1]
+
+
+@pytest.mark.parametrize(
+    ("api", "path", "sent"),
+    [("openai", "/v1/chat/completions", "test-model"), ("anthropic", "/v1/messages", "test-model")],
+)
+def test_a_page_of_a_former_shape_is_read_forward_into_a_chat_page(
+    vault: Vault, stand: Stand, api: str, path: str, sent: str
+) -> None:
+    assert w(vault, "helper", {"api": api, "url": stand.url + path, "model": "test-model"}).ok
+    read = model.provider("helper", vault.read("helper").fields)
+    base = stand.url if api == "anthropic" else stand.url + "/v1"
+    assert (read.api, read.url, read.model) == ("chat", base, f"{api}/test-model")
+    desk(vault)
+    assert new_ticket(vault).ok
+    assert stand.requests[0]["path"] == path and stand.requests[0]["body"]["model"] == sent
 
 
 @pytest.mark.parametrize(
     ("fields", "why"),
     [
-        ({"api": "anthropic", "effort": "extreme"}, "low, medium, high, xhigh, max"),
-        ({"api": "anthropic", "effort": "two words"}, "one plain word"),
-        ({"api": "anthropic", "effort": 3}, "one plain word"),
-        ({"api": "openai", "effort": "low"}, "anthropic"),
+        ({"effort": "two words"}, "one plain word"),
+        ({"effort": 3}, "one plain word"),
+        ({"model": ""}, "model"),
     ],
 )
-def test_a_wrong_effort_on_an_http_provider_is_refused_when_written(
+def test_a_wrong_effort_or_model_on_a_chat_provider_is_refused_when_written(
     vault: Vault, fields: dict, why: str
 ) -> None:
-    result = w(vault, "helper", {"url": "https://x.example/v1", "model": "m", **fields})
+    page = {"api": "chat", "url": "https://x.example/v1", "model": "openai/m", **fields}
+    result = w(vault, "helper", page)
     assert not result.ok and result.reason is not None
     assert result.reason.startswith("shape: ") and why in result.reason
 
 
-@arch.holds("flow.ask.model")
 def test_the_answer_names_each_page_that_was_embedded_once_in_order(
     vault: Vault, stand: Stand
 ) -> None:
@@ -355,7 +455,7 @@ def test_changing_provider_is_editing_one_page(vault: Vault, stand: Stand) -> No
     assert vault.read("desk").fields["summary"] == "The printer keeps jamming."
 
 
-def test_max_tokens_is_sent_in_both_formats(vault: Vault, stand: Stand) -> None:
+def test_max_tokens_is_sent_to_both_families(vault: Vault, stand: Stand) -> None:
     provider(vault, stand, "anthropic", name="claude", max_tokens=50)
     provider(vault, stand, "openai", max_tokens=60)
     desk(vault)
@@ -405,7 +505,7 @@ def test_a_secret_appears_nowhere_in_the_vault(
     (keys_dir / "filed.secret").write_text("filed-" + SECRET)
     monkeypatch.setenv("CONKY_SECRET_ENVIRONED", "environ-" + SECRET)
     provider(vault, stand, secret="filed")
-    provider(vault, stand, name="other", secret="environed", model="other-model")
+    provider(vault, stand, name="other", secret="environed", model="openai/other-model")
     desk(vault)
     assert w(vault, "desk", {"watch": watch() + watch("other", into="other")}).ok
     assert new_ticket(vault).ok
@@ -418,15 +518,21 @@ def test_a_secret_appears_nowhere_in_the_vault(
     assert SECRET not in git(vault.path, "log", "--all", "-p", "--format=fuller")
 
 
-def test_a_provider_without_a_secret_sends_no_credential(vault: Vault, stand: Stand) -> None:
+def test_a_provider_without_a_secret_sends_no_key_and_never_reads_the_machines(
+    vault: Vault, stand: Stand, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", SECRET)
+    monkeypatch.setenv("OPENAI_API_KEY", SECRET)
     provider(vault, stand)
     provider(vault, stand, "anthropic", name="claude")
     desk(vault)
     assert w(vault, "desk", {"watch": watch() + watch("claude", into="other")}).ok
     assert new_ticket(vault).ok
     assert len(stand.requests) == 2
+    # The adapter will not call without a key, so it is given one that is no key at all.
     for sent in stand.requests:
-        assert "authorization" not in sent["headers"] and "x-api-key" not in sent["headers"]
+        keys = (sent["headers"].get("authorization", ""), sent["headers"].get("x-api-key", ""))
+        assert model.NO_KEY in "".join(keys) and SECRET not in "".join(keys)
 
 
 @arch.holds("flow.ask.model")
@@ -485,12 +591,12 @@ def broken(stand: Stand, how: str, monkeypatch: pytest.MonkeyPatch) -> tuple[str
         return "helper", ["gave no answer in 0.2 seconds", "then ask again"]
     if how == "not-an-answer":
         stand.raw = b'{"unexpected": true}'
-        return "helper", ["no answer text", "check that api matches"]
+        return "helper", ["no answer text", "name a chat model"]
     if how == "not-json":
         stand.raw = b"<html>"
-        return "helper", ["did not send JSON", "check that its url"]
+        return "helper", ["no answer text", "check that its model and url"]
     if how == "missing-page":
-        return "ghost", ["does not exist", "write it with api, url, model and secret"]
+        return "ghost", ["does not exist", "write it with api, model and secret"]
     if how == "missing-secret":
         return "helper", ["set CONKY_SECRET_NOKEY", "nokey.secret in the key directory"]
     raise AssertionError(how)
@@ -518,7 +624,7 @@ def test_every_failure_is_a_model_refusal_and_nothing_else_is_affected(
         with socket.socket() as taken:
             taken.bind(("127.0.0.1", 0))
             closed = taken.getsockname()[1]
-        assert w(vault, "helper", {"url": f"http://127.0.0.1:{closed}/v1/chat/completions"}).ok
+        assert w(vault, "helper", {"url": f"http://127.0.0.1:{closed}/v1"}).ok
         name, words = "helper", ["cannot reach", "then ask again"]
     else:
         name, words = broken(stand, how, monkeypatch)
@@ -571,7 +677,7 @@ def test_conky_ask_writes_the_answer_as_the_actor(
     tmp_path: Path, stand: Stand, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["--keys", str(tmp_path / "k"), "init", str(tmp_path / "v")]) == 0
-    fields = ["api=openai", f"url={stand.url}/v1/chat/completions", "model=test-model"]
+    fields = ["api=chat", f"url={stand.url}/v1", "model=openai/test-model"]
     assert run(tmp_path, "write", "helper", *fields, "--as", "alice") == 0
     assert run(tmp_path, "write", "ticket", "text=printer jams", "--as", "alice") == 0
     capsys.readouterr()
@@ -583,7 +689,7 @@ def test_conky_ask_writes_the_answer_as_the_actor(
     assert vault.read("desk").fields["summary"] == "The printer keeps jamming."
     assert signed_by(vault.path) == "bob@conky"
     text, tags = message(vault)
-    assert tags["Model"] == "helper" and tags["Model-Name"] == "test-model" and ASKED in text
+    assert tags["Model"] == "helper" and tags["Model-Name"] == "openai/test-model" and ASKED in text
     assert run(tmp_path, "verify") == 0
     stand.stop()
     capsys.readouterr()
@@ -603,7 +709,7 @@ def test_ask_that_breaks_a_rule_exits_non_zero_and_leaves_the_page(
     tmp_path: Path, stand: Stand, capsys: pytest.CaptureFixture[str]
 ) -> None:
     main(["--keys", str(tmp_path / "k"), "init", str(tmp_path / "v")])
-    fields = ["api=openai", f"url={stand.url}/v1/chat/completions", "model=test-model"]
+    fields = ["api=chat", f"url={stand.url}/v1", "model=openai/test-model"]
     run(tmp_path, "write", "helper", *fields, "--as", "alice")
     run(
         tmp_path,
@@ -664,7 +770,6 @@ def test_a_malformed_ask_entry_is_a_shape_refusal(vault: Vault, entry: dict) -> 
     [
         ({"api": "gemini"}, "api must be one of"),
         ({"url": "ftp://x"}, "url must be an http or https address"),
-        ({"model": ""}, "model must be"),
         ({"secret": "sk-Live Key"}, "secret must be the name of a secret"),
         ({"max_tokens": 0}, "max_tokens must be a positive whole number"),
         ({"max_tokens": True}, "max_tokens must be a positive whole number"),

@@ -97,8 +97,8 @@ def setup(args, shelf_dir: Path) -> None:
 
     vault = Vault.init(args.workdir / "vault", args.workdir / "keys")
     pack = base.Pack.load(args.prompts)
-    endpoint = args.meter.rstrip("/") + "/v1/chat/completions"
-    provider = {"api": "openai", "url": endpoint, "model": args.model, "secret": SECRET}
+    endpoint = args.meter.rstrip("/") + "/v1"
+    provider = {"api": "chat", "url": endpoint, "model": f"openai/{args.model}", "secret": SECRET}
     assert vault.write(
         PROVIDER, provider, "The model, reached through the bench's meter.", actor="bench", at=now()
     ).ok
@@ -140,7 +140,7 @@ def aim(args) -> None:
     from conky import Vault
 
     vault = Vault(args.workdir / "vault", args.workdir / "keys")
-    endpoint = args.meter.rstrip("/") + "/v1/chat/completions"
+    endpoint = args.meter.rstrip("/") + "/v1"
     if vault.read(PROVIDER).fields.get("url") != endpoint:
         assert vault.write(PROVIDER, {"url": endpoint}, None, actor="bench", at=now()).ok
 

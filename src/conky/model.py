@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import http.client
-import json
 import os
 import re
 import shlex
@@ -11,14 +9,10 @@ import shutil
 import socket
 import subprocess
 import tempfile
-import urllib.error
-import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-
-import anthropic
 
 from conky import arch, voice
 from conky.cache import Cache, Mode, digest
@@ -27,20 +21,25 @@ from conky.page import NAME
 TIMEOUT = 60
 COMMAND_TIMEOUT = 120
 APIS = arch.constant(
-    ("openai", "anthropic", "command"),
+    ("chat", "command"),
     "provider shape",
     "conky.model.APIS",
     "slot.shape",
     "How a provider page says to reach a model.",
     doc="providers.md#the-wire-formats",
 )
-ANTHROPIC_PATH = "/v1/messages"
-ANTHROPIC_MAX_TOKENS = 1024
-ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
+# The most tokens a `chat` provider may write when its page names no max_tokens.
+MAX_TOKENS = 1024
 ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5-5"
-OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 # No OpenAI model id has been verified, so a detected openai choice needs CONKY_MODEL.
 OPENAI_DEFAULT_MODEL: str | None = None
+# A page written before the `chat` shape named its wire format instead. It is read forward:
+# its api becomes `chat`, its model gains the format as a prefix, and its url loses the path
+# the format added, so it names the base the adapter adds that path to (decision 0076).
+FORMER = {"anthropic": "/v1/messages", "openai": "/chat/completions"}
+# The key the adapter is given for a page that names no secret: it will not call without one,
+# and given none it would read the machine's own key from the environment.
+NO_KEY = "none"
 # What an agent program is told so that it answers as a model would: its own instructions
 # are replaced, so the prompt is the only thing it reads.
 PLAIN = voice.line("plain")
@@ -67,7 +66,7 @@ BUILTIN_COMMANDS = arch.constant(
     "Programs a command provider can run with nothing set up.",
     doc="providers.md#command",
 )
-# The efforts a request to the Anthropic Messages API accepts, from the lightest to the heaviest.
+# The efforts the built-in claude program accepts, from the lightest to the heaviest.
 ANTHROPIC_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # What each built-in program takes: the option that names a model, the option that names an
 # effort, and the efforts it accepts. A program with no entry for an option takes none.
@@ -151,9 +150,9 @@ class ModelError(Exception):
     """A model could not be asked or did not answer; the message says what to do next.
 
     `passing` is true when the failure is the provider's own and may pass on retry:
-    for a command, a non-zero exit or empty output; for HTTP, unreachable, 408, 429 or
-    5xx. Everything else (a missing page, a bad secret, a program that cannot start) is
-    not passing and is not retried.
+    for a command, a non-zero exit or empty output; for `chat`, unreachable, a rate limit
+    (429) or an overload (5xx). Everything else (a missing page, a bad secret, a bad request,
+    a timeout, a program that cannot start) is not passing and is not retried.
     """
 
     def __init__(self, message: str, *, passing: bool = False) -> None:
@@ -163,7 +162,7 @@ class ModelError(Exception):
 
 @dataclass(frozen=True)
 class Provider:
-    """How to reach a model: wire format, endpoint, model name and an optional secret name."""
+    """How to reach a model: shape, optional base address, model name and optional secret name."""
 
     page: str
     api: str
@@ -190,9 +189,9 @@ class Answer:
     cached: bool = False
     # The model a built-in program was told to answer with; None when the program's own was used.
     model: str | None = None
-    # The effort a command or an `anthropic` provider was told; None when none was.
+    # The effort a command or a `chat` provider was told; None when none was.
     effort: str | None = None
-    # The prompt tokens an `anthropic` provider read from its own prompt cache and wrote to it;
+    # The prompt tokens a `chat` provider read from its own prompt cache and wrote to it;
     # None when it did not report them.
     cache_read: int | None = None
     cache_created: int | None = None
@@ -209,24 +208,40 @@ def _effort_fault(fields: dict[str, Any], levels: tuple[str, ...] | None) -> str
     return "levels" if levels and effort not in levels else None
 
 
+def forward(fields: dict[str, Any]) -> dict[str, Any]:
+    """Return the fields of a provider page read forward into today's shape.
+
+    A page of a former shape (FORMER) becomes a `chat` page; every other page is returned as it is.
+    """
+    api = fields.get("api")
+    if api not in FORMER:
+        return fields
+    read = {**fields, "api": "chat"}
+    url, name = fields.get("url"), fields.get("model")
+    if isinstance(url, str):
+        read["url"] = url.removesuffix(FORMER[api])
+    if isinstance(name, str) and name:
+        read["model"] = f"{api}/{name}"
+    return read
+
+
 def check_provider(fields: dict[str, Any]) -> str | None:
     """Return what is wrong with the model and effort of a provider page, else None.
 
-    A page with no `api` is not a provider page and is never checked. A command page is checked
-    for its model and effort, an `anthropic` page for its effort, which its request carries, and
-    an `openai` page for having none, since its request has no field for one.
+    A page with no `api` is not a provider page and is never checked. A `chat` page is checked
+    for its model, when present, and its effort, one plain word; it needs its model only when
+    asked. A command page is checked for its model and effort, and a built-in program's effort
+    for being one it accepts.
     """
+    fields = forward(fields)
     api = fields.get("api")
-    if api == "openai":
-        return voice.line("effort-not-read") if "effort" in fields else None
-    if api == "anthropic":
-        fault = _effort_fault(fields, ANTHROPIC_EFFORTS)
-        if fault == "levels":
-            return voice.line("effort-levels-api", levels=", ".join(ANTHROPIC_EFFORTS))
-        return voice.line("effort-shape") if fault else None
+    model = fields.get("model")
+    if api == "chat":
+        if "model" in fields and not (isinstance(model, str) and model):
+            return voice.line("model-chat")
+        return voice.line("effort-shape") if _effort_fault(fields, None) else None
     if api != "command":
         return None
-    model = fields.get("model")
     if "model" in fields and not (isinstance(model, str) and model):
         return voice.line("model-shape")
     command = fields.get("command")
@@ -248,7 +263,7 @@ def check_provider(fields: dict[str, Any]) -> str | None:
 @arch.archetype(
     "kind.provider",
     "a person, or a character without a secret or a command",
-    "A page naming `api`, `url`, `model`, `secret` or `command`.",
+    "A page naming `api`, `model`, `url`, `secret` or `command`.",
     doc="providers.md#the-provider-page",
     roadmap="R4",
 )
@@ -269,12 +284,13 @@ def provider(page: str, fields: dict[str, Any] | None) -> Provider:
     """Return the provider described by the fields of the page called page."""
     if fields is None:
         raise ModelError(
-            f"provider page {page!r} does not exist: write it with api, url, model and secret"
+            f"provider page {page!r} does not exist: write it with api, model and secret"
         )
 
     def bad(why: str) -> ModelError:
         return ModelError(f"provider page {page!r} is malformed, {why}: correct that field")
 
+    fields = forward(fields)
     api, url, model = fields.get("api"), fields.get("url"), fields.get("model")
     secret, limit = fields.get("secret"), fields.get("max_tokens")
     if api not in APIS:
@@ -287,12 +303,10 @@ def provider(page: str, fields: dict[str, Any] | None) -> Provider:
         if problem is not None:
             raise bad(problem)
         return Provider(page, api, None, model, None, None, name, fields.get("effort"))
-    if not (isinstance(url, str) and url.startswith(("http://", "https://"))):
-        raise bad("url must be an http or https address")
-    if api == "anthropic" and not url.endswith(ANTHROPIC_PATH):
-        raise bad(f"url of an anthropic page must end with {ANTHROPIC_PATH}")
+    if url is not None and not (isinstance(url, str) and url.startswith(("http://", "https://"))):
+        raise bad("url must be an http or https address, or left out")
     if not (isinstance(model, str) and model):
-        raise bad("model must be the model's name")
+        raise bad("model must be the model's name, as in anthropic/claude-sonnet-5-5")
     if secret is not None and not (isinstance(secret, str) and NAME.match(secret)):
         raise bad("secret must be the name of a secret, not the secret itself")
     if limit is not None and not (
@@ -506,9 +520,9 @@ def detect() -> Detected:
         wanted = ""
     override = env.get(MODEL_VARIABLE, "").strip()
     found: dict[str, Choice] = {}
-    for kind, key_name, url, default in (
-        ("anthropic", KEY_VARIABLES["anthropic"], ANTHROPIC_URL, ANTHROPIC_DEFAULT_MODEL),
-        ("openai", KEY_VARIABLES["openai"], OPENAI_URL, OPENAI_DEFAULT_MODEL),
+    for kind, key_name, default in (
+        ("anthropic", KEY_VARIABLES["anthropic"], ANTHROPIC_DEFAULT_MODEL),
+        ("openai", KEY_VARIABLES["openai"], OPENAI_DEFAULT_MODEL),
     ):
         key = env.get(key_name, "").strip()
         if not key:
@@ -517,8 +531,10 @@ def detect() -> Detected:
         if not name:
             notes.append(f"{key_name} is set but no default model is known: set CONKY_MODEL")
             continue
-        page = f"detected:{kind}"
-        found[kind] = Choice(Provider(page, kind, url, name, None, None), key, f"{key_name} is set")
+        page, name = f"detected:{kind}", name if "/" in name else f"{kind}/{name}"
+        found[kind] = Choice(
+            Provider(page, "chat", None, name, None, None), key, f"{key_name} is set"
+        )
     for program in BUILTIN_COMMANDS:
         if shutil.which(program):
             page = f"detected:{program}"
@@ -552,84 +568,144 @@ def plain_sentence(page: str, into: str, prompt: str) -> str:
     )
 
 
-def _request(found: Provider, secret: str | None, prompt: str) -> urllib.request.Request:
-    """Return the request an `openai` provider is sent, built by hand."""
-    headers = {"Content-Type": "application/json"}
-    body: dict[str, Any] = {
-        "model": found.model,
-        "messages": [{"role": "user", "content": prompt}],
-    }
-    if found.max_tokens is not None:
-        body["max_tokens"] = found.max_tokens
-    if secret is not None:
-        headers["Authorization"] = f"Bearer {secret}"
-    return urllib.request.Request(
-        found.url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
-    )
+def _adapter() -> Any:
+    """Return LiteLLM, imported on the first call so that a run with no `chat` page never pays.
 
-
-def anthropic_arguments(found: Provider, prompt: str) -> dict[str, Any]:
-    """Return the arguments of the one Messages API call an `anthropic` provider makes.
-
-    The effort goes only when the page names one. Automatic caching is always asked for, so the
-    stable start of a prompt is read from the provider's cache on the next call.
+    The model list it ships is read from the package, not fetched, and it prints no advice of
+    its own: a failure reaches the record only as a `model:` reason.
     """
+    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+    import litellm
+
+    litellm.suppress_debug_info = True
+    return litellm
+
+
+def _takes_effort(litellm: Any, name: str) -> bool:
+    """Return whether the adapter can carry an effort to the model called name."""
+    try:
+        model, family, _, _ = litellm.get_llm_provider(name)
+        taken = litellm.get_supported_openai_params(model=model, custom_llm_provider=family)
+    except Exception:  # an unknown family is the call's own failure, reported there
+        return False
+    return "reasoning_effort" in (taken or ())
+
+
+def chat_arguments(found: Provider, secret: str | None, prompt: str, effort: bool) -> dict:
+    """Return the arguments of the one streamed call a `chat` provider makes through LiteLLM.
+
+    The prompt is one user message. For an Anthropic model, reached directly or through
+    OpenRouter, the prompt is marked with `cache_control` so its stable start is read from the
+    provider's cache on the next call; other families cache by themselves and are sent it
+    plain. The effort goes as `reasoning_effort` when `effort` says the model takes one.
+    LiteLLM never retries: `ask` has the one retry rule.
+    """
+    name = found.model or ""
+    content: Any = prompt
+    family, _, rest = name.partition("/")
+    if family == "anthropic" or rest.startswith("anthropic/") or name.startswith("claude"):
+        content = [{"type": "text", "text": prompt, "cache_control": {"type": "ephemeral"}}]
     arguments: dict[str, Any] = {
-        "model": found.model,
-        "max_tokens": found.max_tokens or ANTHROPIC_MAX_TOKENS,
-        "messages": [{"role": "user", "content": prompt}],
-        "cache_control": {"type": "ephemeral"},
+        "model": name,
+        "messages": [{"role": "user", "content": content}],
+        "max_tokens": found.max_tokens or MAX_TOKENS,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+        "api_key": secret or NO_KEY,
+        "timeout": TIMEOUT,
+        "num_retries": 0,
+        "max_retries": 0,
     }
-    if found.effort is not None:
-        arguments["output_config"] = {"effort": found.effort}
+    if found.url is not None:
+        arguments["api_base"] = found.url
+    if effort and found.effort is not None:
+        arguments["reasoning_effort"] = found.effort
     return arguments
 
 
-def _anthropic_client(found: Provider, secret: str | None) -> anthropic.Anthropic:
-    """Return the official SDK's client for an `anthropic` provider page.
-
-    The SDK adds `/v1/messages` to the base, so the page's url, which ends there, is cut back to
-    it. It never retries by itself: `ask` has the one retry rule. The key is the page's
-    secret only: the machine's own `ANTHROPIC_API_KEY` is never read.
-    """
-    base = (found.url or "").removesuffix(ANTHROPIC_PATH)
-    return anthropic.Anthropic(api_key=secret or "", base_url=base, timeout=TIMEOUT, max_retries=0)
-
-
-def _fetch(found: Provider, secret: str | None, prompt: str) -> Any:
-    """Return the decoded reply of one call, from the SDK for `anthropic`, else by hand."""
-    if found.api == "anthropic":
-        arguments = anthropic_arguments(found, prompt)
-        if secret is None:
-            # No key was named: send no credential at all, as a local gateway may want.
-            arguments["extra_headers"] = {"Authorization": anthropic.Omit()}
-        return _anthropic_client(found, secret).messages.create(**arguments).model_dump()
-    with urllib.request.urlopen(_request(found, secret, prompt), timeout=TIMEOUT) as reply:
-        return json.loads(reply.read())
-
-
 def _count(usage: Any, key: str) -> int | None:
-    value = usage.get(key) if isinstance(usage, dict) else None
+    value = getattr(usage, key, None)
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def _parse(found: Provider, data: Any) -> Answer:
-    if found.api == "openai":
-        text = data["choices"][0]["message"]["content"]
-        names = ("prompt_tokens", "completion_tokens")
-    else:
-        text = next(b["text"] for b in data["content"] if b["type"] == "text")
-        names = ("input_tokens", "output_tokens")
-    if not isinstance(text, str) or not text.strip():
+def _gather(stream: Any, effort: str | None) -> Answer:
+    """Return the one answer a stream adds up to, with the usage its last piece reports."""
+    parts: list[str] = []
+    usage = None
+    for piece in stream:
+        if piece.choices and piece.choices[0].delta.content:
+            parts.append(piece.choices[0].delta.content)
+        usage = getattr(piece, "usage", None) or usage
+    text = "".join(parts)
+    if not text.strip():
         raise ValueError("no text")
-    usage = data.get("usage")
     return Answer(
         text.strip(),
-        _count(usage, names[0]),
-        _count(usage, names[1]),
+        _count(usage, "prompt_tokens"),
+        _count(usage, "completion_tokens"),
+        effort=effort,
         cache_read=_count(usage, "cache_read_input_tokens"),
         cache_created=_count(usage, "cache_creation_input_tokens"),
     )
+
+
+def _cause(exc: BaseException) -> BaseException | None:
+    """Return the first operating system error under exc, else None."""
+    seen: BaseException | None = exc
+    while seen is not None:
+        if isinstance(seen, OSError):
+            return seen
+        seen = seen.__cause__ or seen.__context__
+    return None
+
+
+def _chat(found: Provider, secret: str | None, prompt: str) -> Answer:
+    """Ask a `chat` provider once and map the adapter's failures to conky's (decision 0069)."""
+    where = f"provider {found.page!r}"
+    litellm = _adapter()
+    effort = found.effort is not None and _takes_effort(litellm, found.model or "")
+    told = found.effort if effort else None
+    try:
+        return _gather(litellm.completion(**chat_arguments(found, secret, prompt, effort)), told)
+    except litellm.Timeout as exc:
+        # A timeout has already cost its whole wait, so it is not passing.
+        raise ModelError(
+            f"{where} gave no answer in {TIMEOUT} seconds: check its url and the network, "
+            "then ask again"
+        ) from exc
+    except litellm.APIConnectionError as exc:
+        raise ModelError(
+            f"cannot reach {where}: check its url and the network, then ask again",
+            passing=True,
+        ) from exc
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError) as exc:
+        raise ModelError(
+            f"{where} sent no answer text: check that its model and url name a chat model"
+        ) from exc
+    except Exception as exc:
+        if not type(exc).__module__.startswith("litellm"):
+            raise
+        # The adapter reports a refused connection or a lost one as a server error; the cause
+        # under it says which it was.
+        cause = _cause(exc)
+        if isinstance(cause, TimeoutError):
+            raise ModelError(
+                f"{where} gave no answer in {TIMEOUT} seconds: check its url and the network, "
+                "then ask again"
+            ) from exc
+        if isinstance(cause, OSError):
+            raise ModelError(
+                f"cannot reach {where} ({type(cause).__name__}): check its url and the network, "
+                "then ask again",
+                passing=True,
+            ) from exc
+        # Every other failure the adapter reports carries the status the service answered.
+        code = getattr(exc, "status_code", None)
+        passing = isinstance(code, int) and (code == 429 or code >= 500)
+        raise ModelError(
+            f"{where} answered HTTP {code}: check its model, url and secret, then ask again",
+            passing=passing,
+        ) from exc
 
 
 @arch.step(
@@ -641,70 +717,21 @@ def _parse(found: Provider, data: Any) -> Answer:
 )
 def ask(found: Provider, secret: str | None, prompt: str, keys_dir: Path) -> Answer:
     """Send prompt to the provider; for a passing failure it is retried up to TRIES times."""
-    where = f"provider {found.page!r}"
     if found.command is not None:
         argv, told = find_command(found.command, keys_dir, found.model, found.effort)
         return _run(found, argv, prompt, told)
-    try:
-        data = _fetch(found, secret, prompt)
-    except (urllib.error.HTTPError, anthropic.APIStatusError) as exc:
-        code = exc.code if isinstance(exc, urllib.error.HTTPError) else exc.status_code
-        passing = code in (408, 429) or 500 <= code < 600
-        raise ModelError(
-            f"{where} answered HTTP {code}: check its url, model and secret, then ask again",
-            passing=passing,
-        ) from exc
-    except anthropic.APITimeoutError as exc:
-        raise ModelError(
-            f"{where} gave no answer in {TIMEOUT} seconds: check its url and the network, "
-            "then ask again"
-        ) from exc
-    except anthropic.APIConnectionError as exc:
-        raise ModelError(
-            f"cannot reach {where} ({type(exc.__cause__ or exc).__name__}): check its url and "
-            "the network, then ask again",
-            passing=True,
-        ) from exc
-    except anthropic.AnthropicError as exc:
-        raise ModelError(
-            f"{where} did not answer as the Messages API does: check that its url is the right "
-            "endpoint"
-        ) from exc
-    except (OSError, http.client.HTTPException) as exc:
-        reason = getattr(exc, "reason", exc)
-        if isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError):
-            # A timeout has already cost its whole wait, so it is not passing (decision 0069).
-            raise ModelError(
-                f"{where} gave no answer in {TIMEOUT} seconds: check its url and the network, "
-                "then ask again"
-            ) from exc
-        raise ModelError(
-            f"cannot reach {where} ({type(reason).__name__}): check its url and the network, "
-            "then ask again",
-            passing=True,
-        ) from exc
-    except ValueError as exc:
-        raise ModelError(
-            f"{where} did not send JSON: check that its url is the right endpoint"
-        ) from exc
-    try:
-        return replace(_parse(found, data), effort=found.effort)
-    except (KeyError, IndexError, TypeError, StopIteration, ValueError, AttributeError) as exc:
-        raise ModelError(
-            f"{where} sent no answer text in the {found.api} format: check that api matches "
-            "the service"
-        ) from exc
+    return _chat(found, secret, prompt)
 
 
 def moment_key(found: Provider, prompt: str, cause: str) -> str:
     """Return the cache key of one question put in one moment.
 
-    It is the hash of the provider's shape, its endpoint or command name, its model, the most
+    It is the hash of the provider's shape, its base address or command name, its model, the most
     tokens it may write, its effort when it names one, the whole prompt as sent and the event
     that caused the question. The same words asked after a new event have another key, so a
     character answers afresh.
     """
-    limit = found.max_tokens or (ANTHROPIC_MAX_TOKENS if found.api == "anthropic" else None)
+    limit = found.max_tokens or (MAX_TOKENS if found.api == "chat" else None)
     # The effort joins the key only when there is one, so every key of a page without it stays.
     effort = [found.effort] if found.effort else []
     return digest(
