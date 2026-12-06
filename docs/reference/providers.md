@@ -31,50 +31,48 @@ Three rules of the project shape this page. A provider is a page and a secret is
 
 ```yaml
 ---
-api: openai
-url: https://openrouter.ai/api/v1/chat/completions
-model: some/model-name
+api: chat
+model: openrouter/anthropic/claude-sonnet-5-5
 secret: openrouter
+effort: low
 max_tokens: 400
 ---
 ```
 
 | Field | Meaning |
 |---|---|
-| `api` | The shape: `openai`, `anthropic` or `command`. Required. |
-| `url` | The full address that requests are posted to, beginning `http://` or `https://`. Required for `openai` and `anthropic`. |
-| `model` | The model's name, sent as it is written. Required for `openai` and `anthropic`. For `command` it is optional text that is not empty. |
+| `api` | The shape: `chat` or `command`. Required. |
+| `model` | For `chat`: the model as the adapter names it, its family first, as in `anthropic/claude-sonnet-5-5`, `openrouter/anthropic/claude-sonnet-5-5` or `openai/<model>`. Required when asked. For `command` it is optional text that is not empty. |
+| `url` | For `chat` only: the base address of a gateway or a local server, beginning `http://` or `https://`, given to the adapter as `api_base`. Optional: without it the family's own address is used. |
 | `command` | For `command` only: the name of a program, never a command line. See [command](#command). |
-| `effort` | For `command` and `anthropic`: how hard the model is to try, one plain word of letters, digits and hyphens, as in `effort: low`. Optional. For `anthropic` it is one of `low`, `medium`, `high`, `xhigh` or `max`, and is sent as `output_config.effort`. See [command](#command). An `openai` page has none. |
-| `secret` | The name of a secret, never the secret itself: lowercase letters, digits, `-` and `_`. Optional for `openai` and `anthropic`. Without it no credential is sent. Ignored by `command`. |
-| `max_tokens` | The most tokens the model may write, a positive whole number. Optional for `openai` and `anthropic`. Ignored by `command`. |
+| `effort` | How hard the model is to try, one plain word of letters, digits and hyphens, as in `effort: low`. Optional. For `chat` it is sent as `reasoning_effort` when the adapter says the model takes one, and is then recorded; a model that takes none is asked without it, and no effort is recorded. See [command](#command) for a program. |
+| `secret` | The name of a secret, never the secret itself: lowercase letters, digits, `-` and `_`. Optional for `chat`. Ignored by `command`. |
+| `max_tokens` | The most tokens the model may write, a positive whole number. Optional for `chat`, which sends 1024 when the page sets none (`MAX_TOKENS`). Ignored by `command`. |
 
-A page with an `api` is checked in part when it is written. For `api: command`, `model`, when present, must be text that is not empty, and `effort`, when present, must be one plain word, and for a built-in program it must be one the program accepts. For `api: anthropic`, `effort`, when present, must be one the Messages API accepts. A page of `api: openai` that has an `effort` is refused, because its request has no field for one. A page with no `api` is not a provider page and is never checked. The rest of a provider page is checked when it is asked. Other fields and the body are ignored, so a provider page can carry notes. Rules constrain provider pages like any page, for example a space that allows only approved model names.
+A page with an `api` is checked in part when it is written. Its `model`, when present, must be text that is not empty, and its `effort`, when present, must be one plain word; for a built-in program the effort must be one the program accepts. A page with no `api` is not a provider page and is never checked. The rest of a provider page is checked when it is asked. Other fields and the body are ignored, so a provider page can carry notes. Rules constrain provider pages like any page, for example a space that allows only approved model names.
 
 A missing page or a malformed field is recorded as a refusal with a reason that starts `model:` and names the field to correct. What happens next is in [when no model answers](#when-no-model-answers).
 
+### A page written before the chat shape
+
+A page of `api: anthropic` or `api: openai`, the two wire formats conky spoke by hand before [decision 0077](../decisions/0077-providers-reach-every-api-through-one-adapter.md), is read forward as a `chat` page each time it is read: its model gains the format as its family (`anthropic/<model>`, `openai/<model>`), and its url loses the path the format added (`/v1/messages`, `/chat/completions`), so it names the base the adapter adds that path to. The page itself is not rewritten. The table of former shapes is the constant `FORMER`.
+
 ## The wire formats
 
-The `openai` and `anthropic` shapes send a single POST with a JSON body. The prompt is sent as one user message, with no system prompt or tools, and nothing streams. The call times out after 60 seconds of silence (`TIMEOUT`). What happens on a failure, including a timeout, is in [when a provider fails](#when-a-provider-fails).
+### chat
 
-### openai
+A `chat` provider calls its model through [LiteLLM](https://docs.litellm.ai/) ([decision 0077](../decisions/0077-providers-reach-every-api-through-one-adapter.md)), one adapter that speaks each family's own API: the Anthropic Messages API, OpenRouter, the OpenAI chat completions API and the others it lists. The page's `model` names the family, so a new service is reached by writing its name, with no new code.
 
-Chat completions, used by most hosted providers and by local servers.
-
-- Body: `{"model": ..., "messages": [{"role": "user", "content": <prompt>}]}`, plus `"max_tokens"` when the page sets it.
-- Header: `Authorization: Bearer <secret>`, only when the page names a secret.
-- Answer: `choices[0].message.content`.
-- Token counts: `usage.prompt_tokens` and `usage.completion_tokens`, when present.
-
-### anthropic
-
-Messages.
-
-- The call is made with the official `anthropic` Python SDK ([decision 0074](../decisions/0074-an-anthropic-provider-calls-through-the-official-sdk.md)): `client.messages.create(model, max_tokens, messages, cache_control)`, plus `output_config` when the page names an `effort`. The `url` must end with `/v1/messages`; the SDK is given what comes before it as its base, so a gateway or a local server is reached by writing its address. The SDK does not retry on its own: the retry rule below is the only one.
-- Body: `{"model": ..., "max_tokens": ..., "messages": [{"role": "user", "content": <prompt>}], "cache_control": {"type": "ephemeral"}}`, plus `"output_config": {"effort": <effort>}` when the page names one. `max_tokens` is the page's value, or 1024 when the page sets none (`ANTHROPIC_MAX_TOKENS`). The top-level `cache_control` is automatic prompt caching: it is always sent, and no page field turns it off.
-- Key: the page's secret, sent as the SDK sends a key, only when the page names one; with none, no credential is sent. The machine's own `ANTHROPIC_API_KEY` is never read here.
-- Answer: the first block of `content` whose type is `text`.
-- Token counts: `usage.input_tokens` and `usage.output_tokens`, when present. `usage.cache_read_input_tokens` and `usage.cache_creation_input_tokens` are kept in the commit as `Cache-Read-Tokens` and `Cache-Created-Tokens`, so a run shows whether caching held.
+- The call is one `litellm.completion(...)` with `stream=True` and `stream_options={"include_usage": True}`. The pieces are joined into the one answer conky records, so a long answer does not wait in silence.
+- The prompt is one user message, with no system prompt or tools. For an Anthropic model, reached directly (`anthropic/...`) or through OpenRouter (`openrouter/anthropic/...`), it is one text block marked `cache_control: {"type": "ephemeral"}`, so its start is read from the provider's cache on the next call. Other families cache by themselves and are sent the prompt as plain text. No page field turns caching off.
+- `max_tokens` is the page's value, or 1024. `reasoning_effort` is the page's `effort`, sent only when LiteLLM lists it among the parameters the model takes; LiteLLM carries it to Anthropic as `output_config.effort` and to OpenRouter as it is.
+- Key: the page's secret, as `api_key`. LiteLLM will not call without a key, and given none it would read the machine's own `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`; so a page with no secret is sent the word `none` (`NO_KEY`), which is no key, and the machine's keys are never read for a page.
+- Address: a page with no `url` does not always reach the family's own address. LiteLLM then reads the machine's environment for one, such as `ANTHROPIC_API_BASE` or `OPENAI_API_BASE`, and sends the call there, with the page's key or the word `none`. Conky does not guard against this: whoever sets such a variable chooses where every `chat` page without a `url` is sent. A page that must reach one address names it in `url`.
+- LiteLLM reads no `.env` file: conky sets `LITELLM_MODE=PRODUCTION` before it is imported, unless the environment already names a mode, since in its default mode it loads a `.env` from the working folder on import.
+- `timeout` is `TIMEOUT`, and LiteLLM's own retries are off (`num_retries=0`, `max_retries=0`): the rule below is the only one.
+- Answer: the joined text of the stream, trimmed.
+- Token counts: `prompt_tokens` and `completion_tokens` from the usage the stream ends with, when present. `prompt_tokens` counts every prompt token, those read from or written to the cache included. `cache_read_input_tokens` and `cache_creation_input_tokens` are kept in the commit as `Cache-Read-Tokens` and `Cache-Created-Tokens`, so a run shows whether caching held.
+- LiteLLM reads the model list it ships with (`LITELLM_LOCAL_MODEL_COST_MAP`) rather than fetching one, and is imported on the first `chat` call only.
 
 ### command
 
@@ -99,7 +97,7 @@ effort: low
 - The call times out after 120 seconds (`COMMAND_TIMEOUT`). Which failures are tried again is in [when a provider fails](#when-a-provider-fails).
 - Token counts are not known, so `Tokens-In` and `Tokens-Out` are left out of the commit.
 
-An answer is its text, trimmed. A reply that is not JSON, or has no answer text or empty text, is a failure for the HTTP shapes. For a command, empty output is a failure.
+An answer is its text, trimmed. A stream with no answer text, or a reply that is not a stream, is a failure for `chat`. For a command, empty output is a failure.
 
 ### The built-in commands
 
@@ -124,8 +122,8 @@ The secret never enters the vault: not a page, a trailer, a commit message or a 
 When a watch `ask` or `conky ask` names no provider, Conky detects one from the environment and the PATH. It never reads the vault. The order is:
 
 1. `CONKY_PROVIDER`, when it is `anthropic`, `openai`, `claude` or `codex`: that model goes first, when it is available. `none` turns detection off. Any other value is ignored, and `conky model` says so. When the named choice is not available, `conky model` says what to set.
-2. `ANTHROPIC_API_KEY` set: the `anthropic` shape against `https://api.anthropic.com/v1/messages` with model `claude-sonnet-5-5`, or `CONKY_MODEL` when set.
-3. `OPENAI_API_KEY` set and `CONKY_MODEL` set: the `openai` shape against `https://api.openai.com/v1/chat/completions`. No default OpenAI model id has been verified, so without `CONKY_MODEL` this step is skipped and `conky model` says why.
+2. `ANTHROPIC_API_KEY` set: a `chat` provider with model `anthropic/claude-sonnet-5-5`, or `CONKY_MODEL` when set. A `CONKY_MODEL` with no family is given `anthropic/`.
+3. `OPENAI_API_KEY` set and `CONKY_MODEL` set: a `chat` provider with model `openai/<CONKY_MODEL>`, or `CONKY_MODEL` as written when it names a family. No default OpenAI model id has been verified, so without `CONKY_MODEL` this step is skipped and `conky model` says why.
 4. `claude` on the PATH: the built-in `claude` command.
 5. `codex` on the PATH: the built-in `codex` command.
 
@@ -145,23 +143,23 @@ A provider that fails for a passing reason is asked again ([decision 0069](../de
 |---|---|---|
 | A command exits non-zero | Yes | The program may succeed on the next run. |
 | A command prints no answer | Yes | Same. |
-| HTTP: the service is unreachable | Yes | Reported as `cannot reach <provider> (<error>)`. |
-| HTTP: the request times out after `TIMEOUT` | No | Reported as `gave no answer in 60 seconds`. It has already spent its whole wait. |
-| HTTP 408, 429 and any 5xx | Yes | The codes of RFC 9110 that mean try again. |
+| `chat`: the service is unreachable | Yes | Reported as `cannot reach <provider>`. LiteLLM's connection error, or a server error with a refused or lost connection under it. |
+| `chat`: the request times out after `TIMEOUT` | No | Reported as `gave no answer in 60 seconds`. It has already spent its whole wait. LiteLLM's `Timeout`, which it also raises for HTTP 408. |
+| `chat`: a rate limit (429) or an overload (any 5xx) | Yes | LiteLLM's `RateLimitError`, `ServiceUnavailableError`, `InternalServerError` and the like, read by their status. |
 | A command runs longer than 120 seconds | No | The wait has already been spent, and three of them would hold a character for six minutes. |
 | A program that cannot be started, a command not set up or one that cannot be split, a secret not found | No | Asking again cannot help. |
 | A provider page missing or malformed | No | Same. |
-| A reply that is not valid JSON, or has no answer text | No | Same. |
-| HTTP 4xx other than 408 and 429 | No | Same. |
+| A reply that is not a stream, or has no answer text | No | Same. |
+| `chat`: a bad request, a bad key, an unknown model (4xx other than 408 and 429) | No | Same. LiteLLM's `BadRequestError`, `AuthenticationError`, `NotFoundError` and the like. |
 
 > [!IMPORTANT]
-> A timeout is never retried. An HTTP request silent past `TIMEOUT` (60 seconds) and a command past `COMMAND_TIMEOUT` (120 seconds) are both reported as `gave no answer in N seconds` and are not passing, as decision 0069 sets out.
+> A timeout is never retried. A `chat` request silent past `TIMEOUT` (60 seconds) and a command past `COMMAND_TIMEOUT` (120 seconds) are both reported as `gave no answer in N seconds` and are not passing, as decision 0069 sets out.
 
 Each provider is asked up to `TRIES` (3) times. The waits between tries are `WAITS` (2 seconds before the second try, 8 seconds before the third), slept in `Vault._try_provider` and never in a rule, a measure or a watch expression. They are not random, so two runs wait the same. The moment of the question is taken once, so a successful try is cached under the key of the first: the same question asked again by a replay of the same event is answered from the cache, not sent again. A failed try is never cached.
 
 For a named provider page, one `model:` refusal is recorded after its last failed try, carrying the reason of the last failure: `model: no model from <page> answered: <reason>`. A failed try of a detected choice is not recorded. A try that fails is not counted as an ask under a [budget](rules.md#a-budget), because it records no answer.
 
-The worst case for a command that fails quickly three times is the two waits, about ten seconds. A provider that times out holds a question for one timeout (120 seconds for a command, 60 for HTTP), not three. The waits are the constants `TRIES` and `WAITS` in `src/conky/model.py`, and a test fixture sets both to zero so no test ever sleeps.
+The worst case for a command that fails quickly three times is the two waits, about ten seconds. A provider that times out holds a question for one timeout (120 seconds for a command, 60 for `chat`), not three. The waits are the constants `TRIES` and `WAITS` in `src/conky/model.py`, and a test fixture sets both to zero so no test ever sleeps.
 
 ### The messages
 
@@ -177,15 +175,14 @@ Each failure is a `ModelError` whose message says what to do next. They are writ
 | `command 'X' takes no effort: remove effort from the page ...` | No |
 | `provider 'X' cannot start 'prog': install it or correct CONKY_COMMAND_X, then ask again` | No |
 | `provider 'X' cannot run 'prog' (<error>)` | No |
-| `provider 'X' gave no answer in 120 seconds` (a command) or `in 60 seconds` (HTTP) | No |
+| `provider 'X' gave no answer in 120 seconds` (a command) or `in 60 seconds` (`chat`) | No |
 | `provider 'X' exited with status N` | Yes |
 | `provider 'X' printed no answer` | Yes |
-| `provider 'X' answered HTTP N` | Only for 408, 429 and 5xx |
-| `cannot reach provider 'X' (<error>)` | Yes |
-| `provider 'X' did not send JSON` (`openai`) or `did not answer as the Messages API does` (`anthropic`) | No |
-| `provider 'X' sent no answer text in the <api> format` | No |
+| `provider 'X' answered HTTP N` | Only for 429 and 5xx |
+| `cannot reach provider 'X'` | Yes |
+| `provider 'X' sent no answer text` | No |
 
-The `<why>` of a malformed page is one of: `api must be one of openai, anthropic, command`; `command must be the name of a program, never a command line`; `url must be an http or https address`; `model must be the model's name`; `secret must be the name of a secret, not the secret itself`; `max_tokens must be a positive whole number`; `url of an anthropic page must end with /v1/messages`; or one of the `model`, `effort` sentences of `voice.md`.
+The `<why>` of a malformed page is one of: `api must be one of chat, command`; `command must be the name of a program, never a command line`; `url must be an http or https address, or left out`; `model must be the model's name, as in anthropic/claude-sonnet-5-5`; `secret must be the name of a secret, not the secret itself`; `max_tokens must be a positive whole number`; or one of the `model`, `effort` sentences of `voice.md`.
 
 ## When no model answers
 
@@ -212,7 +209,7 @@ A question is paid for once. Before any provider is called, Conky looks for the 
 
 The key of an entry is the hash of:
 
-- the provider's shape, its `url` or `command` name, its `model`, the most tokens it may write (1024 for `anthropic` when the page sets none), and its `effort` when it names one (for `command` and `anthropic`);
+- the provider's shape, its `url` or `command` name, its `model`, the most tokens it may write (1024 for `chat` when the page sets none), and its `effort` when it names one;
 - the whole prompt as sent, including the instruction added when the entry may write pages, and the note added on the one second try after a refusal;
 - the cause of the question: the commit that made a watch entry react, or for `conky ask` the latest commit of the vault.
 
@@ -237,7 +234,7 @@ In mode `only`, a miss counts as a failure to answer. For a named provider one r
 | Name | Where | What |
 |---|---|---|
 | `CONKY_PROVIDER` | environment, or `provider` in `marionette.md` | Put `anthropic`, `openai`, `claude` or `codex` first, or `none` to turn detection off. |
-| `CONKY_MODEL` | environment, or `model` in `marionette.md` | The model for a detected `anthropic` or `openai` choice. Required for `openai`. |
+| `CONKY_MODEL` | environment, or `model` in `marionette.md` | The model for a detected `anthropic` or `openai` choice, given that family when it names none. Required for `openai`. |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | environment | A detected key. Read in place, never copied. |
 | `CONKY_SECRET_<NAME>` | environment | The secret called `<name>`. |
 | `<name>.secret` | key directory | The same, as a file. |
@@ -248,22 +245,23 @@ In mode `only`, a miss counts as a failure to answer. For a named provider one r
 
 | Constant | Value | Meaning |
 |---|---|---|
-| `TIMEOUT` | 60 seconds | An HTTP call's silence limit. |
+| `TIMEOUT` | 60 seconds | A `chat` call's silence limit. |
 | `COMMAND_TIMEOUT` | 120 seconds | A command's run limit. |
 | `TRIES` | 3 | Tries for a passing failure. |
 | `WAITS` | 2, 8 seconds | Waits before the second and third try. |
-| `ANTHROPIC_MAX_TOKENS` | 1024 | `max_tokens` when an `anthropic` page sets none. |
+| `MAX_TOKENS` | 1024 | `max_tokens` when a `chat` page sets none. |
 | `PLAIN_LIMIT` | 60 characters | The question's length in the plain sentence. |
 | `PROBE_TIMEOUT` | 0.3 seconds | The local address check of `conky model`. |
 
 ## Example settings
 
-These map the formats onto common cases. They are examples, not tested integrations: only stand-in servers on the local machine have tested them. Check each value against the service's own documentation.
+These map the shape onto common cases. They are examples, not tested integrations: only stand-in servers on the local machine have tested them. Check each value against the service's own documentation and LiteLLM's list of providers.
 
-| Case | `api` | `url` | `model` | `secret` |
-|---|---|---|---|---|
-| A hosted service that follows the OpenAI chat completions format | `openai` | `https://api.example.com/v1/chat/completions` | the service's model name | the name of the key |
-| A local server that follows the OpenAI format, on the same machine | `openai` | `http://localhost:8080/v1/chat/completions` | the name the server was started with | none |
-| The Anthropic messages format | `anthropic` | `https://api.anthropic.com/v1/messages` | the model name | the name of the key |
+| Case | `model` | `url` | `secret` |
+|---|---|---|---|
+| Anthropic | `anthropic/claude-sonnet-5-5` | none | the name of the key |
+| OpenRouter | `openrouter/<vendor>/<model>`, as in `openrouter/anthropic/claude-sonnet-5-5` | none | the name of the key |
+| A hosted service that follows the OpenAI chat completions format | `openai/<the service's model name>` | `https://api.example.com/v1` | the name of the key |
+| A local server that follows the OpenAI format, on the same machine | `openai/<the name the server was started with>` | `http://localhost:8080/v1` | none |
 
-The host in the first row is a placeholder. The port and path in the second row are those of one common local setup and vary by server.
+The host in the third row is a placeholder. The port and path in the fourth row are those of one common local setup and vary by server.

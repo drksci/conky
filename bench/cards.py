@@ -95,8 +95,13 @@ def relay(folder: Path, budget: Path) -> int:
     }
     for choice in found.choices:
         started = time.monotonic()
+        told = dict(named)
+        # A `chat` provider's model names its family first; a bare name is of the same family.
+        family = (choice.provider.model or "").partition("/")[0]
+        if choice.provider.api == "chat" and told["model"] and "/" not in told["model"]:
+            told["model"] = f"{family}/{told['model']}"
         provider = dataclasses.replace(
-            choice.provider, **{key: value for key, value in named.items() if value}
+            choice.provider, **{key: value for key, value in told.items() if value}
         )
         try:
             reply = model.ask(provider, choice.secret, prompt, keys)

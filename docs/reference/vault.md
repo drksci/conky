@@ -194,12 +194,12 @@ A model answer is a write by the page that asked ([rules and reactions](rules.md
 |---|---|
 | `Model` | The name of the provider page, `detected:KIND` for a model found from the environment, or `none` when no model answered and a plain sentence was written |
 | `Model-Name` | The `model` field of that page as sent, or the command's name. Left out for `none` |
-| `Effort` | The `effort` of a command or `anthropic` provider page, only when the page named one |
+| `Effort` | The `effort` of a command or `chat` provider page, only when the page named one and, for `chat`, the model takes one |
 | `Cache` | `hit` when the answer came from the cache. No tokens were spent, so `Tokens-In` and `Tokens-Out` are left out ([the cache](providers.md#cache)) |
 | `Tokens-In` | Prompt tokens, only when the provider reported them |
 | `Tokens-Out` | Completion tokens, only when the provider reported them |
-| `Cache-Read-Tokens` | Prompt tokens read from the provider's prompt cache, only when an `anthropic` provider reported them |
-| `Cache-Created-Tokens` | Prompt tokens written to the provider's prompt cache, only when an `anthropic` provider reported them |
+| `Cache-Read-Tokens` | Prompt tokens read from the provider's prompt cache, only when a `chat` provider reported them |
+| `Cache-Created-Tokens` | Prompt tokens written to the provider's prompt cache, only when a `chat` provider reported them |
 | `Read` | A page whose fields or body were embedded in the prompt or in text it brought in, one trailer for each distinct page in order of first use, and none when no page was embedded |
 
 The resolved prompt sits between the subject and the trailers, exactly as sent, so the question is in the history beside its answer. A retry after a refusal sends the prompt with a note of the refusal after it, and the note is in the body.
@@ -357,6 +357,8 @@ Every form a page can declare has examples of it written wrongly under `tests/in
 | `a-budget-that-is-not-a-mapping` | write `desk` with `{"budget": 5}` | `shape` | A budget is a mapping with asks, not a number. |
 | `a-budget-with-an-unknown-key` | write `desk` with `{"budget": {"asks": 2, "tokens": 9}}` | `shape` | The only key of a budget is asks: tokens and money are not metered. |
 | `a-budget-with-no-asks` | write `desk` with `{"budget": {}}` | `shape` | A budget that counts nothing is not a budget. |
+| `a-chat-provider-with-an-effort-of-two-words` | write `helper` with `{"effort": "very high"}` | `shape` | A chat provider's effort is one plain word, sent as it is written. |
+| `a-chat-provider-with-an-empty-model` | write `helper` with `{"model": ""}` | `shape` | A chat provider reaches its model by name, family first, so an empty name names nothing. |
 | `a-command-provider-with-an-effort-not-in-the-list` | write `helper` with `{"effort": "extreme"}` | `shape` | The built-in claude accepts a stated list of efforts, and extreme is not on it. |
 | `a-command-provider-with-an-effort-that-is-a-number` | write `helper` with `{"effort": 3}` | `shape` | An effort is one plain word, and a number is not one. |
 | `a-command-provider-with-an-empty-model` | write `helper` with `{"model": ""}` | `shape` | A provider page of api command that names a model must name it with text that is not empty. |
@@ -408,8 +410,6 @@ Every form a page can declare has examples of it written wrongly under `tests/in
 | `an-each-watch-reading-an-unknown-name` | write `den` with `{"watch": [{"each": {"on": "bell", "when": "bogus.x > 1", "set": {"n": "1"}}}]}` | `shape` |  |
 | `an-each-watch-with-ask` | write `den` {"watch": [{"each": {"on": "bell", "when": "true", "ask": {"provider": "helper", "prompt": | `limit` | A space hands down reflexes that set fields: nothing meters an ask yet. |
 | `an-each-watch-wrapping-text` | write `den` with `{"watch": [{"each": "true"}]}` | `shape` |  |
-| `an-anthropic-provider-with-an-effort-not-in-the-list` | write `helper` with `{"effort": "extreme"}` | `shape` | The Messages API accepts a stated list of efforts, and extreme is not on it. |
-| `an-openai-provider-with-an-effort` | write `helper` with `{"effort": "low"}` | `shape` | A provider page of api openai has no effort, because its request has no field for one. |
 
 ## Limits of the history
 

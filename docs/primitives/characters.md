@@ -318,27 +318,25 @@ A provider page says how to reach a model. It is an ordinary page, so rules cons
 
 ```yaml
 ---
-api: anthropic
-url: https://api.anthropic.com/v1/messages
-model: claude-sonnet-5-5
+api: chat
+model: anthropic/claude-sonnet-5-5
 secret: anthropic
 max_tokens: 400
 ---
 ```
 
-There are three shapes. The field `api` names one:
+There are two shapes. The field `api` names one:
 
 | `api` | Reaches | Needs |
 |---|---|---|
-| `openai` | The chat completions format, used by most hosted services and local servers. | `url`, `model`, optionally `secret` and `max_tokens`. |
-| `anthropic` | The Anthropic messages format. | `url`, `model`, optionally `secret` and `max_tokens` (1024 when absent). |
+| `chat` | Any model the adapter, LiteLLM, speaks to: Anthropic, OpenRouter, OpenAI and services or local servers in its format, and others. | `model` with its family first, optionally `url`, `secret`, `effort` and `max_tokens` (1024 when absent). |
 | `command` | A program on the machine. | `command`, optionally `model` and `effort`. |
 
-For `openai` and `anthropic`, one POST with a JSON body is sent per try. The prompt is one user message, with no system prompt or tools, and nothing streams. The request times out after 60 seconds. The answer is read from `choices[0].message.content` for `openai` and from the first `text` block of `content` for `anthropic`, and the token counts from `usage` when the service reports them.
+For `chat`, one streamed call is made per try through LiteLLM ([decision 0077](../decisions/0077-providers-reach-every-api-through-one-adapter.md)). The prompt is one user message, with no system prompt or tools, and the pieces of the stream are joined into one answer. The request times out after 60 seconds. The token counts, and the prompt tokens read from or written to the provider's cache, come from the usage the stream ends with. A page of the former `openai` or `anthropic` shape is read forward into `chat`.
 
 For `command`, the page names a program, never a command line. The prompt goes to the program's standard input, the answer is its standard output with trailing white space trimmed, and the call times out after 120 seconds. The program and its arguments come from outside the vault ([secrets](#secrets)), so a vault cannot make a machine run anything.
 
-A page that is missing, or a field that is malformed, is recorded as a refusal whose reason starts `model:` and names the field to correct. The provider page is checked in part when it is written (`model`, `effort` and the `api` of an `effort`) and in the rest when it is asked.
+A page that is missing, or a field that is malformed, is recorded as a refusal whose reason starts `model:` and names the field to correct. The provider page is checked in part when it is written (`model` and `effort`) and in the rest when it is asked.
 
 > [!TIP]
 > The fastest provider for a test is a stub: `CONKY_COMMAND_STAND='python3 stand.py'` with a page of `api: command` and `command: stand`. `tests/test_pages.py` has a `Stand` that does this with an HTTP server, and the benchmark cards use a command stand-in. Name the stub `stub` or `stand` where it is defined, and say so there.
@@ -380,8 +378,8 @@ The same rule keeps a character out of the provider's secrets: a page written by
 When an ask names no provider, the runtime detects the models the environment offers, from the environment and the PATH alone. It never reads the vault. The order is:
 
 1. `CONKY_PROVIDER`, when it is `anthropic`, `openai`, `claude` or `codex`: that choice goes first, if it is available. `none` turns detection off, so it lists nothing. Any other value is ignored with a note that `conky model` shows.
-2. `ANTHROPIC_API_KEY` set: the `anthropic` shape against `https://api.anthropic.com/v1/messages`, with `CONKY_MODEL` or else `claude-sonnet-5-5`.
-3. `OPENAI_API_KEY` set and `CONKY_MODEL` set: the `openai` shape against `https://api.openai.com/v1/chat/completions`. No default OpenAI model is verified, so without `CONKY_MODEL` this step is skipped and `conky model` says why.
+2. `ANTHROPIC_API_KEY` set: a `chat` provider with model `anthropic/claude-sonnet-5-5`, or `CONKY_MODEL`.
+3. `OPENAI_API_KEY` set and `CONKY_MODEL` set: a `chat` provider with model `openai/<CONKY_MODEL>`. No default OpenAI model is verified, so without `CONKY_MODEL` this step is skipped and `conky model` says why.
 4. `claude` on the PATH: the built-in `claude` command.
 5. `codex` on the PATH: the built-in `codex` command.
 

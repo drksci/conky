@@ -174,6 +174,20 @@ def reply(shape: str, model: str, done: Completion, n: int) -> dict:
     return found
 
 
+def events(answer: dict) -> bytes:
+    """Return a chat-completions answer as the stream a caller that asked for one reads."""
+    head = {key: answer[key] for key in ("id", "model")} | {"object": "chat.completion.chunk"}
+    text = answer["choices"][0]["message"]["content"]
+    pieces = [
+        {**head, "choices": [{"index": 0, "delta": {"role": "assistant", "content": text}}]},
+        {**head, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
+    ]
+    if "usage" in answer:
+        pieces.append({**head, "choices": [], "usage": answer["usage"]})
+    lines = [f"data: {json.dumps(piece)}\n\n" for piece in pieces] + ["data: [DONE]\n\n"]
+    return "".join(lines).encode("utf-8")
+
+
 def error(shape: str, kind: str, message: str) -> dict:
     if shape == "anthropic":
         return {"type": "error", "error": {"type": kind, "message": message}}
@@ -402,12 +416,18 @@ class Meter:
                 size = int(self.headers.get("Content-Length") or 0)
                 body = self.rfile.read(size)
                 headers = {k.lower(): v for k, v in self.headers.items()}
-                self._send(*meter.handle(self.path, headers, body))
+                status, answer = meter.handle(self.path, headers, body)
+                try:
+                    streamed = json.loads(body or b"{}").get("stream") is True
+                except (ValueError, AttributeError):
+                    streamed = False
+                self._send(status, answer, streamed and status == 200 and "choices" in answer)
 
-            def _send(self, status: int, answer: dict) -> None:
-                data = json.dumps(answer).encode("utf-8")
+            def _send(self, status: int, answer: dict, streamed: bool = False) -> None:
+                data = events(answer) if streamed else json.dumps(answer).encode("utf-8")
+                kind = "text/event-stream" if streamed else "application/json"
                 self.send_response(status)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", kind)
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)

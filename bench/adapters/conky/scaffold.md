@@ -13,7 +13,8 @@ agent.
     (`otherwise: ""`) when no model answers, so a missing model never types a sentence into
     the game;
   - set `turn` to the screen's turn, which tells the connector which screen is answered.
-- `meter`: the provider page, `api: openai`, the meter's URL, the run's model and the secret
+- `meter`: the provider page, `api: chat`, the meter's base URL, the run's model as
+  `openai/<model>` (the meter speaks the chat-completions shape) and the secret
   name `bench`. The secret's value is the run token, passed in the environment as
   `CONKY_SECRET_BENCH`, never in the vault. On `--resume` the adapter rewrites the URL if the
   meter has moved.

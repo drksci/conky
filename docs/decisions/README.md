@@ -119,6 +119,7 @@ One numbered record per decision, each with its context, the decision and its co
 | 0071 | [A codec turns one tree into another by reflex](0071-a-codec-turns-one-tree-into-another-by-reflex.md) | accepted | 2026-11-29 |
 | 0072 | [An example may tell an experiment's story](0072-an-example-may-tell-an-experiment-story.md) | accepted | 2026-11-29 |
 | 0073 | [The docs are a site served from docs](0073-the-docs-are-a-site-served-from-docs.md) | accepted | 2026-11-29 |
-| 0074 | [An anthropic provider calls through the official SDK](0074-an-anthropic-provider-calls-through-the-official-sdk.md) | accepted | 2026-12-06 |
+| 0074 | [An anthropic provider calls through the official SDK](0074-an-anthropic-provider-calls-through-the-official-sdk.md) | superseded | 2026-12-06 |
 | 0075 | [A page is parsed once](0075-a-page-is-parsed-once.md) | accepted | 2026-12-06 |
 | 0076 | [A rule is compiled once](0076-a-rule-is-compiled-once.md) | accepted | 2026-12-06 |
+| 0077 | [Providers reach every API through one adapter](0077-providers-reach-every-api-through-one-adapter.md) | accepted | 2026-12-06 |
