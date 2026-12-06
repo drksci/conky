@@ -42,6 +42,12 @@ arch:
 | `tokio` | 1.54.1, `sync` only (`time` too, with the feature `iroh`) | Channels for the memory body, and the time allowed to a dial. The runtime is a development dependency of the tests only. |
 | `getrandom` | 0.4.3, native targets only | A new secret from the operating system's randomness. Already in the trees of the two crates above; it is not built for WebAssembly, where the caller supplies the bytes. |
 
+### Dependencies of the cell and port layers
+
+| Crate | Version | Why it is taken |
+|---|---|---|
+| `saphyr` | 0.4.1, default features off (MIT or Apache-2.0; brings `saphyr-parser`, `hashlink`, `ordered-float`, `thiserror` and `arraydeque`) | Frontmatter is read as YAML 1.2 in one module of the cell, behind a narrow set of calls, so that no other code reads a frontmatter line. Approved by the owner on 7 December 2026. It builds for the host, `wasm32-unknown-unknown` and `wasm32-wasip2`. See [decision 0083](0083-a-cell-declares-its-ports-in-its-description.md). |
+
 ## The order of the layers
 
 The layer order is set in the first OpenSpec change and is not fixed here. Nothing of the Rust core is built.

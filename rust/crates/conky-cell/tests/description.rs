@@ -18,11 +18,22 @@ fn hex(text: &str) -> [u8; 32] {
     out
 }
 
+fn five_lines(name: &str) -> String {
+    format!("---\ncell: 1\nidentity: {IDENTITY}\nname: {name}\n---\n")
+}
+
+fn fault(text: &str) -> Fault {
+    match Description::from_text(text.as_bytes()) {
+        Err(Error::BadDescription(fault)) => fault,
+        other => panic!("{text:?} gave {other:?}"),
+    }
+}
+
 #[test]
 fn a_description_is_written_and_read_back() {
     let cell = MemoryCell::make(MemoryHome::new(), "ada", hex(SECRET)).unwrap();
     let text = cell.description().to_text();
-    assert_eq!(text, format!("cell: 1\nidentity: {IDENTITY}\nname: ada\n"));
+    assert_eq!(text, five_lines("ada"));
     assert_eq!(
         Description::from_text(text.as_bytes()).unwrap(),
         *cell.description()
@@ -30,50 +41,177 @@ fn a_description_is_written_and_read_back() {
 }
 
 #[test]
+fn a_description_with_a_body() {
+    let cell = MemoryCell::make_with(
+        MemoryHome::new(),
+        "ada",
+        hex(SECRET),
+        "",
+        "I keep the door.\n",
+    )
+    .unwrap();
+    let text = cell.description().to_text();
+    assert_eq!(text, format!("{}I keep the door.\n", five_lines("ada")));
+    assert!(text.ends_with("---\nI keep the door.\n"));
+    let read = Description::from_text(text.as_bytes()).unwrap();
+    assert_eq!(read.body(), "I keep the door.\n");
+    assert_eq!(read, *cell.description());
+}
+
+#[test]
 fn a_field_from_a_later_layer() {
-    let text = format!("cell: 1\nidentity: {IDENTITY}\nname: ada\ncolour: green\n");
+    let text = format!("---\ncell: 1\nidentity: {IDENTITY}\nname: ada\ncolour: green\n---\n");
     let read = Description::from_text(text.as_bytes()).unwrap();
     assert_eq!(read.identity().to_text(), IDENTITY);
     assert_eq!(read.name(), "ada");
-    assert_eq!(
-        read.to_text(),
-        format!("cell: 1\nidentity: {IDENTITY}\nname: ada\n")
-    );
 }
 
 #[test]
 fn text_that_is_not_a_description() {
-    let good = format!("cell: 1\nidentity: {IDENTITY}\nname: ada\n");
-    let fault = |text: &str| match Description::from_text(text.as_bytes()) {
-        Err(Error::BadDescription(fault)) => fault,
-        other => panic!("{text:?} gave {other:?}"),
-    };
+    let good = five_lines("ada");
     assert_eq!(
         Description::from_text(&vec![b'x'; LIMIT + 1]).unwrap_err(),
         Error::TooLong { limit: LIMIT }
     );
     assert_eq!(fault(&good.replace("cell: 1", "cell: 2")), Fault::FirstLine);
     assert_eq!(fault(&good.replace("cell: 1\n", "")), Fault::FirstLine);
-    assert_eq!(fault("cell: 1\nname: ada\n"), Fault::Missing("identity"));
     assert_eq!(
-        fault(&format!("cell: 1\nidentity: {IDENTITY}\n")),
+        fault(&good.replace("cell: 1\nidentity", "identity: x\ncell: 1\nidentity")),
+        Fault::Twice("identity".into())
+    );
+    assert_eq!(
+        fault(&good.replace(&format!("identity: {IDENTITY}\n"), "")),
+        Fault::Missing("identity")
+    );
+    assert_eq!(
+        fault(&good.replace("name: ada\n", "")),
         Fault::Missing("name")
     );
-    assert_eq!(fault(&format!("{good}name: bob\n")), Fault::Twice("name"));
-    assert_eq!(
-        fault(&format!("{good}identity: {IDENTITY}\n")),
-        Fault::Twice("identity")
-    );
-    assert_eq!(fault(&format!("{good}Colour: green\n")), Fault::BadLine);
-    assert_eq!(fault(good.trim_end()), Fault::BadLine);
+    assert_eq!(fault(&format!("{good}x")), Fault::BodyNotEnded);
     assert_eq!(fault(&good.replace(IDENTITY, "nope")), Fault::Identity);
     assert_eq!(
         Description::from_text(&[0xff, 0xfe]).unwrap_err(),
         Error::BadDescription(Fault::NotText)
     );
-    // The message says what a description is.
-    let said = Error::BadDescription(Fault::FirstLine).to_string();
-    assert!(said.contains("cell: 1") && said.contains("identity") && said.contains("name"));
+}
+
+#[test]
+fn text_that_is_not_a_page() {
+    let good = five_lines("ada");
+    assert_eq!(fault(&good.replacen("---\n", "", 1)), Fault::NoFrontmatter);
+    assert_eq!(fault("cell: 1\nname: ada\n"), Fault::NoFrontmatter);
+    assert_eq!(fault(&good.replace("---\n", "")), Fault::NoFrontmatter);
+    assert_eq!(fault(&good[..good.len() - "---\n".len()]), Fault::Unclosed);
+    assert_eq!(fault(&good[..good.len() - 1]), Fault::Unclosed);
+    // The reference's own words.
+    assert_eq!(
+        Fault::NoFrontmatter.to_string(),
+        "page does not start with frontmatter"
+    );
+    assert_eq!(Fault::Unclosed.to_string(), "frontmatter is not closed");
+}
+
+#[test]
+fn a_frontmatter_line_that_is_not_one() {
+    let good = five_lines("ada");
+    for (line, expected) in [
+        ("\n", Fault::BadLine),
+        ("\tcolour: green\n", Fault::BadLine),
+        ("# a comment\n", Fault::BadLine),
+        ("Colour: green\n", Fault::BadLine),
+        ("colour green\n", Fault::BadLine),
+        ("colour:green\n", Fault::BadLine),
+        ("name: bob\n", Fault::Twice("name".into())),
+        (" - under\n", Fault::UnderField("name")),
+    ] {
+        let text = good.replace("name: ada\n", &format!("name: ada\n{line}"));
+        assert_eq!(fault(&text), expected, "{line:?}");
+    }
+}
+
+#[test]
+fn a_value_that_needs_quotes() {
+    for (name, line) in [
+        ("it's: me", "name: 'it''s: me'"),
+        ("true", "name: 'true'"),
+        ("7 of 9", "name: '7 of 9'"),
+    ] {
+        let cell = MemoryCell::make(MemoryHome::new(), name, secret(1)).unwrap();
+        let text = cell.description().to_text();
+        assert!(text.lines().any(|l| l == line), "{text}");
+        let read = Description::from_text(text.as_bytes()).unwrap();
+        assert_eq!(read.name(), name);
+        assert_eq!(read, *cell.description());
+    }
+}
+
+#[test]
+fn an_identity_that_starts_with_a_digit() {
+    // Find a seed whose identity starts with a digit.
+    let seed = (0u8..=255)
+        .find(|seed| {
+            id(*seed)
+                .to_text()
+                .starts_with(|c: char| c.is_ascii_digit())
+        })
+        .unwrap();
+    let cell = MemoryCell::make(MemoryHome::new(), "ada", secret(seed)).unwrap();
+    let text = cell.description().to_text();
+    let quoted = format!("identity: '{}'", id(seed));
+    assert!(text.lines().any(|l| l == quoted), "{text}");
+    let read = Description::from_text(text.as_bytes()).unwrap();
+    assert_eq!(read.identity(), id(seed));
+}
+
+#[test]
+fn a_plain_value_that_should_have_been_quoted() {
+    for plain in ["true", "7 of 9", "a: b", "False", "NULL"] {
+        assert_eq!(
+            fault(&five_lines("ada").replace("ada", plain)),
+            Fault::Unquoted,
+            "{plain}"
+        );
+    }
+    assert_eq!(
+        fault(&five_lines("ada").replace("ada", "'open")),
+        Fault::BadQuote
+    );
+    assert_eq!(
+        fault(&five_lines("ada").replace("ada", "'it's'")),
+        Fault::BadQuote
+    );
+}
+
+#[test]
+fn the_same_bytes_come_back() {
+    let text = format!(
+        "---\ncell: 1\nidentity: {IDENTITY}\nname: ada\ncolour: green\nports:\n- name: greet\n  kind: in\n  type: text/plain\n---\nI keep the door.\n"
+    );
+    let read = Description::from_text(text.as_bytes()).unwrap();
+    assert_eq!(read.to_text(), text);
+    assert_eq!(read.field("colour").unwrap().value, "green");
+    assert_eq!(
+        read.field("ports").unwrap().under,
+        "- name: greet\n  kind: in\n  type: text/plain\n"
+    );
+    assert_eq!(read.body(), "I keep the door.\n");
+}
+
+#[test]
+fn two_descriptions_that_differ_in_a_kept_field() {
+    let with = |colour: &str| {
+        Description::from_text(
+            format!("---\ncell: 1\nidentity: {IDENTITY}\nname: ada\ncolour: {colour}\n---\n")
+                .as_bytes(),
+        )
+        .unwrap()
+    };
+    let (green, blue) = (with("green"), with("blue"));
+    assert_eq!(
+        (green.identity(), green.name()),
+        (blue.identity(), blue.name())
+    );
+    assert_ne!(green, blue);
 }
 
 #[test]
@@ -103,12 +241,14 @@ fn two_cells_with_one_name() {
     let b = MemoryCell::make(MemoryHome::new(), "ada", secret(2)).unwrap();
     assert_eq!(a.name(), b.name());
     assert_ne!(a.identity(), b.identity());
-    assert_eq!(
-        a.description()
+    assert_ne!(a.description(), b.description());
+    let bare = |cell: &MemoryCell| {
+        cell.description()
             .to_text()
-            .replace(&a.identity().to_text(), "-"),
-        b.description()
-            .to_text()
-            .replace(&b.identity().to_text(), "-"),
-    );
+            .lines()
+            .filter(|line| !line.starts_with("identity: "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert_eq!(bare(&a), bare(&b));
 }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/conky-link", "crates/conky-cell"]
+members = ["crates/conky-link", "crates/conky-cell", "crates/conky-port"]
 
 [workspace.package]
 version = "0.0.0"

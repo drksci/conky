@@ -20,6 +20,7 @@
   - [6. The edge](/primitives/edge.md)
   - [The Rust core: the link](/primitives/link.md)
   - [The Rust core: the cell](/primitives/cell.md)
+  - [The Rust core: the port](/primitives/port.md)
 
 - **Examples**
   - [All examples](/examples/README.md)

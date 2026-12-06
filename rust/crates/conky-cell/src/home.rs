@@ -97,10 +97,10 @@ mod folder {
     use crate::{Description, Error, Result};
 
     const SECRET: &str = "secret";
-    const DESCRIPTION: &str = "description";
+    const DESCRIPTION: &str = "description.md";
 
     /// A home that is a folder the caller names, holding two files: `secret`, the secret as 64
-    /// lowercase hexadecimal characters and a line feed, and `description`, the description's
+    /// lowercase hexadecimal characters and a line feed, and `description.md`, the description's
     /// text form. On Unix `secret` is readable and writable by its owner only.
     #[derive(Clone)]
     pub struct FolderHome(PathBuf);

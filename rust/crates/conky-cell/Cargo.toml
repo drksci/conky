@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 conky-link = { path = "../conky-link", default-features = false }
 tokio = { version = "1.54.1", default-features = false, features = ["sync"] }
+saphyr = { version = "0.4.1", default-features = false }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 getrandom = "0.4.3"

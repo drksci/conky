@@ -1456,6 +1456,7 @@ Every idea and decision, with its rung or status and the rows that carry it. The
 | [0080-an-example-may-show-its-film](../decisions/0080-an-example-may-show-its-film.md) | accepted | - |
 | [0081-the-core-is-rebuilt-in-rust-layer-by-layer](../decisions/0081-the-core-is-rebuilt-in-rust-layer-by-layer.md) | accepted | [`part.core.rust`](#part.core.rust), [`law.vault.golden`](#law.vault.golden) |
 | [0082-a-cell-is-a-key-with-a-name-kept-at-home](../decisions/0082-a-cell-is-a-key-with-a-name-kept-at-home.md) | accepted | [`part.core.rust`](#part.core.rust) |
+| [0083-a-cell-declares-its-ports-in-its-description](../decisions/0083-a-cell-declares-its-ports-in-its-description.md) | accepted | [`part.core.rust`](#part.core.rust) |
 
 ### Unplaced
 
@@ -1463,6 +1464,7 @@ Found in the documents and fitting no row above.
 
 | Item | Where | Note |
 |---|---|---|
+| a cell declares its ports in its description | [0083-a-cell-declares-its-ports-in-its-description.md](../decisions/0083-a-cell-declares-its-ports-in-its-description.md) | The port, layer 2 of the Rust core, is a name, a kind and a type; a cell's board of ports is declared in the `ports` field of its description, which is a document in the form of a page, and held at the cell's edge. |
 | a cell shows the whole page | [0049-a-cell-shows-the-whole-page.md](../decisions/0049-a-cell-shows-the-whole-page.md) | Every page in a drawn trial is one cell with a header, panels in a fixed order and a footer of slots, and its connections run between sockets that carry one kind of signal each. |
 | a generated index for a notes application | [obsidian-view.md](../ideas/obsidian-view.md) | Derived data under R11. Nothing is designed beyond the idea. |
 | a look handed down by a space | [looks.md](../ideas/looks.md) | A page whose body is drawn against whichever page reads it, with views named from a fixed list. Nothing is built; a trial outside this repository comes first. |

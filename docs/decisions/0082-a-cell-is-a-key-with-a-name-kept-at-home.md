@@ -45,3 +45,7 @@ One crate is taken that the design did not list: `getrandom` 0.4.3, native targe
 - A cell is not found by its name, and nothing restarts a cell that stops. Two processes are not kept from starting one folder's cell at once. At most 32 admitted connections are held, and an admitted asker that never closes holds one; the meter's layer bounds this properly.
 - The folder home is not built for `wasm32-unknown-unknown`, and its use as a component is built but not run.
 - The forecast that tests this cut: layer 2 adds its ports under a label of its own and changes neither the description's form nor `conky/cell/1`. If it must, this layer is opened again first.
+
+## Replaced in part
+
+[Decision 0083](0083-a-cell-declares-its-ports-in-its-description.md) replaces the description's line form and the folder home's file name `description`: a description is a document in the form of a page and the file is `description.md`. The forecast above did not hold for the form, as this record said it would be tested, and the cell's spec was opened again.

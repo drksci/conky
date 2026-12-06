@@ -2,7 +2,7 @@
 mod common;
 
 use common::*;
-use conky_cell::{Cell, Error, FolderHome, Home, MemoryHome};
+use conky_cell::{Cell, Error, Fault, FolderHome, Home, MemoryHome};
 use conky_link::memory::MemoryEndpoint;
 
 type MemoryCell = Cell<MemoryEndpoint>;
@@ -66,14 +66,15 @@ fn made_in_a_folder() {
     use std::os::unix::fs::PermissionsExt;
     let scratch = Scratch::new("made-in-a-folder");
     let cell = MemoryCell::make_fresh(FolderHome::at(scratch.path()), "ada").unwrap();
-    assert_eq!(files(scratch.path()), ["description", "secret"]);
+    assert_eq!(files(scratch.path()), ["description.md", "secret"]);
     let mode = std::fs::metadata(scratch.path().join("secret"))
         .unwrap()
         .permissions()
         .mode();
     assert_eq!(mode & 0o777, 0o600);
-    let text = std::fs::read_to_string(scratch.path().join("description")).unwrap();
+    let text = std::fs::read_to_string(scratch.path().join("description.md")).unwrap();
     assert!(text.contains(&cell.identity().to_text()) && text.contains("name: ada\n"));
+    assert_eq!(text, cell.description().to_text());
     let secret = std::fs::read_to_string(scratch.path().join("secret")).unwrap();
     assert_eq!(secret.len(), 65);
     assert!(secret.ends_with('\n'));
@@ -120,7 +121,7 @@ fn a_home_that_already_holds_a_cell() {
     MemoryCell::make(memory.clone(), "ada", secret(1)).unwrap();
     let scratch = Scratch::new("holds-a-cell");
     MemoryCell::make(FolderHome::at(scratch.path()), "ada", secret(1)).unwrap();
-    let before: Vec<_> = ["secret", "description"]
+    let before: Vec<_> = ["secret", "description.md"]
         .map(|f| std::fs::read(scratch.path().join(f)).unwrap())
         .into();
     for result in [
@@ -133,7 +134,7 @@ fn a_home_that_already_holds_a_cell() {
         assert!(err.to_string().contains("another home"));
     }
     assert_eq!(MemoryCell::open(memory).unwrap().identity(), id(1));
-    let after: Vec<_> = ["secret", "description"]
+    let after: Vec<_> = ["secret", "description.md"]
         .map(|f| std::fs::read(scratch.path().join(f)).unwrap())
         .into();
     assert_eq!(before, after);
@@ -158,19 +159,19 @@ fn a_home_that_holds_no_cell() {
 fn a_home_that_holds_part_of_a_cell() {
     let scratch = Scratch::new("holds-part");
     MemoryCell::make(FolderHome::at(scratch.path()), "ada", secret(1)).unwrap();
-    std::fs::remove_file(scratch.path().join("description")).unwrap();
+    std::fs::remove_file(scratch.path().join("description.md")).unwrap();
     let err = MemoryCell::open(FolderHome::at(scratch.path())).unwrap_err();
     assert!(
         matches!(
             &err,
             Error::PartOfCell {
-                missing: "description",
+                missing: "description.md",
                 ..
             }
         ),
         "{err:?}"
     );
-    assert!(err.to_string().contains("description"));
+    assert!(err.to_string().contains("description.md"));
     // Part of a cell is not a home to make a cell in.
     let err = MemoryCell::make(FolderHome::at(scratch.path()), "bob", secret(2)).unwrap_err();
     assert!(matches!(err, Error::HomeHoldsCell { .. }), "{err:?}");
@@ -199,8 +200,8 @@ fn a_description_that_is_not_the_secrets() {
     let other = Scratch::new("not-the-secrets-other");
     MemoryCell::make(FolderHome::at(other.path()), "ada", secret(2)).unwrap();
     std::fs::copy(
-        other.path().join("description"),
-        scratch.path().join("description"),
+        other.path().join("description.md"),
+        scratch.path().join("description.md"),
     )
     .unwrap();
     let err = MemoryCell::open(FolderHome::at(scratch.path())).unwrap_err();
@@ -235,4 +236,48 @@ fn a_folder_that_cannot_be_written() {
     assert!(said.contains("could not be written"));
     assert!(said.contains("name a folder that can be written") && said.contains("memory home"));
     assert!(!home.holds_any().unwrap_or(false));
+}
+
+#[test]
+fn made_with_a_further_field_and_a_body() {
+    let scratch = Scratch::new("further-and-body");
+    let fields = "colour: green\nports:\n- name: greet\n  kind: in\n  type: text/plain\n";
+    let made = MemoryCell::make_with(
+        FolderHome::at(scratch.path()),
+        "ada",
+        secret(1),
+        fields,
+        "I keep the door.\n",
+    )
+    .unwrap();
+    let opened = MemoryCell::open(FolderHome::at(scratch.path())).unwrap();
+    assert_eq!(opened.description(), made.description());
+    assert_eq!(opened.description().field("colour").unwrap().value, "green");
+    assert_eq!(opened.description().body(), "I keep the door.\n");
+    let memory = MemoryHome::new();
+    let made = MemoryCell::make_with(memory.clone(), "ada", secret(1), fields, "").unwrap();
+    assert_eq!(
+        MemoryCell::open(memory).unwrap().description(),
+        made.description()
+    );
+}
+
+#[test]
+fn a_further_field_that_is_not_one() {
+    let long_body = format!("{}\n", "x".repeat(4096));
+    for (fields, body, expected) in [
+        ("name: bob\n", "", Fault::Reserved("name")),
+        ("cell: 2\n", "", Fault::Reserved("cell")),
+        ("identity: x\n", "", Fault::Reserved("identity")),
+        ("a: b\na: c\n", "", Fault::Twice("a".into())),
+        ("\ta: b\n", "", Fault::BadLine),
+        ("a: b", "", Fault::BadLine),
+        ("", "no line feed", Fault::BodyNotEnded),
+        ("", long_body.as_str(), Fault::TooLong),
+    ] {
+        let home = MemoryHome::new();
+        let err = MemoryCell::make_with(home.clone(), "ada", secret(1), fields, body).unwrap_err();
+        assert_eq!(err, Error::BadFurther(expected), "{fields:?}");
+        assert!(!home.holds_any().unwrap(), "{fields:?} wrote to the home");
+    }
 }

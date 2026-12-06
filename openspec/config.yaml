@@ -44,6 +44,10 @@ context: |
   its name. Tests that need Git or the Python reference are marked ignored and run once for
   a landing.
 
+  Documents: a layer's configuration and a cell's description of itself are documents in the form
+  of a page (frontmatter and a Markdown body), and a layer that needs a setting says which
+  document holds it.
+
   Prose is plain and direct: no hype, no first person plural, no em dashes, no rhetorical
   questions. Nothing internal is written here: no working notes, no account of who said
   what, no names of private projects.

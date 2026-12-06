@@ -1,71 +1,144 @@
-//! What a cell is: its identity and its name, in one text form a person can read.
+//! What a cell is: its identity and its name, and what the layers above declare of it, in one
+//! document in the form of a page that a person can read.
 
 use core::fmt;
 
 use conky_link::Identity;
 
-use crate::{Error, Result, error::Fault};
+use crate::{
+    Error, Result,
+    error::Fault,
+    frontmatter::{self, Field},
+};
 
 /// The most bytes a description's text form may hold.
 pub const LIMIT: usize = 4096;
 
-/// The first line of every description.
-const FIRST_LINE: &str = "cell: 1";
+/// The fields a description holds itself, which a layer above may not declare again.
+const OWN: [&str; 3] = ["cell", "identity", "name"];
 
-/// What a cell is: its identity and its name. It travels; where the cell runs does not appear in
-/// it.
+/// What a cell is. It travels; where the cell runs does not appear in it. It is a document in the
+/// form of a page: frontmatter between two `---` lines, then a Markdown body. The cell reads
+/// `cell`, `identity` and `name` and keeps every other field, and the body, as written.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Description {
+    text: String,
     identity: Identity,
     name: String,
+    /// Where the frontmatter ends in `text`, and where the body begins.
+    front_end: usize,
+    body_at: usize,
 }
 
 impl Description {
-    /// A description of the cell with this identity and name. The name is checked.
+    /// A description of the cell with this identity and name, with no further field and no body.
+    /// The name is checked.
     pub fn new(identity: Identity, name: impl Into<String>) -> Result<Self> {
-        let name = name.into();
-        check_name(&name)?;
-        Ok(Self { identity, name })
+        Self::with(identity, name, "", "")
     }
 
-    /// Reads the text form. Lines of fields it does not know are skipped.
+    /// A description with further fields, each a field line and the lines under it as a layer
+    /// above writes them, and a body. A further field named `cell`, `identity` or `name`, one
+    /// given twice, lines that are not fields, a body that does not end with a line feed and a
+    /// description of more than [`LIMIT`] bytes are refused.
+    pub fn with(
+        identity: Identity,
+        name: impl Into<String>,
+        fields: &str,
+        body: &str,
+    ) -> Result<Self> {
+        let name = name.into();
+        check_name(&name)?;
+        let refused = |fault| Error::BadFurther(fault);
+        for field in frontmatter::fields(fields).map_err(refused)? {
+            if let Some(own) = OWN.iter().find(|own| **own == field.name) {
+                return Err(refused(Fault::Reserved(own)));
+            }
+        }
+        frontmatter::validate(fields).map_err(refused)?;
+        if !body.is_empty() && !body.ends_with('\n') {
+            return Err(refused(Fault::BodyNotEnded));
+        }
+        let head = format!(
+            "---\ncell: 1\nidentity: {}\nname: {}\n{fields}---\n",
+            frontmatter::write_value(&identity.to_text()),
+            frontmatter::write_value(&name),
+        );
+        if head.len() + body.len() > LIMIT {
+            return Err(refused(Fault::TooLong));
+        }
+        Ok(Self {
+            front_end: head.len() - "---\n".len(),
+            body_at: head.len(),
+            text: head + body,
+            identity,
+            name,
+        })
+    }
+
+    /// Reads the text form. A field it does not know is kept, with the lines under it.
     pub fn from_text(text: &[u8]) -> Result<Self> {
         if text.len() > LIMIT {
             return Err(Error::TooLong { limit: LIMIT });
         }
         let text = core::str::from_utf8(text).map_err(|_| Error::BadDescription(Fault::NotText))?;
-        let mut lines = text.split_inclusive('\n');
-        if lines.next() != Some("cell: 1\n") {
-            return Err(Error::BadDescription(Fault::FirstLine));
+        let bad = Error::BadDescription;
+        let (front, body) = frontmatter::split(text).map_err(bad)?;
+        if !body.is_empty() && !body.ends_with('\n') {
+            return Err(bad(Fault::BodyNotEnded));
         }
-        let (mut identity, mut name) = (None, None);
-        for line in lines {
-            let line = line
-                .strip_suffix('\n')
-                .ok_or(Error::BadDescription(Fault::BadLine))?;
-            let (field, value) = line
-                .split_once(": ")
-                .filter(|(field, _)| is_field(field))
-                .ok_or(Error::BadDescription(Fault::BadLine))?;
-            match field {
-                "identity" => once(&mut identity, "identity", value)?,
-                "name" => once(&mut name, "name", value)?,
-                _ => {}
+        let fields = frontmatter::fields(front).map_err(bad)?;
+        match fields.first() {
+            Some(first) if first.name == "cell" && first.value == "1" && first.under.is_empty() => {
             }
+            _ => return Err(bad(Fault::FirstLine)),
         }
-        let identity = identity.ok_or(Error::BadDescription(Fault::Missing("identity")))?;
-        let name = name.ok_or(Error::BadDescription(Fault::Missing("name")))?;
-        let identity =
-            Identity::from_text(identity).map_err(|_| Error::BadDescription(Fault::Identity))?;
-        Self::new(identity, name)
+        let read = |field: &'static str| -> Result<String> {
+            let Field { value, under, .. } = fields
+                .iter()
+                .find(|f| f.name == field)
+                .ok_or(bad(Fault::Missing(field)))?;
+            if !under.is_empty() {
+                return Err(bad(Fault::UnderField(field)));
+            }
+            frontmatter::read_value(value).map_err(bad)
+        };
+        let identity = read("identity")?;
+        let name = read("name")?;
+        let identity = Identity::from_text(&identity).map_err(|_| bad(Fault::Identity))?;
+        check_name(&name)?;
+        frontmatter::validate(front).map_err(bad)?;
+        Ok(Self {
+            front_end: "---\n".len() + front.len(),
+            body_at: text.len() - body.len(),
+            text: text.to_owned(),
+            identity,
+            name,
+        })
     }
 
-    /// The text form: `cell: 1`, `identity: ...`, `name: ...`, each ended by a line feed.
+    /// The text form: the document, as written.
     pub fn to_text(&self) -> String {
-        format!(
-            "{FIRST_LINE}\nidentity: {}\nname: {}\n",
-            self.identity, self.name
-        )
+        self.text.clone()
+    }
+
+    /// The frontmatter lines, between the two `---` lines.
+    pub fn frontmatter(&self) -> &str {
+        &self.text["---\n".len()..self.front_end]
+    }
+
+    /// The body: Markdown text, empty or ended by a line feed.
+    pub fn body(&self) -> &str {
+        &self.text[self.body_at..]
+    }
+
+    /// A field of the frontmatter by its name, as written, or `None` when there is none.
+    pub fn field(&self, name: &str) -> Option<Field<'_>> {
+        // The text was checked when the description was made or read.
+        frontmatter::fields(self.frontmatter())
+            .ok()?
+            .into_iter()
+            .find(|field| field.name == name)
     }
 
     /// Who the cell is.
@@ -83,17 +156,6 @@ impl fmt::Display for Description {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} ({})", self.name, self.identity)
     }
-}
-
-fn is_field(field: &str) -> bool {
-    !field.is_empty() && field.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')
-}
-
-fn once<'a>(slot: &mut Option<&'a str>, field: &'static str, value: &'a str) -> Result<()> {
-    if slot.replace(value).is_some() {
-        return Err(Error::BadDescription(Fault::Twice(field)));
-    }
-    Ok(())
 }
 
 /// A name is 1 to 64 characters with no control character and no space at its start or end.

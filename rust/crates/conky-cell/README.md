@@ -1,6 +1,6 @@
 # conky-cell
 
-The cell: one keyed, named thing with a life of its own, kept in a home and able to say what it is. Layer 1 of the Rust core. See `docs/primitives/cell.md`, the requirements in `openspec/specs/cell/spec.md`, and decision 0082.
+The cell: one keyed, named thing with a life of its own, kept in a home and able to say what it is. Layer 1 of the Rust core. See `docs/primitives/cell.md`, the requirements in `openspec/specs/cell/spec.md`, and decisions 0082 and 0083. The description is a document in the form of a page, and all frontmatter is read and written in one module, `conky_cell::frontmatter` (reading is `saphyr` 0.4.1).
 
 ```bash
 cd rust
@@ -18,9 +18,19 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | Where it runs is not in what it is | `where_it_runs_is_not_in_what_it_is` | suite |
 | A name that is not one | `a_name_that_is_not_one` | `description.rs` |
 | Two cells with one name | `two_cells_with_one_name` | `description.rs` |
-| A description is written and read back | `a_description_is_written_and_read_back` (the exact text of the spec) | `description.rs` |
+| A description is written and read back | `a_description_is_written_and_read_back` (the exact five lines of the spec) | `description.rs` |
+| A description with a body | `a_description_with_a_body` | `description.rs` |
 | A field from a later layer | `a_field_from_a_later_layer` | `description.rs` |
 | Text that is not a description | `text_that_is_not_a_description` (matches the `Fault` variant of each case) | `description.rs` |
+| Text that is not a page | `text_that_is_not_a_page` | `description.rs` |
+| A frontmatter line that is not one | `a_frontmatter_line_that_is_not_one` | `description.rs` |
+| A value that needs quotes | `a_value_that_needs_quotes` | `description.rs` |
+| An identity that starts with a digit | `an_identity_that_starts_with_a_digit` | `description.rs` |
+| A plain value that should have been quoted | `a_plain_value_that_should_have_been_quoted` | `description.rs` |
+| The same bytes come back | `the_same_bytes_come_back` | `description.rs` |
+| Two descriptions that differ in a kept field | `two_descriptions_that_differ_in_a_kept_field` | `description.rs` |
+| Made with a further field and a body | `made_with_a_further_field_and_a_body` | `homes.rs` |
+| A further field that is not one | `a_further_field_that_is_not_one` | `homes.rs` |
 | Two homes side by side | `two_homes_side_by_side` | `homes.rs` |
 | Made in a folder | `made_in_a_folder` (Unix: files, mode `0600`, contents) | `homes.rs` |
 | Opened from its home | `opened_from_its_home` (memory and folder, one process), `opened_and_started_again_in_another_process` (a second process) | `homes.rs`, `network.rs` |
@@ -33,6 +43,13 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | Started again in another process | `opened_and_started_again_in_another_process` | `network.rs` |
 | A stopped cell answers nobody | `a_stopped_cell_answers_nobody` | suite |
 | Started twice | `started_twice` | suite |
+| Stopped while starting | `stopped_while_starting` (an opening that waits on a signal the test holds) | suite |
+| A registered label is answered | `a_registered_label_is_answered` | suite |
+| A label nobody registered | `a_label_nobody_registered` | suite |
+| A label that cannot be registered | `a_label_that_cannot_be_registered` | suite |
+| Stopping ends what a label holds | `stopping_ends_what_a_label_holds` | suite |
+| Dialled from a running cell | `dialled_from_a_running_cell` | suite |
+| Dialled from a stopped cell | `dialled_from_a_stopped_cell` | suite |
 | Stopped twice | `stopped_twice` | suite |
 | A life that is driven | `a_life_that_is_driven`, and on a multi-thread runtime `the_life_can_be_spawned_on_many_threads` | suite |
 | A life that nobody drives | `a_life_that_nobody_drives` | suite |
@@ -53,3 +70,5 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | Every error says what to do next | each refusal test above asserts the error variant and, for the scenarios that name one, the words of what to do | the files above |
 
 Other tests: `the_link_carries_the_question` walks the question on the link alone before the cell stands on it; `an_opened_endpoint_must_be_the_cells`, `a_failed_open_leaves_the_cell_stopped`, `nothing_but_the_label_is_answered`, `asking_from_a_cell_that_is_not_running`, `a_secret_file_that_is_not_one` and `made_with_a_fresh_secret_each_time` hold behaviour the spec does not name.
+
+The result of a first check with the reference (task 1.1 of the port change): a description with a `ports` field and a body, written by this crate's rule, was read by `conky.page.parse`. `identity`, `name` and each port's `name`, `kind` and `type` came back as text, and the values `'true'`, `'7 of 9'`, `'it''s: me'` and `'wasi:http/handler@0.2.0'` came back as the text inside the quotes.
