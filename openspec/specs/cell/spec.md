@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-cell-layer. Update Purpose after archive.
+The cell is the unit that sits on the link: one keyed, named thing with a life of its own. Its description travels and its secret stays in its home, it can be stopped and started again with the same identity, and it answers one question, describe yourself. Every entity in the runtime is a cell, and the layers above give it ports, plugs, walls and what it holds.
 
 ## Requirements
 
