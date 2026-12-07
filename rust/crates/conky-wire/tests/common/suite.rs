@@ -895,6 +895,39 @@ pub async fn refused_at_a_wall<B: Body>(body: &B) {
     stop::<B>(&dst, dst_life).await;
 }
 
+pub async fn refused_by_a_room<B: Body>(body: &B) {
+    let directory = Directory::new();
+    let (to, mut events) = channel();
+    let src = source::<B>(1, "src");
+    let src_life = serving(body, &src, &[], Answerers::new()).await;
+    let dst = taker::<B>(2, "dst");
+    let dst_life = serving(
+        body,
+        &dst,
+        &[1],
+        refusing::<B>("take", id(2), 1, Reason::Room, &to),
+    )
+    .await;
+    directory.note(&*dst);
+    plug(&*src, "news", &plug_to(2, "take")).unwrap();
+    let (mut sender, _) = wire_of(&*src, &directory.settings(lookups())).await;
+    sender.send(Message::new(b"a".to_vec())).await.unwrap();
+    assert!(matches!(next(&mut events).await, Event::Got(_)));
+    let err = sender.finish(patience()).await.unwrap_err();
+    let Error::Refused { reason, .. } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, Reason::Room);
+    let line = err.to_string();
+    assert!(!line.contains('\n') && line.contains("`room`"));
+    assert!(
+        line.contains("the program half of the receiving cell refused the message or was stopped")
+    );
+    assert!(line.contains("read the report of the cell that started it"));
+    stop::<B>(&src, src_life).await;
+    stop::<B>(&dst, dst_life).await;
+}
+
 pub async fn refused_after_a_message<B: Body>(body: &B) {
     let directory = Directory::new();
     let (to, mut events) = channel();

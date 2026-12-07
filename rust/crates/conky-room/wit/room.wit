@@ -1,0 +1,26 @@
+package conky:room@0.1.0;
+
+/// What a program half reaches: its own cell's board, and nothing else.
+interface board {
+  /// One hop of a message, from one plug to the next, each written `<identity>/<port>`.
+  record hop {
+    %from: string,
+    to: string,
+  }
+
+  /// The cell's description as it is now, in its text form.
+  describe: func() -> string;
+
+  /// Sends `body` as one message on the output `port`, to where its plug names,
+  /// and waits until the far end has read it.
+  send: func(port: string, body: list<u8>) -> result<_, string>;
+}
+
+/// A cell's program half.
+world cell {
+  import board;
+  use board.{hop};
+
+  /// A message reached the input `port`, with the hops it took, first first.
+  export take: func(port: string, body: list<u8>, hops: list<hop>) -> result<_, string>;
+}

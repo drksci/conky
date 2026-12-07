@@ -50,6 +50,7 @@ suite!(
     an_empty_wall_port,
     refused_at_a_wall,
     refused_after_a_message,
+    refused_by_a_room,
     done_held_back_then_written,
     done_held_back_then_refused,
     the_exit_test,
