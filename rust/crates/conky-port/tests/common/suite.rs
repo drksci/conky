@@ -205,6 +205,19 @@ pub async fn a_stream_is_opened_and_answered<B: Body>(body: &B) {
     an_answerer_for_a_declared_input(body).await;
 }
 
+pub async fn a_bare_endpoint_opens_a_port<B: Body>(body: &B) {
+    let log = Log::default();
+    let (cell, life) = greeter(body, 1, &[2], &log).await;
+    // `asker` is an endpoint of the link and no cell: it names the type itself.
+    let asker = plain(body, 2, Settings::new()).await;
+    let mut opened = open_greet::<B>(&asker, &cell, "greet", TEXT).await.unwrap();
+    opened.stream.finish().await.unwrap();
+    assert_eq!(opened.stream.read_to_end().await.unwrap(), b"hi");
+    assert_eq!(seen(&log)[0].opener, id(2));
+    opened.connection.close().await;
+    stop::<B>(&cell, life).await;
+}
+
 pub async fn an_opener_that_does_not_wait<B: Body>(body: &B) {
     let log = Log::default();
     let (cell, life) = greeter(body, 1, &[2], &log).await;

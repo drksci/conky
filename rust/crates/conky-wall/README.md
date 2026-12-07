@@ -41,15 +41,26 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | The report of a crossing that cannot go on | `the_report_of_a_crossing_that_cannot_go_on` | suite |
 | Two walls deep | `two_walls_deep` | suite |
 | Refused at the inner wall | `refused_at_the_inner_wall` | suite |
-| A finish through two walls | `two_walls_deep` (the finish is asserted) | suite |
-| A finish refused further in | `refused_at_the_inner_wall` (`out`'s finish gives `wall`) | suite |
+| A finish through two walls | `a_finish_through_two_walls` | suite |
+| A finish refused further in | `a_finish_refused_further_in` | suite |
 | The inner holder cannot be skipped | `the_inner_holder_cannot_be_skipped` | suite |
 | The exit test | `the_exit_test` (memory body) | suite, `memory.rs` |
 | The exit test across the link | `the_exit_test_across_the_link` (network body, loopback) | `network.rs` |
 | The browser target | `cargo check -p conky-wall --target wasm32-unknown-unknown`, in `scripts/check` |  |
 | The component target | `cargo check -p conky-wall --target wasm32-wasip2`, in `scripts/check` |  |
-| No network library is brought in | `the `cargo tree -p conky-wall -e features,normal` check, to be added to `scripts/check`` (task 9.1) |  |
+| No network library is brought in | the `cargo tree -p conky-wall -e features,normal` check in `scripts/check` |  |
 | An error about a wall port | `an_error_about_a_wall_port` (also the error about an answerer for a wall port, in an_answerer_offered_for_a_wall_port) | suite |
+
+Paths the scenarios do not name, held in the same suite on both bodies:
+
+| Path | Test |
+|---|---|
+| `Why::NotSent`: the far cell stops after it admitted the wall, and the next message cannot be sent on | `a_far_cell_that_closes_after_admission` |
+| `Why::NotFinished`: the far cell refuses the stream at its end | `a_far_cell_that_refuses_at_the_end` |
+| The `hops` refusal: a message that reaches the wall with 16 hops | `a_message_at_sixteen_hops_at_a_wall` |
+| `Onward::within`: a deadline ends a finish that the far cell leaves unanswered | `a_deadline_from_onward_ends_a_finish` |
+
+`cross` sets no deadline on receive or send by default: `Onward::new` gives a deadline that never comes, and only the open and the finish on use `Onward::within` at all. An admitted opener can therefore hold a wall stream open, and the wire on with it, for as long as it likes, until the meter (layer 7) bounds it.
 
 The scenarios of the wire that this change widens (a wire from and to a wall port, an empty wall port, a receiving end that refuses) are held in `conky-wire`; its README says which. The scenarios of the link, the cell, the port and the plug that it widens are held in their crates.
 

@@ -1,4 +1,4 @@
-use conky_link::Error as LinkError;
+use conky_link::{Connection, Error as LinkError, StreamReader, StreamWriter};
 use conky_port::{Error as PortError, Reason as PortReason};
 use conky_wall::{Error, Refusal, Why, hold};
 use conky_wire::{Hop, Reason};
@@ -28,7 +28,21 @@ impl<'a, B: Body> Gate<'a, B> {
     }
 
     async fn with(body: &'a B, room_running: bool) -> Self {
+        Self::beyond(body, Duration::from_secs(10), |room, to| {
+            room_running.then(|| taker("take", room.identity(), to))
+        })
+        .await
+    }
+
+    /// The same shape, with the wall waiting `wait` for each open and finish on, and `room`
+    /// answered as `answers` says, or not running when it gives none.
+    async fn beyond(
+        body: &'a B,
+        wait: Duration,
+        answers: impl FnOnce(&Node<B>, &UnboundedSender<Event>) -> Option<Answerers<B::E>>,
+    ) -> Self {
         let mut world = World::new(body);
+        world.wait = wait;
         let (to, events) = channel();
         let (out, hall, room, other) = (
             made::<B>(OUT, "out"),
@@ -46,8 +60,7 @@ impl<'a, B: Body> Gate<'a, B> {
         world.run(&out, None, Answerers::new()).await;
         world.run(&other, None, Answerers::new()).await;
         let hall_reports = world.run(&hall, None, Answerers::new()).await;
-        if room_running {
-            let answerers = taker("take", room.identity(), &to);
+        if let Some(answerers) = answers(&room, &to) {
             world.run(&room, Some(&hall), answerers).await;
         }
         Self {
@@ -635,5 +648,206 @@ pub async fn the_exit_test<B: Body>(body: &B) {
         (reports[0].port.as_str(), reports[0].opener, &reports[0].why),
         ("door", id(OTHER), &Why::NotAdmitted)
     );
+    gate.stop().await;
+}
+
+// A finish says what lies beyond every wall, and where it cannot say so, the wall reports.
+
+pub async fn a_finish_through_two_walls<B: Body>(body: &B) {
+    let mut deep = Deep::new(body, &[HALL]).await;
+    let sent = deep.world.send(&deep.out, "news", &[b"a"]).await;
+    assert_eq!(sent, Ok(Ok(())));
+    let got = message(&mut deep.events).await;
+    assert_eq!((got.body(), got.hops().len()), (&b"a"[..], 3));
+    assert_eq!(next(&mut deep.events).await, Event::End);
+    assert!(deep.hall_reports.lock().unwrap().is_empty());
+    assert!(deep.wing_reports.lock().unwrap().is_empty());
+    deep.world.stop().await;
+}
+
+pub async fn a_finish_refused_further_in<B: Body>(body: &B) {
+    let deep = Deep::new(body, &[]).await;
+    let sent = deep.world.send(&deep.out, "news", &[b"a"]).await.unwrap();
+    let Err(conky_wire::Error::Refused { reason, .. }) = sent else {
+        panic!("{sent:?}");
+    };
+    assert_eq!(reason, Reason::Wall);
+    let reports = deep.hall_reports.lock().unwrap().clone();
+    let [refusal] = &reports[..] else {
+        panic!("{reports:?}");
+    };
+    let Why::NotOpened(PortError::Refused { reason, .. }) = &refusal.why else {
+        panic!("{:?}", refusal.why);
+    };
+    assert_eq!(*reason, PortReason::Admit);
+    assert_eq!(refusal.tried, Some(plug_to(WING, "door")));
+    deep.world.stop().await;
+}
+
+// Paths the scenarios do not name: what lies beyond fails after it admitted the wall.
+
+/// An answerer for `take` that tells `to` the stream is admitted, and holds it for a while.
+fn admitting_only<E: Endpoint>(own: Identity, to: &UnboundedSender<Event>) -> Answerers<E> {
+    let to = to.clone();
+    Answerers::new().at("take", move |incoming| {
+        let to = to.clone();
+        async move {
+            let _receiver = Receiver::new(incoming, own);
+            let _ = to.send(Event::End);
+            tokio::time::sleep(Duration::from_millis(700)).await;
+        }
+    })
+}
+
+/// An answerer for `take` that takes one message, and then refuses the stream before the end.
+fn refusing_at_the_end<E: Endpoint>(own: Identity, to: &UnboundedSender<Event>) -> Answerers<E> {
+    let to = to.clone();
+    Answerers::new().at("take", move |incoming| {
+        let to = to.clone();
+        async move {
+            let mut receiver = Receiver::new(incoming, own);
+            if let Ok(Some(message)) = receiver.receive().await {
+                let _ = to.send(Event::Got(message));
+            }
+            let _ = receiver
+                .refuse_with(Reason::Route, "refused at the end")
+                .await;
+        }
+    })
+}
+
+/// An answerer for `take` that reads every message, and then does not answer for a while.
+fn stalling<E: Endpoint>(own: Identity, to: &UnboundedSender<Event>) -> Answerers<E> {
+    let to = to.clone();
+    Answerers::new().at("take", move |incoming| {
+        let to = to.clone();
+        async move {
+            let mut receiver = Receiver::new(incoming, own).holding_done();
+            while let Ok(Some(message)) = receiver.receive().await {
+                let _ = to.send(Event::Got(message));
+            }
+            tokio::time::sleep(Duration::from_millis(700)).await;
+        }
+    })
+}
+
+pub async fn a_far_cell_that_closes_after_admission<B: Body>(body: &B) {
+    let mut gate = Gate::beyond(body, Duration::from_secs(10), |room, to| {
+        Some(admitting_only(room.identity(), to))
+    })
+    .await;
+    let Wired::Open(mut sender, _) =
+        conky_wire::open(&*gate.out, "news", &gate.world.settings(), patience())
+            .await
+            .unwrap()
+    else {
+        panic!("the wall port was not opened");
+    };
+    // The wall opened the wire on at once, and the far cell then stops.
+    assert_eq!(next(&mut gate.events).await, Event::End);
+    gate.room.stop().await;
+    let _ = sender.send(Message::new(b"a".to_vec())).await;
+    let finished = sender.finish(patience()).await;
+    let Err(WireError::Refused { reason, .. }) = finished else {
+        panic!("{finished:?}");
+    };
+    assert_eq!(reason, Reason::Wall);
+    let reports = gate.hall_reports.lock().unwrap().clone();
+    let [refusal] = &reports[..] else {
+        panic!("{reports:?}");
+    };
+    assert_eq!(refusal.opener, id(OUT));
+    assert_eq!(refusal.tried, Some(plug_to(ROOM, "take")));
+    let Why::NotSent(_) = &refusal.why else {
+        panic!("{:?}", refusal.why);
+    };
+    let line = refusal.to_string();
+    assert!(!line.contains('\n') && line.contains("could not be sent on"));
+    gate.stop().await;
+}
+
+pub async fn a_far_cell_that_refuses_at_the_end<B: Body>(body: &B) {
+    let mut gate = Gate::beyond(body, Duration::from_secs(10), |room, to| {
+        Some(refusing_at_the_end(room.identity(), to))
+    })
+    .await;
+    let sent = gate.send(&gate.out, &[b"a"]).await.unwrap();
+    let Err(WireError::Refused { reason, .. }) = sent else {
+        panic!("{sent:?}");
+    };
+    assert_eq!(reason, Reason::Wall);
+    assert_eq!(message(&mut gate.events).await.body(), b"a");
+    let reports = gate.hall_reports.lock().unwrap().clone();
+    let [refusal] = &reports[..] else {
+        panic!("{reports:?}");
+    };
+    assert_eq!(refusal.tried, Some(plug_to(ROOM, "take")));
+    let Why::NotFinished(_) = &refusal.why else {
+        panic!("{:?}", refusal.why);
+    };
+    let line = refusal.to_string();
+    assert!(!line.contains('\n') && line.contains("could not finish the wire on"));
+    gate.stop().await;
+}
+
+pub async fn a_message_at_sixteen_hops_at_a_wall<B: Body>(body: &B) {
+    let mut gate = Gate::new(body).await;
+    let addresses = gate.world.dial_of(HALL);
+    let mut opened = conky_port::open_from(
+        &*gate.out,
+        "news",
+        dial_to(HALL, &addresses),
+        "door",
+        patience(),
+    )
+    .await
+    .unwrap();
+    // Fifteen hops of the opener's claim and the one the opener's own wire adds make sixteen.
+    let early = format!("{} {}\n", plug_to(OTHER, "news"), plug_to(NOOK, "take")).repeat(15);
+    let last = format!("{} {}\n", plug_to(OUT, "news"), plug_to(HALL, "door"));
+    let frame = format!("message 16 1\n{early}{last}a");
+    opened.stream.write(frame.as_bytes()).await.unwrap();
+    opened.stream.finish().await.unwrap();
+    let said = String::from_utf8(opened.stream.read_to_end().await.unwrap()).unwrap();
+    assert_eq!(said, "refused: hops\n");
+    opened.connection.close().await;
+    // No message went on.
+    while let Ok(event) = gate.events.try_recv() {
+        assert!(!matches!(event, Event::Got(_)), "{event:?}");
+    }
+    let reports = gate.hall_reports.lock().unwrap().clone();
+    let [refusal] = &reports[..] else {
+        panic!("{reports:?}");
+    };
+    assert_eq!(refusal.tried, Some(plug_to(ROOM, "take")));
+    assert_eq!(refusal.why.reason(), "hops");
+    let Why::NotSent(WireError::TooManyHops { output }) = &refusal.why else {
+        panic!("{:?}", refusal.why);
+    };
+    assert_eq!(output, "door");
+    gate.stop().await;
+}
+
+pub async fn a_deadline_from_onward_ends_a_finish<B: Body>(body: &B) {
+    let mut gate = Gate::beyond(body, Duration::from_millis(300), |room, to| {
+        Some(stalling(room.identity(), to))
+    })
+    .await;
+    let started = std::time::Instant::now();
+    let sent = gate.send(&gate.out, &[b"a"]).await.unwrap();
+    let Err(WireError::Refused { reason, .. }) = sent else {
+        panic!("{sent:?}");
+    };
+    assert_eq!(reason, Reason::Wall);
+    // The wall gave up at its own deadline, long before the opener's.
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert_eq!(message(&mut gate.events).await.body(), b"a");
+    let reports = gate.hall_reports.lock().unwrap().clone();
+    let [refusal] = &reports[..] else {
+        panic!("{reports:?}");
+    };
+    let Why::NotFinished(_) = &refusal.why else {
+        panic!("{:?}", refusal.why);
+    };
     gate.stop().await;
 }

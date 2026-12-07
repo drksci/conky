@@ -68,7 +68,7 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | Opening from a port that is not an output | `opening_from_a_port_that_is_not_an_output` (no address is given, so a dial would fail differently; the error lists the outputs and slots) | suite |
 | An output of another type | `an_output_of_another_type` | suite |
 | Opening from a stopped cell | `opening_from_a_stopped_cell` | suite |
-| A bare endpoint opens a port | `a_stream_is_opened_and_answered` | suite |
+| A bare endpoint opens a port | `a_bare_endpoint_opens_a_port` | suite |
 | A stalled opener and a second one | `a_stalled_opener_and_a_second_one` | `memory.rs` |
 | Two streams on one connection | `two_streams_on_one_connection` | suite |
 | Cut in the middle of a port's stream | `cut_in_the_middle_of_a_ports_stream` | `memory.rs` |

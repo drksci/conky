@@ -22,6 +22,7 @@ suite!(
     an_answerer_for_a_port_the_board_does_not_declare,
     an_input_with_no_answerer,
     a_stream_is_opened_and_answered,
+    a_bare_endpoint_opens_a_port,
     an_opener_that_does_not_wait,
     the_same_exchange_over_both_bodies,
     a_megabyte_through_a_port,

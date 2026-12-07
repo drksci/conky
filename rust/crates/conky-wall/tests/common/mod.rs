@@ -222,6 +222,8 @@ pub struct World<'a, B: Body> {
     body: &'a B,
     directory: Arc<Mutex<HashMap<Identity, Vec<Address>>>>,
     running: Vec<Running<B>>,
+    /// How long the wall waits for each open and each finish on: the source of its deadlines.
+    pub wait: Duration,
 }
 
 impl<'a, B: Body> World<'a, B> {
@@ -230,6 +232,7 @@ impl<'a, B: Body> World<'a, B> {
             body,
             directory: Arc::default(),
             running: Vec::new(),
+            wait: Duration::from_secs(10),
         }
     }
 
@@ -260,6 +263,7 @@ impl<'a, B: Body> World<'a, B> {
             kept.lock().unwrap().push(refusal.clone());
         });
         let body = self.body;
+        let wait = self.wait;
         let holder: Option<Description> = holder.map(|holder| holder.description());
         let life = conky_wall::start(
             cell,
@@ -267,7 +271,7 @@ impl<'a, B: Body> World<'a, B> {
             LinkSettings::new(),
             async |secret: &Secret, settings: LinkSettings| body.open(secret, settings).await,
             answerers,
-            Onward::new(self.settings()).within(patience),
+            Onward::new(self.settings()).within(move || tokio::time::sleep(wait)),
             Some(report),
         )
         .await?;
