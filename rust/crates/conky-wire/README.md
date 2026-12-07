@@ -50,6 +50,12 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | The browser target | `cargo check -p conky-wire --target wasm32-unknown-unknown`, in `scripts/check` | |
 | The component target | `cargo check -p conky-wire --target wasm32-wasip2`, in `scripts/check` | |
 | No network library is brought in | the `cargo tree -p conky-wire -e features,normal` check in `scripts/check` | |
+| A wire from a wall port | `a_wire_from_a_wall_port` | suite |
+| A wire to a wall port | `a_wire_to_a_wall_port` | suite |
+| An empty wall port | `an_empty_wall_port` (also the error about a port that is neither, which lists the wall ports) | suite |
+| Refused at a wall | `refused_at_a_wall` | suite |
+| Refused after a message | `refused_after_a_message` (nothing more is read) | suite |
+| Done held back, then written or refused | `done_held_back_then_written`, `done_held_back_then_refused` (`Receiver::holding_done`, which the wall uses so that its opener is told `done` only when the wire on has been finished) | suite |
 | An error about an output | `an_error_about_an_output` (also the default said in one line, for an output) | suite |
 | A refusal said in one line | `a_refusal_said_in_one_line` | suite |
 

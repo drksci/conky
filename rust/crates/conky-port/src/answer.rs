@@ -76,6 +76,13 @@ impl<E: Endpoint> Answerers<E> {
     }
 }
 
+impl<E: Endpoint> Answerers<E> {
+    /// The ports an answerer is set for, in the order they were set.
+    pub fn ports(&self) -> impl Iterator<Item = &str> {
+        self.list.iter().map(|(port, _)| port.as_str())
+    }
+}
+
 impl<E: Endpoint> Default for Answerers<E> {
     fn default() -> Self {
         Self::new()

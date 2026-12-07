@@ -1,0 +1,22 @@
+[package]
+name = "conky-wall"
+description = "The wall: a cell holds cells, and every crossing of its wall goes through a socket on its board, where the holder's list lets it through and the holder passes it on with a hop."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+conky-cell = { path = "../conky-cell" }
+conky-link = { path = "../conky-link", default-features = false }
+conky-plug = { path = "../conky-plug" }
+conky-port = { path = "../conky-port" }
+conky-wire = { path = "../conky-wire" }
+
+[dev-dependencies]
+conky-link = { path = "../conky-link" }
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "macros", "time", "sync", "test-util"] }

@@ -437,3 +437,76 @@ pub fn holding<B: Body>(port: &str, own: Identity, to: &UnboundedSender<Event>) 
         hold_after_one(incoming, own, to.clone())
     })
 }
+
+/// Takes each stream as a wire, reports `after` whole messages, and then refuses the stream with
+/// `reason`.
+async fn refuse_after<S: Stream>(
+    incoming: Incoming<S>,
+    own: Identity,
+    after: usize,
+    reason: conky_wire::Reason,
+    to: UnboundedSender<Event>,
+) {
+    let mut receiver = Receiver::new(incoming, own);
+    for _ in 0..after {
+        match receiver.receive().await {
+            Ok(Some(message)) => {
+                let _ = to.send(Event::Got(message));
+            }
+            _ => return,
+        }
+    }
+    let error = receiver.refuse_with(reason, "the test refuses").await;
+    let _ = to.send(Event::Failed(error));
+    // Whatever the opener sent is read to the end, so that the stream is not dropped unread.
+    let _ = receiver.receive().await;
+}
+
+/// An answerer for `port` that refuses each stream with `reason` after `after` whole messages.
+pub fn refusing<B: Body>(
+    port: &str,
+    own: Identity,
+    after: usize,
+    reason: conky_wire::Reason,
+    to: &UnboundedSender<Event>,
+) -> Answerers<B::E> {
+    let to = to.clone();
+    Answerers::new().at(port, move |incoming| {
+        refuse_after(incoming, own, after, reason, to.clone())
+    })
+}
+
+/// Takes each stream as a wire that holds `done` back, reads to the end, and then either writes
+/// `done` or refuses with `reason`.
+async fn end_then<S: Stream>(
+    incoming: Incoming<S>,
+    own: Identity,
+    refuse: Option<conky_wire::Reason>,
+    to: UnboundedSender<Event>,
+) {
+    let mut receiver = Receiver::new(incoming, own).holding_done();
+    while let Ok(Some(message)) = receiver.receive().await {
+        let _ = to.send(Event::Got(message));
+    }
+    let _ = to.send(Event::End);
+    match refuse {
+        None => receiver.done().await,
+        Some(reason) => {
+            let _ = receiver.refuse_with(reason, "the test refuses").await;
+        }
+    }
+}
+
+/// An answerer for `port` that holds `done` back until it has read to the end, and then writes
+/// it, or refuses with `refuse`.
+pub fn ending<B: Body>(
+    port: &str,
+    own: Identity,
+    refuse: Option<conky_wire::Reason>,
+    to: &UnboundedSender<Event>,
+) -> Answerers<B::E> {
+    let to = to.clone();
+    Answerers::new().at(port, move |incoming| {
+        end_then(incoming, own, refuse, to.clone())
+    })
+}

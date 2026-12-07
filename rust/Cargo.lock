@@ -311,6 +311,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "conky-wall"
+version = "0.0.0"
+dependencies = [
+ "conky-cell",
+ "conky-link",
+ "conky-plug",
+ "conky-port",
+ "conky-wire",
+ "tokio",
+]
+
+[[package]]
 name = "conky-wire"
 version = "0.0.0"
 dependencies = [

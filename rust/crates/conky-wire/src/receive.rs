@@ -15,6 +15,8 @@ enum State {
     Reading,
     /// The opener finished after a whole message, and `done` was written.
     Ended,
+    /// The opener finished after a whole message, and `done` is held back for the answerer.
+    Finished,
     /// A frame was refused or the link failed, and the error is given again to each later call.
     Over(Error),
 }
@@ -32,6 +34,8 @@ pub struct Receiver<S: Stream> {
     opener: Identity,
     /// The identity of the cell this end belongs to.
     own: Identity,
+    /// Whether `done` is held back at the end, for the answerer to write or to refuse.
+    holding: bool,
     state: State,
 }
 
@@ -46,7 +50,30 @@ impl<S: Stream> Receiver<S> {
             port: incoming.port,
             opener: incoming.opener,
             own: identity,
+            holding: false,
             state: State::Reading,
+        }
+    }
+
+    /// Holds back `done` at the end of the stream: [`receive`](Self::receive) gives `None` when
+    /// the opener finished, and writes nothing. The answerer then writes `done` with
+    /// [`done`](Self::done), or refuses the stream with [`refuse_with`](Self::refuse_with), so
+    /// that what the opener's finish says is what the answerer decided once it had passed every
+    /// message on.
+    #[must_use]
+    pub fn holding_done(mut self) -> Self {
+        self.holding = true;
+        self
+    }
+
+    /// Writes `done` and finishes the writing side, after the end of a stream whose `done` was
+    /// held back with [`holding_done`](Self::holding_done). Nothing is written at any other time.
+    pub async fn done(&mut self) {
+        if matches!(self.state, State::Finished) {
+            // The opener may have gone as it was told `done`; nothing more is to be said.
+            let _ = self.writer.write(b"done\n").await;
+            let _ = self.writer.finish().await;
+            self.state = State::Ended;
         }
     }
 
@@ -59,7 +86,7 @@ impl<S: Stream> Receiver<S> {
     /// The call is not to be dropped half way: bytes it has read are not given back.
     pub async fn receive(&mut self) -> Result<Option<Message>> {
         match &self.state {
-            State::Ended => return Ok(None),
+            State::Ended | State::Finished => return Ok(None),
             State::Over(e) => return Err(e.clone()),
             State::Reading => {}
         }
@@ -69,10 +96,10 @@ impl<S: Stream> Receiver<S> {
                 Err(detail) => Err(self.refuse(Reason::Route, detail).await),
             },
             Ok(None) => {
-                // The opener may have gone as it was told `done`; nothing more is to be said.
-                let _ = self.writer.write(b"done\n").await;
-                let _ = self.writer.finish().await;
-                self.state = State::Ended;
+                self.state = State::Finished;
+                if !self.holding {
+                    self.done().await;
+                }
                 Ok(None)
             }
             Err(Fault::Refuse(reason, detail)) => Err(self.refuse(reason, detail).await),
@@ -81,6 +108,22 @@ impl<S: Stream> Receiver<S> {
                 self.state = State::Over(error.clone());
                 Err(error)
             }
+        }
+    }
+
+    /// Refuses the stream with a reason of the answerer's own, before any message or after a
+    /// whole one: `refused: <reason>` is written, the writing side is finished, and nothing more
+    /// is read. The error gives the reason and `detail`, and so does each later call of
+    /// [`receive`](Self::receive). A stream already over, or already ended by `done`, is not
+    /// written to again; one whose `done` is held back may still be refused.
+    pub async fn refuse_with(&mut self, reason: Reason, detail: impl Into<String>) -> Error {
+        match &self.state {
+            State::Over(e) => e.clone(),
+            State::Ended => Error::Refused {
+                reason,
+                detail: detail.into(),
+            },
+            State::Reading | State::Finished => self.refuse(reason, detail.into()).await,
         }
     }
 
