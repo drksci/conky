@@ -53,4 +53,4 @@ Each test carries the name of the scenario it holds. No crate from outside the w
 ## 8. Checks and landing
 
 - [x] 8.1 `scripts/check`: add `conky-room` to the loop that checks each layer's dependency tree for `iroh` and for `tokio` beyond `sync`, with `wasmtime` also absent; to the `cargo check` lines for `wasm32-unknown-unknown` and `wasm32-wasip2`; and one `cargo test -p conky-room --features wasmtime`, so that "The browser target", "The component target" and "No engine or network library is brought in" are held there. Confirm the hosted Rust job in `.github/workflows/ci.yml` runs the same lines and caches the build, and add them if it does not. (Done: the job runs `scripts/check`, so it runs the same lines; the workflow has no build cache for any layer, and none is added here. `scripts/check` also lints the crate with the feature on.)
-- [ ] 8.2 Run `scripts/check` once, in full, for the landing.
+- [x] 8.2 Run `scripts/check` once, in full, for the landing.
