@@ -27,7 +27,7 @@ A plug SHALL name one port of one cell: the cell's identity, as 64 lowercase hex
 
 ### Requirement: What a port that faces out is plugged to is written on its entry
 
-What a port that faces out, an `out` port or a `slot`, is plugged to SHALL be written on that port's entry in the `ports` field of the cell's description, as the key `plug` with the plug's written form as its value, written by the description's rule for a value. An entry of either kind with no `plug` key SHALL be empty. Only the entry of a port that faces out SHALL hold a `plug` key, and at most once. A plug on a slot names what fills it; a plug on an output names where the output is wired.
+What a port that faces out, an `out`, `slot` or `wall` port, is plugged to SHALL be written on that port's entry in the `ports` field, as the key `plug` with the plug's written form as its value, by the description's rule for a value. Such an entry with no `plug` SHALL be empty. Only such an entry SHALL hold `plug`, at most once. A plug on a slot names what fills it; on an output, where it is wired; on a wall port, where a crossing goes on.
 
 #### Scenario: A plugged slot in the description
 
@@ -39,19 +39,24 @@ What a port that faces out, an `out` port or a `slot`, is plugged to SHALL be wr
 - **WHEN** a cell named `ada` is made with the same secret and the board `news` (`out`, `text/plain`), and `news` is then plugged to the port `take` of the cell `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c`
 - **THEN** the text form of its description is exactly these lines, each ended by a line feed: `---`, `cell: 1`, `identity: d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`, `name: ada`, `ports:`, `- name: news`, `  kind: out`, `  type: text/plain`, `  plug: '3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c/take'`, `---`
 
+#### Scenario: A plugged wall port in the description
+
+- **WHEN** a cell named `ada` is made with the same secret and the board `door` (`wall`, `text/plain`), and `door` is then plugged to the port `take` of the cell `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c`
+- **THEN** the text form of its description is exactly these lines, each ended by a line feed: `---`, `cell: 1`, `identity: d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`, `name: ada`, `ports:`, `- name: door`, `  kind: wall`, `  type: text/plain`, `  plug: '3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c/take'`, `---`
+
 #### Scenario: The board does not see the plug
 
-- **WHEN** the board is read from either of those descriptions by the port layer
+- **WHEN** the board is read from any of those descriptions by the port layer
 - **THEN** it is equal to the board the cell was made with, and no error is returned
 
 #### Scenario: A plug written where it does not belong
 
-- **WHEN** the plugs are read from a description whose `ports` field holds a `plug` key on an `in` entry, an `out` or a slot's entry with `plug` twice, or a `plug` whose value is not a plug
-- **THEN** no plugs are given, and the error names the port, says which of these was wrong, and says that only an output or a slot holds a plug, once, as an identity, `/` and a port's name
+- **WHEN** the plugs are read from a description whose `ports` field holds a `plug` key on an `in` entry, an `out`, slot or `wall` entry with `plug` twice, or a `plug` whose value is not a plug
+- **THEN** no plugs are given, and the error names the port, says which of these was wrong, and says that only an output, a slot or a wall port holds a plug, once, as an identity, `/` and a port's name
 
 ### Requirement: A default is written on the entry of a port that faces out
 
-The entry of an `out` port or a `slot` MAY hold the key `default`, at most once, whose one value at this layer SHALL be `none`: nothing answers. Such an entry with no `default` key SHALL have the default `none`. An `in` entry SHALL NOT hold `default`.
+The entry of an `out`, `slot` or `wall` port MAY hold the key `default`, at most once, whose one value at this layer SHALL be `none`: nothing answers. Such an entry with no `default` key SHALL have the default `none`. An `in` entry SHALL NOT hold `default`.
 
 #### Scenario: A slot with no default written
 
@@ -60,12 +65,12 @@ The entry of an `out` port or a `slot` MAY hold the key `default`, at most once,
 
 #### Scenario: A default that is not one
 
-- **WHEN** the plugs are read from a description whose slot's entry holds `default: local`, whose output's entry holds `default` twice, or whose `in` entry holds `default: none`
-- **THEN** no plugs are given, and the error names the port and says that the default of an output or a slot is written once and is `none`
+- **WHEN** the plugs are read from a description whose slot's entry holds `default: local`, whose output's entry holds `default` twice, whose wall port's entry holds `default: open`, or whose `in` entry holds `default: none`
+- **THEN** no plugs are given, and the error names the port and says that the default of an output, a slot or a wall port is written once and is `none`
 
 ### Requirement: Every port that faces out is known as plugged or empty
 
-The plugs of a description SHALL be read from it alone: for each `out` port and each `slot` of its board, in the standard order, the port, its kind, its short name, its plug or that it is empty, and its default. Reading SHALL need nothing but the description, so that whoever holds a cell or is given its description over a link knows where each output is wired and what fills each slot.
+The plugs of a description SHALL be read from it alone: for each `out`, `slot` and `wall` port of its board, outputs first, then slots, then wall ports, each kind in the standard order, the port, its kind, its short name, its plug or that it is empty, and its default. Reading SHALL need nothing but the description, so that whoever holds a cell or is given its description over a link knows where each such port leads.
 
 #### Scenario: One slot plugged and one empty
 
@@ -76,6 +81,11 @@ The plugs of a description SHALL be read from it alone: for each `out` port and 
 
 - **WHEN** the plugs are read from a description whose board declares `clock` (`slot`, with no `plug` key), `news` (`out`, plugged to `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c/take`) and `greet` (`in`)
 - **THEN** they are `out0 news` plugged to that plug, then `slot0 clock` empty, each with the default `none`, and `greet` is not among them
+
+#### Scenario: Wall ports after slots
+
+- **WHEN** the plugs are read from a description whose board declares `door` (`wall`, plugged to `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c/take`), `clock` (`slot`, with no `plug` key) and `news` (`out`, with no `plug` key)
+- **THEN** they are `out0 news` empty, `slot0 clock` empty, then `wall0 door` plugged to that plug, each with the default `none`
 
 #### Scenario: Known over a link
 
@@ -89,7 +99,7 @@ The plugs of a description SHALL be read from it alone: for each `out` port and 
 
 ### Requirement: Plug, unplug and replug rewrite one line
 
-Plugging an `out` port or a `slot` SHALL rewrite the cell's description so that the port's entry holds the `plug` key with the plug given: an existing `plug` line of that entry SHALL be replaced in place, and otherwise the line SHALL be added as the last line of the entry. Plugging a port that is plugged SHALL re-point it. Unplugging SHALL remove the port's `plug` line. Every other byte of the description SHALL stay as it was.
+Plugging an `out`, `slot` or `wall` port SHALL rewrite the cell's description so that the port's entry holds the `plug` key with the plug given: an existing `plug` line of that entry SHALL be replaced in place, and otherwise the line SHALL be added as the last line of the entry. Plugging a port that is plugged SHALL re-point it. Unplugging SHALL remove the port's `plug` line. Every other byte of the description SHALL stay as it was.
 
 #### Scenario: Re-plugged
 
@@ -99,6 +109,11 @@ Plugging an `out` port or a `slot` SHALL rewrite the cell's description so that 
 #### Scenario: An output re-plugged
 
 - **WHEN** the output `news`, plugged to the port `take` of one cell, is plugged to the port `take` of another
+- **THEN** the description holds one `plug` line on that entry, naming the second, in the place the first was, and no other byte changed
+
+#### Scenario: A wall port re-plugged
+
+- **WHEN** the wall port `door`, plugged to the port `take` of one cell, is plugged to the port `take` of another
 - **THEN** the description holds one `plug` line on that entry, naming the second, in the place the first was, and no other byte changed
 
 #### Scenario: Unplugged
@@ -114,7 +129,7 @@ Plugging an `out` port or a `slot` SHALL rewrite the cell's description so that 
 #### Scenario: A port that is not a slot
 
 - **WHEN** `greet`, an `in` port, or `clok`, which the board does not declare, is plugged or unplugged
-- **THEN** nothing is rewritten, and the error names the port given and lists the outputs and slots the board declares
+- **THEN** nothing is rewritten, and the error names the port given and lists the outputs, slots and wall ports the board declares
 
 #### Scenario: A plug that does not fit
 
@@ -253,12 +268,12 @@ The crate SHALL build for the host, for `wasm32-unknown-unknown` and for `wasm32
 
 ### Requirement: Every error says what to do next
 
-Every error this layer returns SHALL say what was wrong and what the caller is to do about it, in one line. An error about plugging SHALL name the port and list the outputs and slots the board declares, and an error about opening a slot SHALL name the port and list the slots. A default given in place of a plug SHALL say, in one line, the port, the plug tried and why it was not used.
+Every error this layer returns SHALL say what was wrong and what the caller is to do about it, in one line. An error about plugging SHALL name the port and list the outputs, slots and wall ports the board declares, and an error about opening a slot SHALL name the port and list the slots. A default given in place of a plug SHALL say, in one line, the port, the plug tried and why it was not used.
 
 #### Scenario: An error about a slot
 
 - **WHEN** a cell plugs `clok`, which its board does not declare
-- **THEN** the error is one line that names `clok`, lists the outputs and slots of the board with their short names, and says to plug one of the ports listed
+- **THEN** the error is one line that names `clok`, lists the outputs, slots and wall ports of the board with their short names, and says to plug one of the ports listed
 
 #### Scenario: A default said in one line
 

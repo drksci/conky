@@ -8,12 +8,17 @@ The port is how a cell attaches and exposes itself: a named input, output or slo
 
 ### Requirement: A port is a name, a kind and a type
 
-A port SHALL have a name, a kind and a type. The name SHALL be 1 to 32 characters of lowercase letters, digits and hyphens, starting with a letter. The kind SHALL be one of `in` (the cell takes something in there), `out` (the cell gives something out there) and `slot` (something else must fill it). The type SHALL be a label of 1 to 64 printable ASCII characters with no space.
+A port SHALL have a name, a kind and a type. The name SHALL be 1 to 32 characters of lowercase letters, digits and hyphens, starting with a letter. The kind SHALL be one of `in` (the cell takes something in there), `out` (the cell gives something out there), `slot` (something else must fill it) and `wall` (a socket in the cell's wall, taking in on one face and giving out on the other). The type SHALL be a label of 1 to 64 printable ASCII characters with no space.
 
 #### Scenario: A port is made
 
 - **WHEN** a port is made with the name `greet`, the kind `in` and the type `text/plain`
 - **THEN** it is made, and it gives back that name, that kind and that type
+
+#### Scenario: A wall port is made
+
+- **WHEN** a port is made with the name `door`, the kind `wall` and the type `text/plain`
+- **THEN** it is made, it gives back that name, that kind and that type, and its kind is written `wall`
 
 #### Scenario: A port that is not one
 
@@ -36,12 +41,17 @@ Two types SHALL be the same type only when their labels are equal, character for
 
 ### Requirement: A board is a cell's ports in one order
 
-A board SHALL be the complete list of a cell's ports. No two ports of a board SHALL have the same name. A board SHALL give its ports in the standard order: every `in` port, then every `out` port, then every `slot` port, each kind in the order its ports were declared. Each port SHALL have a short name on its board: the prefix of its kind (`in`, `out` or `slot`) and its index among the board's ports of that kind, counted from 0 in the standard order. A board MAY be empty.
+A board SHALL be the complete list of a cell's ports. No two ports of a board SHALL have the same name. A board SHALL give its ports in the standard order: every `in` port, then every `out` port, then every `slot` port, then every `wall` port, each kind in the order its ports were declared. Each port SHALL have a short name: the prefix of its kind (`in`, `out`, `slot` or `wall`) and its index among the board's ports of that kind, from 0. A board MAY be empty.
 
 #### Scenario: The standard order and the short names
 
 - **WHEN** a board is made from the ports `news` (`out`), `greet` (`in`), `clock` (`slot`) and `ask` (`in`), declared in that order
 - **THEN** the board gives `greet`, `ask`, `news`, `clock` in that order, with the short names `in0`, `in1`, `out0` and `slot0`
+
+#### Scenario: Wall ports come last
+
+- **WHEN** a board is made from the ports `door` (`wall`), `news` (`out`), `post` (`wall`) and `greet` (`in`), declared in that order
+- **THEN** the board gives `greet`, `news`, `door`, `post` in that order, with the short names `in0`, `out0`, `wall0` and `wall1`
 
 #### Scenario: Two ports with one name
 
@@ -117,7 +127,7 @@ An asker SHALL be able to learn the board of any cell it can reach and that admi
 
 ### Requirement: What answers at an input is given when the cell is started
 
-Starting a cell with its board SHALL take, for each `in` port the caller chooses, an answerer: work that is handed each stream opened to that port, with the port's name and the proven identity of the opener. An answerer SHALL be accepted only for a port the board declares with the kind `in`. A declared input with no answerer SHALL be listed and SHALL refuse every stream. Answerers SHALL be driven within the cell's life, and this layer SHALL NOT start a thread, a runtime or a program.
+Starting a cell with its board SHALL take, for each `in` or `wall` port the caller chooses, an answerer: work handed each stream opened to that port, with the port's name and the opener's proven identity. An answerer SHALL be accepted only for a declared `in` or `wall` port. Such a port with no answerer SHALL be listed and SHALL refuse every stream. Answerers SHALL be driven within the cell's life, and this layer SHALL NOT start a thread, a runtime or a program.
 
 #### Scenario: An answerer for a declared input
 
@@ -133,6 +143,16 @@ Starting a cell with its board SHALL take, for each `in` port the caller chooses
 
 - **WHEN** a cell whose board declares `greet` (`in`, `text/plain`) is started with no answerer, and an admitted cell opens `greet` with the type `text/plain`
 - **THEN** the cell is running and lists `greet`, and the stream is refused with the reason `unanswered`
+
+#### Scenario: A wall port is answered as an input is
+
+- **WHEN** a cell whose board declares `door` (`wall`, `text/plain`) is started with an answerer for `door`, and an admitted cell opens `door` naming `text/plain` and writes `a`
+- **THEN** the cell answers `ok`, and the answerer is handed the stream, the name `door` and the opener's proven identity, and reads `a`
+
+#### Scenario: A wall port with no answerer
+
+- **WHEN** a cell whose board declares `door` (`wall`, `text/plain`) is started with no answerer, and an admitted cell opens `door` naming `text/plain`
+- **THEN** the stream is refused with the reason `unanswered`
 
 ### Requirement: A stream reaches an input by name and type
 
@@ -160,7 +180,7 @@ A port SHALL be opened as a stream on a connection for the label `conky/port/1`.
 
 ### Requirement: A refusal says which ports exist
 
-A stream that does not reach an input SHALL be refused: the cell SHALL write one line, `refused: ` with a reason, then the text form of its description, and SHALL finish the stream. The reason SHALL be the first of these that holds: `malformed`, the first line is not a name, one space and a type within 98 bytes; `unknown`, no port has that name; `kind`, the port is an `out` port or a `slot`; `type`, the type named is not the port's; `unanswered`, the port has no answerer.
+A stream that does not reach an input or wall port SHALL be refused: the cell SHALL write `refused: ` with a reason, then the text form of its description, and finish the stream. The reason SHALL be the first that holds: `malformed`, the first line is not a name, a space and a type within 98 bytes; `unknown`, no such port; `kind`, an `out` port or a `slot`; `admit`, the port's entry does not admit the opener; `type`, not the port's type; `unanswered`, no answerer.
 
 #### Scenario: A port the cell does not have
 
@@ -181,6 +201,11 @@ A stream that does not reach an input SHALL be refused: the cell SHALL write one
 
 - **WHEN** a stream on `conky/port/1` begins with 99 bytes that hold no line feed, with a line that has no space, or with a line whose name holds a capital letter
 - **THEN** the cell writes the line `refused: malformed` and its description, and reads no more of the stream
+
+#### Scenario: An opener the port does not admit
+
+- **WHEN** a cell whose board declares `greet` (`in`, `text/plain`, admitting `A`) and `ask` (`in`, `text/plain`, admitting `B`) is opened at `greet` by `B`, naming `text/plain`
+- **THEN** the cell writes the line `refused: admit` and its description, no answerer is handed a stream, and `B`'s error says `greet` admits only `A` and that `B` is to be written in its `admit`
 
 ### Requirement: An opener is told which ports exist
 
@@ -203,7 +228,7 @@ The opener's error after a refusal SHALL give the reason, the port and the type 
 
 ### Requirement: Nothing enters a cell except through a port
 
-A cell started with its board SHALL accept connections for the protocol labels `conky/cell/1` and `conky/port/1` and for no other. On `conky/port/1` no byte of a stream SHALL be handed to any answerer until the stream's first line has been answered with `ok`, and an answerer SHALL be handed only streams opened to its own port. Admission SHALL be the link's and the cell layer's, unchanged: a caller that is not admitted reaches no port.
+A cell started with its board SHALL accept connections for the labels `conky/cell/1` and `conky/port/1` and no other. On `conky/port/1` no byte of a stream SHALL be handed to any answerer until its first line has been answered `ok`, and an answerer SHALL be handed only streams opened to its own port. The cell's link admission SHALL be the union of the `admit` lists of its `in` and `wall` entries and what the cell layer reads, so a caller on no list reaches no port.
 
 #### Scenario: A label that is not a port
 
@@ -222,12 +247,12 @@ A cell started with its board SHALL accept connections for the protocol labels `
 
 #### Scenario: An opener that is not admitted
 
-- **WHEN** an endpoint whose identity the cell's caller did not admit opens `greet`
-- **THEN** no answerer is handed a stream, and the opener's error says it was refused and that the cell's caller is to admit its identity
+- **WHEN** an endpoint whose identity no `admit` list of the cell's description holds opens `greet`
+- **THEN** no answerer is handed a stream, and the opener's error says it was refused and that its identity is to be written in the `admit` of the port it opens
 
 ### Requirement: Nothing leaves a cell except through a port
 
-A running cell SHALL open a port of another cell only from one of its own ports that faces out, an `out` port or a `slot`, which the caller names, and the type it sends SHALL be the type its board declares for that port. Opening from a port that is neither SHALL be refused before any dial is made. The cell layer's one question remains the only other thing a cell sends. A bare endpoint of the link, which has no board, SHALL be able to open a port by naming the type itself.
+A running cell SHALL open a port of another cell only from one of its own ports that faces out, an `out` port, a `slot` or a `wall` port, which the caller names, and the type it sends SHALL be the type its board declares for that port. Opening from a port that is none of these SHALL be refused before any dial is made. The cell layer's one question remains the only other thing a cell sends. A bare endpoint of the link, which has no board, SHALL be able to open a port by naming the type itself.
 
 #### Scenario: From an output to an input
 
@@ -239,10 +264,15 @@ A running cell SHALL open a port of another cell only from one of its own ports 
 - **WHEN** a running cell whose board declares `next` (`slot`, `text/plain`) opens the port `greet` of another cell from `next`
 - **THEN** the first line the other cell reads is `greet text/plain`, and the stream is answered
 
+#### Scenario: From a wall port to an input
+
+- **WHEN** a running cell whose board declares `door` (`wall`, `text/plain`) opens the port `greet` of another cell from `door`
+- **THEN** the first line the other cell reads is `greet text/plain`, and the stream is answered
+
 #### Scenario: Opening from a port that is not an output
 
 - **WHEN** a running cell opens another cell's port from `greet`, an `in` port of its own, or from `nws`, which its board does not declare
-- **THEN** no connection is dialled, and the error names the port given and lists the outputs and slots the board declares
+- **THEN** no connection is dialled, and the error names the port given and lists the outputs, slots and wall ports the board declares
 
 #### Scenario: An output of another type
 
@@ -323,3 +353,50 @@ The description a cell writes after `refused: ` SHALL be its description as it i
 
 - **WHEN** a running cell's description is rewritten, and an opener then names a port the cell does not have
 - **THEN** the description written after `refused: unknown` is the rewritten one, the same bytes an asker on `conky/cell/1` then receives
+
+### Requirement: Who may open an input or a wall port is a plain list on its entry
+
+Who may open an `in` or `wall` port SHALL be written on its entry in the `ports` field as the key `admit`, once: identities separated by one space, by the description's rule for a value, none twice. An entry with no `admit` SHALL admit nobody. Only an `in` or `wall` entry SHALL hold `admit`. It SHALL be read from the description as it is at each stream, so a change takes effect at the next stream with no restart.
+
+#### Scenario: An input in the description with its list
+
+- **WHEN** a cell named `ada` is made with the secret `9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60` and the board `greet` (`in`, `text/plain`), and `greet` is set to admit `fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025`
+- **THEN** the text form of its description is exactly these lines, each ended by a line feed: `---`, `cell: 1`, `identity: d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a`, `name: ada`, `ports:`, `- name: greet`, `  kind: in`, `  type: text/plain`, `  admit: fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025`, `---`
+
+#### Scenario: An input with no list
+
+- **WHEN** a cell whose input `greet` has no `admit` key is opened at `greet` by an endpoint admitted on another entry
+- **THEN** the stream is refused with the reason `admit`
+
+#### Scenario: An admit that is not one
+
+- **WHEN** the board is read from a description with `admit` on an `out` or slot entry, `admit` twice on one entry, a value holding text that is not an identity, two spaces between identities, or one identity twice
+- **THEN** no board is given, and the error names the port, says which was wrong, and says that `admit` stands on an input or a wall port once, as identities separated by one space
+
+#### Scenario: Admitted while running
+
+- **WHEN** a running cell's input `greet` admits nobody, an opener is refused there, `greet` is then set to admit the opener, and the opener opens `greet` again
+- **THEN** the second stream is answered, with no restart
+
+### Requirement: Admitting rewrites one line
+
+Setting who an `in` or `wall` port admits SHALL rewrite the cell's description through the cell: an existing `admit` line of the entry replaced in place, otherwise added as the entry's last line, and removed for an empty list. Every other byte SHALL stay, the rewrite SHALL be kept in the cell's home before it returns, and a port that is not an input or wall port SHALL be refused with the list of those the board declares.
+
+#### Scenario: Admitted and turned away
+
+- **WHEN** an input with no `admit` key is set to admit two identities, then one, then none
+- **THEN** the entry holds one `admit` line with both, then one with the one in the same place, and finally the text form is what it was before
+
+#### Scenario: Admitting a port that takes nothing in
+
+- **WHEN** a cell sets `admit` on `news`, an `out` port, or on `nws`, which its board does not declare
+- **THEN** nothing is rewritten, and the error names the port and lists the inputs and wall ports with their short names
+
+### Requirement: A refused stream is handed to the starter
+
+Whoever starts a cell with its board MAY give a report: a function handed each stream the cell refuses on `conky/port/1`, with the port named, the opener's proven identity and the reason, as it is refused. With no report a refusal SHALL be said to the opener only.
+
+#### Scenario: A refusal reported
+
+- **WHEN** a cell started with a report refuses `B` at `greet` with the reason `admit`
+- **THEN** the report is handed one refusal naming `greet`, the identity of `B` and the reason `admit`
