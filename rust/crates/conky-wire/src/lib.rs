@@ -5,12 +5,14 @@
 //! descriptions say, that line and the input on the board of the cell it names. This layer reads
 //! them and writes neither.
 //!
-//! A running cell opens a wire with [`open`], on one of its outputs and with no destination in
+//! A running cell opens a wire with [`open`], on one of its outputs or wall ports and with no destination in
 //! the call: one stream on `conky/port/1`, with the port layer's first line, goes where the
 //! output's plug names. An output with no plug, or a plug that cannot be opened, gives the
 //! output's default with the reason and is never an error ([`Wired`]). An answerer at an input
 //! takes the stream it is handed as the receiving end of a wire with [`Receiver::new`]; a stream
-//! not taken so stays bytes.
+//! not taken so stays bytes. An answerer may refuse the stream it took, before any message or
+//! after a whole one, with [`Receiver::refuse_with`], and may hold `done` back at the end with
+//! [`Receiver::holding_done`] to write it with [`Receiver::done`] once it has decided.
 //!
 //! What flows along a wire is [`Message`]s, a body and the list of [`Hop`]s it took, framed on
 //! the one stream as a text head line `message <hops> <length>`, one line per hop and the body.

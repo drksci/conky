@@ -244,3 +244,148 @@ fn a_key_from_a_later_layer() {
     let expected = Board::new([port("clock", Kind::Slot, "conky/instant/1")]).unwrap();
     assert_eq!(read, expected);
 }
+
+const ADMITTED: &str = "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025";
+const OTHER: &str = "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c";
+
+fn identity(text: &str) -> conky_link::Identity {
+    conky_link::Identity::from_text(text).unwrap()
+}
+
+fn greeter_cell() -> MemoryCell {
+    let board = Board::new([port("greet", Kind::In, "text/plain")]).unwrap();
+    make(MemoryHome::new(), "ada", hex(SECRET), &board, "").unwrap()
+}
+
+#[test]
+fn a_wall_port_is_made() {
+    let port = Port::new("door", Kind::Wall, "text/plain").unwrap();
+    assert_eq!(port.name(), "door");
+    assert_eq!(port.kind(), Kind::Wall);
+    assert_eq!(port.type_label(), "text/plain");
+    assert_eq!(port.kind().as_str(), "wall");
+    assert_eq!(Kind::from_text("wall").unwrap(), Kind::Wall);
+}
+
+#[test]
+fn wall_ports_come_last() {
+    let board = Board::new([
+        port("door", Kind::Wall, "text/plain"),
+        port("news", Kind::Out, "text/plain"),
+        port("post", Kind::Wall, "text/plain"),
+        port("greet", Kind::In, "text/plain"),
+    ])
+    .unwrap();
+    let names: Vec<&str> = board.ports().iter().map(Port::name).collect();
+    assert_eq!(names, ["greet", "news", "door", "post"]);
+    let shorts: Vec<String> = board
+        .ports()
+        .iter()
+        .map(|p| board.short_name(p).unwrap())
+        .collect();
+    assert_eq!(shorts, ["in0", "out0", "wall0", "wall1"]);
+}
+
+#[test]
+fn an_input_in_the_description_with_its_list() {
+    let cell = greeter_cell();
+    conky_port::admit(&cell, "greet", &[identity(ADMITTED)]).unwrap();
+    assert_eq!(
+        cell.description().to_text(),
+        format!(
+            "---\ncell: 1\nidentity: {IDENTITY}\nname: ada\nports:\n- name: greet\n  kind: in\n  type: text/plain\n  admit: {ADMITTED}\n---\n"
+        )
+    );
+    // The board does not see the list, and the list is read back.
+    assert_eq!(
+        Board::of(&cell.description()).unwrap(),
+        Board::new([port("greet", Kind::In, "text/plain")]).unwrap()
+    );
+    assert_eq!(
+        Board::admitting(&cell.description()).unwrap(),
+        [("greet".to_owned(), vec![identity(ADMITTED)])]
+    );
+}
+
+#[test]
+fn an_admit_that_is_not_one() {
+    let wrong = |lines: &str| Board::of(&described(&format!("ports:\n{lines}"))).unwrap_err();
+    let admit_fault = |e: Error| match e {
+        Error::BadPorts(PortsFault::Admit { port, .. }) => port,
+        other => panic!("{other:?}"),
+    };
+    // On an out or a slot entry.
+    for kind in ["out", "slot"] {
+        let lines = format!("- name: a\n  kind: {kind}\n  type: t\n  admit: {ADMITTED}\n");
+        assert_eq!(admit_fault(wrong(&lines)), "a");
+    }
+    // Text that is not identities, two spaces, one identity twice.
+    for value in [
+        "ada".to_owned(),
+        format!("{ADMITTED}  {OTHER}"),
+        format!("{ADMITTED} {ADMITTED}"),
+    ] {
+        let value = conky_cell::frontmatter::write_value(&value);
+        let lines = format!("- name: a\n  kind: wall\n  type: t\n  admit: {value}\n");
+        let err = wrong(&lines);
+        assert_eq!(admit_fault(err.clone()), "a");
+        let said = err.to_string();
+        assert!(
+            said.contains("an input or a wall port once, as identities separated by one space"),
+            "{said}"
+        );
+    }
+    // Twice on one entry is not YAML, so the description that holds it is refused where read.
+    let text = format!(
+        "---\ncell: 1\nidentity: {IDENTITY}\nname: ada\nports:\n- name: a\n  kind: in\n  type: t\n  admit: {ADMITTED}\n  admit: {OTHER}\n---\n"
+    );
+    assert!(Description::from_text(text.as_bytes()).is_err());
+}
+
+#[test]
+fn admitted_and_turned_away() {
+    let cell = greeter_cell();
+    let before = cell.description().to_text();
+    conky_port::admit(&cell, "greet", &[identity(ADMITTED), identity(OTHER)]).unwrap();
+    let both = cell.description().to_text();
+    assert!(
+        both.contains(&format!("  admit: {ADMITTED} {OTHER}\n")),
+        "{both}"
+    );
+    conky_port::admit(&cell, "greet", &[identity(ADMITTED)]).unwrap();
+    let one = cell.description().to_text();
+    assert_eq!(one.matches("admit:").count(), 1);
+    assert_eq!(one.find("  admit:"), both.find("  admit:"));
+    conky_port::admit(&cell, "greet", &[]).unwrap();
+    assert_eq!(cell.description().to_text(), before);
+}
+
+#[test]
+fn admitting_a_port_that_takes_nothing_in() {
+    let cell: MemoryCell = make(
+        MemoryHome::new(),
+        "ada",
+        hex(SECRET),
+        &Board::new([
+            port("news", Kind::Out, "text/plain"),
+            port("greet", Kind::In, "text/plain"),
+            port("door", Kind::Wall, "text/plain"),
+        ])
+        .unwrap(),
+        "",
+    )
+    .unwrap();
+    let before = cell.description();
+    for wrong in ["news", "nws"] {
+        let err = conky_port::admit(&cell, wrong, &[identity(ADMITTED)]).unwrap_err();
+        assert_eq!(
+            err,
+            Error::NotAdmitting {
+                port: wrong.into(),
+                ports: vec!["in0 greet".into(), "wall0 door".into()]
+            }
+        );
+        assert!(err.to_string().contains("in0 greet; wall0 door"), "{err}");
+        assert_eq!(cell.description(), before);
+    }
+}

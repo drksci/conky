@@ -1,4 +1,4 @@
-//! Opening a wire on an output, and sending along it.
+//! Opening a wire on an output or a wall port, and sending along it.
 
 use core::{
     future::{Future, poll_fn},
@@ -9,7 +9,7 @@ use core::{
 use conky_cell::{Cell, Dial, Error as CellError};
 use conky_link::{Connection, Endpoint, StreamReader, StreamWriter};
 use conky_plug::{Defaulted, Plug, Plugs, Settings, Why};
-use conky_port::{Kind, Opened, open_from};
+use conky_port::{Opened, open_from};
 
 use crate::{Error, Hop, MAX_BODY, MAX_HOPS, Message, Reason, Result, frame};
 
@@ -36,7 +36,8 @@ pub struct Sender<C: Connection> {
     to: Plug,
 }
 
-/// Opens a wire on `output` of the running `cell`, with no destination in the call. The plug is
+/// Opens a wire on `output`, an output or a wall port of the running `cell`, with no destination
+/// in the call. The plug is
 /// read from the cell's description as it is now, the addresses for its identity come from
 /// `settings`, and the stream is opened from the output, so the type sent is the output's and the
 /// dial is made from the cell's own endpoint. An output that holds no plug makes no dial. A plug
@@ -44,7 +45,8 @@ pub struct Sender<C: Connection> {
 /// before `deadline`) gives the output's default with the plug and the error, and is not an
 /// error. The order tried is the plug, then the default, which needs nothing.
 ///
-/// A port that is not an output of the board, and a cell that is not running, are errors.
+/// A port that is not an output or a wall port of the board, and a cell that is not running, are
+/// errors.
 pub async fn open<E: Endpoint>(
     cell: &Cell<E>,
     output: &str,
@@ -52,12 +54,11 @@ pub async fn open<E: Endpoint>(
     deadline: impl Future<Output = ()> + Send,
 ) -> Result<Wired<E::Connection>> {
     let plugs = Plugs::of(&cell.description())?;
-    let Some(entry) = plugs.outputs().iter().find(|e| e.port().name() == output) else {
+    let facing = || plugs.outputs().iter().chain(plugs.wall_ports());
+    let Some(entry) = facing().find(|e| e.port().name() == output) else {
         return Err(Error::NotAnOutput {
             port: output.to_owned(),
-            outputs: plugs
-                .outputs()
-                .iter()
+            outputs: facing()
                 .map(|e| format!("{} {}", e.short_name(), e.port().name()))
                 .collect(),
         });
@@ -68,7 +69,7 @@ pub async fn open<E: Endpoint>(
     let defaulted = |tried, why| {
         Ok(Wired::Default(Defaulted {
             port: output.to_owned(),
-            kind: Kind::Out,
+            kind: entry.port().kind(),
             default: entry.default(),
             tried,
             why,

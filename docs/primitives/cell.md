@@ -45,7 +45,7 @@ The secret is written first, never over an existing file, and on Unix with mode 
 
 ## Life and the one question
 
-`Cell::start` opens an endpoint of the body the caller chose from the secret, adds the label `conky/cell/1` to the caller's settings and changes nothing else, so a cell answers only the identities its caller admitted and nobody by default. It returns the cell's `Life`, a future the caller drives as a task or as a whole process. The cell starts no thread, runtime or program.
+`Cell::start` opens an endpoint of the body the caller chose from the secret, adds the label `conky/cell/1` to the caller's settings and changes nothing else, so a cell answers only the identities its description admits and nobody by default: the cell's link admission is the union of the `admit` lists of its `in` and `wall` entries (and what a wall adds), read from the page at each connection, and the caller's settings carry none. A start whose settings admit an identity or carry a decision is refused, so no second place says the same thing. It returns the cell's `Life`, a future the caller drives as a task or as a whole process. The cell starts no thread, runtime or program.
 
 The question is the label. The asker opens a stream and finishes it without writing. The cell writes its description and finishes. The asker checks that the answer is well formed, within 4096 bytes, and names the identity the link proved. A cell holds at most 32 connections at once, each answered by a future of its own.
 
@@ -69,4 +69,4 @@ The crate does not make a caller build the link's network body or any `tokio` fe
 
 ## What is not built
 
-Wires, walls, rooms and meters; ports ([the port](port.md)) and plugs ([the plug](plug.md)) stand on this layer. A cell answers one fixed question of its own. It is not found by its name, and a name is not changed. Nothing restarts a cell that stops, nothing prevents two processes from starting one folder's cell at once, and keys are not rotated or used to sign. An admitted asker that never closes holds one of the 32 places.
+Rooms and meters; ports ([the port](port.md)) and plugs ([the plug](plug.md)) stand on this layer. A cell answers one fixed question of its own. It is not found by its name, and a name is not changed. Nothing restarts a cell that stops, nothing prevents two processes from starting one folder's cell at once, and keys are not rotated or used to sign. An admitted asker that never closes holds one of the 32 places.

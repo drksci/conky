@@ -1,5 +1,5 @@
 //! What a caller says when it opens an endpoint. Every value has a default; the defaults admit
-//! nobody, accept no protocol and listen on loopback.
+//! nobody, dial anyone, accept no protocol and listen on loopback.
 
 use core::fmt;
 use std::{net::SocketAddr, sync::Arc};
@@ -13,6 +13,7 @@ type Decision = dyn Fn(&Identity) -> bool + Send + Sync;
 pub struct Settings {
     pub(crate) admitted: Vec<Identity>,
     pub(crate) decision: Option<Arc<Decision>>,
+    pub(crate) dialable: Vec<Identity>,
     pub(crate) protocols: Vec<String>,
     pub(crate) listen: Option<SocketAddr>,
 }
@@ -37,6 +38,20 @@ impl Settings {
         self
     }
 
+    /// Lets the endpoint dial one identity. Once any is listed, the endpoint dials only the
+    /// identities listed; with none listed it dials any.
+    #[must_use]
+    pub fn dial(mut self, identity: Identity) -> Self {
+        self.dialable.push(identity);
+        self
+    }
+
+    /// Whether these settings admit any identity or carry a decision, so a caller that keeps
+    /// admission somewhere else can refuse them.
+    pub fn admits_anyone(&self) -> bool {
+        !self.admitted.is_empty() || self.decision.is_some()
+    }
+
     /// Accepts connections for one protocol label.
     #[must_use]
     pub fn accept_protocol(mut self, label: impl Into<String>) -> Self {
@@ -52,6 +67,11 @@ impl Settings {
         self
     }
 
+    /// The check made before any dial, shared by both bodies so that they refuse alike.
+    pub(crate) fn dialling(&self) -> Dialling {
+        Dialling(self.dialable.clone())
+    }
+
     pub(crate) fn admission(&self) -> Admission {
         Admission {
             admitted: self.admitted.clone(),
@@ -65,6 +85,7 @@ impl fmt::Debug for Settings {
         f.debug_struct("Settings")
             .field("admitted", &self.admitted)
             .field("decision", &self.decision.as_ref().map(|_| "a function"))
+            .field("dialable", &self.dialable)
             .field("protocols", &self.protocols)
             .field("listen", &self.listen)
             .finish()
@@ -89,5 +110,21 @@ impl fmt::Debug for Admission {
         f.debug_struct("Admission")
             .field("admitted", &self.admitted)
             .finish_non_exhaustive()
+    }
+}
+
+/// Whom an endpoint may dial. Shared by both bodies. Empty means any.
+#[derive(Clone, Debug)]
+pub(crate) struct Dialling(Vec<Identity>);
+
+impl Dialling {
+    pub(crate) fn check(&self, identity: &Identity) -> crate::Result<()> {
+        if self.0.is_empty() || self.0.contains(identity) {
+            Ok(())
+        } else {
+            Err(crate::Error::NotDialable {
+                identity: *identity,
+            })
+        }
     }
 }

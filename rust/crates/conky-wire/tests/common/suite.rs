@@ -276,13 +276,7 @@ async fn spec_cells<B: Body>(
     assert_eq!(src.identity().to_text(), SRC_IDENTITY);
     assert_eq!(dst.identity().to_text(), DST_IDENTITY);
     let src_life = serving(body, &src, &[], Answerers::new()).await;
-    let dst_life = serving_with(
-        body,
-        &dst,
-        conky_link::Settings::new().admit(src.identity()),
-        answerers,
-    )
-    .await;
+    let dst_life = serving_admitting(body, &dst, &[src.identity()], answerers).await;
     directory.note(&*dst);
     plug(
         &*src,
@@ -777,4 +771,201 @@ pub async fn the_exit_test<B: Body>(body: &B) {
     }
     assert_eq!(next(&mut rig.events).await, Event::End);
     rig.stop().await;
+}
+
+/// A cell with one wall port `door` of text, started and admitting the seeds at it.
+async fn gatehouse<B: Body>(
+    body: &B,
+    seed: u8,
+    admit: &[u8],
+    answerers: Answerers<B::E>,
+) -> (Arc<Cell<B::E>>, Life) {
+    let hall = made::<B>(seed, "hall", &board(&[("door", Kind::Wall, TEXT)]));
+    let life = serving(body, &hall, admit, answerers).await;
+    (hall, life)
+}
+
+pub async fn a_wire_from_a_wall_port<B: Body>(body: &B) {
+    let directory = Directory::new();
+    let (to, mut events) = channel();
+    let (hall, hall_life) = gatehouse(body, 1, &[], Answerers::new()).await;
+    let dst = taker::<B>(2, "dst");
+    let dst_life = serving(body, &dst, &[1], wire_taker::<B>("take", id(2), &to)).await;
+    directory.note(&*dst);
+    plug(&*hall, "door", &plug_to(2, "take")).unwrap();
+    let settings = directory.settings(lookups());
+    let wired = open(&*hall, "door", &settings, patience()).await.unwrap();
+    let Wired::Open(mut sender, answered) = wired else {
+        panic!("the wall port gave its default");
+    };
+    assert_eq!(answered, plug_to(2, "take"));
+    sender.send(Message::new(b"a".to_vec())).await.unwrap();
+    let Event::Got(message) = next(&mut events).await else {
+        panic!("no message");
+    };
+    assert_eq!(
+        message.hops(),
+        [Hop {
+            from: plug_to(1, "door"),
+            to: plug_to(2, "take"),
+        }]
+    );
+    sender.finish(patience()).await.unwrap();
+    stop::<B>(&hall, hall_life).await;
+    stop::<B>(&dst, dst_life).await;
+}
+
+pub async fn a_wire_to_a_wall_port<B: Body>(body: &B) {
+    let directory = Directory::new();
+    let (to, mut events) = channel();
+    let src = source::<B>(2, "src");
+    let src_life = serving(body, &src, &[], Answerers::new()).await;
+    let (hall, hall_life) = gatehouse(body, 1, &[2], wire_taker::<B>("door", id(1), &to)).await;
+    directory.note(&*hall);
+    plug(&*src, "news", &plug_to(1, "door")).unwrap();
+    let (mut sender, _) = wire_of(&*src, &directory.settings(lookups())).await;
+    sender.send(Message::new(b"a".to_vec())).await.unwrap();
+    let Event::Got(message) = next(&mut events).await else {
+        panic!("no message");
+    };
+    assert_eq!(
+        message.hops(),
+        [Hop {
+            from: plug_to(2, "news"),
+            to: plug_to(1, "door"),
+        }]
+    );
+    sender.finish(patience()).await.unwrap();
+    stop::<B>(&src, src_life).await;
+    stop::<B>(&hall, hall_life).await;
+}
+
+pub async fn an_empty_wall_port<B: Body>(body: &B) {
+    let looked = lookups();
+    let (hall, life) = gatehouse(body, 1, &[], Answerers::new()).await;
+    let settings = Directory::new().settings(looked.clone());
+    let got = defaulted(open(&*hall, "door", &settings, patience()).await.unwrap());
+    assert_eq!((got.port.as_str(), got.kind), ("door", Kind::Wall));
+    assert_eq!(got.default, conky_plug::SlotDefault::None);
+    assert!(got.to_string().contains("the wall port `door` is empty"));
+    assert_eq!((got.tried, got.why), (None, Why::Empty));
+    assert_eq!(*looked.lock().unwrap(), 0);
+    // A wall port is listed in the error about a port that is not one.
+    let err = open(&*hall, "dor", &settings, patience())
+        .await
+        .unwrap_err();
+    assert_eq!(
+        err,
+        Error::NotAnOutput {
+            port: "dor".into(),
+            outputs: vec!["wall0 door".into()]
+        }
+    );
+    stop::<B>(&hall, life).await;
+}
+
+pub async fn refused_at_a_wall<B: Body>(body: &B) {
+    let directory = Directory::new();
+    let (to, mut events) = channel();
+    let src = source::<B>(1, "src");
+    let src_life = serving(body, &src, &[], Answerers::new()).await;
+    let dst = taker::<B>(2, "dst");
+    let dst_life = serving(
+        body,
+        &dst,
+        &[1],
+        refusing::<B>("take", id(2), 0, Reason::Wall, &to),
+    )
+    .await;
+    directory.note(&*dst);
+    plug(&*src, "news", &plug_to(2, "take")).unwrap();
+    let (mut sender, _) = wire_of(&*src, &directory.settings(lookups())).await;
+    assert!(matches!(next(&mut events).await, Event::Failed(_)));
+    let _ = sender.send(Message::new(b"a".to_vec())).await;
+    let err = sender.finish(patience()).await.unwrap_err();
+    let Error::Refused { reason, .. } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, Reason::Wall);
+    let line = err.to_string();
+    assert!(!line.contains('\n') && line.contains("`wall`"));
+    assert!(line.contains("ask the holder to admit the sender at that socket"));
+    assert!(line.contains("what lies beyond it"));
+    stop::<B>(&src, src_life).await;
+    stop::<B>(&dst, dst_life).await;
+}
+
+pub async fn refused_after_a_message<B: Body>(body: &B) {
+    let directory = Directory::new();
+    let (to, mut events) = channel();
+    let src = source::<B>(1, "src");
+    let src_life = serving(body, &src, &[], Answerers::new()).await;
+    let dst = taker::<B>(2, "dst");
+    let dst_life = serving(
+        body,
+        &dst,
+        &[1],
+        refusing::<B>("take", id(2), 1, Reason::Hops, &to),
+    )
+    .await;
+    directory.note(&*dst);
+    plug(&*src, "news", &plug_to(2, "take")).unwrap();
+    let (mut sender, _) = wire_of(&*src, &directory.settings(lookups())).await;
+    sender.send(Message::new(b"a".to_vec())).await.unwrap();
+    assert!(matches!(next(&mut events).await, Event::Got(_)));
+    let Event::Failed(Error::Refused { reason, .. }) = next(&mut events).await else {
+        panic!("not refused");
+    };
+    assert_eq!(reason, Reason::Hops);
+    let _ = sender.send(Message::new(b"b".to_vec())).await;
+    let err = sender.finish(patience()).await.unwrap_err();
+    let Error::Refused { reason, .. } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, Reason::Hops);
+    // Nothing more was read: the second message never reached the answerer.
+    assert!(events.try_recv().is_err());
+    stop::<B>(&src, src_life).await;
+    stop::<B>(&dst, dst_life).await;
+}
+
+pub async fn done_held_back_then_written<B: Body>(body: &B) {
+    let directory = Directory::new();
+    let (to, mut events) = channel();
+    let src = source::<B>(1, "src");
+    let src_life = serving(body, &src, &[], Answerers::new()).await;
+    let dst = taker::<B>(2, "dst");
+    let dst_life = serving(body, &dst, &[1], ending::<B>("take", id(2), None, &to)).await;
+    directory.note(&*dst);
+    plug(&*src, "news", &plug_to(2, "take")).unwrap();
+    let (mut sender, _) = wire_of(&*src, &directory.settings(lookups())).await;
+    sender.send(Message::new(b"a".to_vec())).await.unwrap();
+    assert!(matches!(next(&mut events).await, Event::Got(_)));
+    sender.finish(patience()).await.unwrap();
+    assert_eq!(next(&mut events).await, Event::End);
+    stop::<B>(&src, src_life).await;
+    stop::<B>(&dst, dst_life).await;
+}
+
+pub async fn done_held_back_then_refused<B: Body>(body: &B) {
+    let directory = Directory::new();
+    let (to, mut events) = channel();
+    let src = source::<B>(1, "src");
+    let src_life = serving(body, &src, &[], Answerers::new()).await;
+    let dst = taker::<B>(2, "dst");
+    let refuse = Some(Reason::Wall);
+    let dst_life = serving(body, &dst, &[1], ending::<B>("take", id(2), refuse, &to)).await;
+    directory.note(&*dst);
+    plug(&*src, "news", &plug_to(2, "take")).unwrap();
+    let (mut sender, _) = wire_of(&*src, &directory.settings(lookups())).await;
+    sender.send(Message::new(b"a".to_vec())).await.unwrap();
+    assert!(matches!(next(&mut events).await, Event::Got(_)));
+    let err = sender.finish(patience()).await.unwrap_err();
+    let Error::Refused { reason, .. } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, Reason::Wall);
+    assert_eq!(next(&mut events).await, Event::End);
+    stop::<B>(&src, src_life).await;
+    stop::<B>(&dst, dst_life).await;
 }

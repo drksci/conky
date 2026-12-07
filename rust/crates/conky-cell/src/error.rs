@@ -42,6 +42,8 @@ pub enum Fault {
     NoSuchEntry(usize),
     /// The text is not YAML: what the reader said.
     NotYaml(String),
+    /// A field or key of admission is not identities separated by one space, none twice.
+    BadAdmit,
 }
 
 /// What went wrong, in the cell's own words. No dependency's error text is passed on by itself.
@@ -139,6 +141,13 @@ pub enum Error {
         /// The identity the description names.
         told: Identity,
     },
+    /// The cell asked refused it: its identity is not on the `admit` the cell reads.
+    NotAdmitted {
+        /// The identity that refused.
+        by: Identity,
+    },
+    /// The link settings given to a start admit an identity or carry a decision.
+    AdmissionInCode,
     /// The link failed, and keeps its meaning.
     Link(conky_link::Error),
 }
@@ -185,6 +194,9 @@ impl fmt::Display for Fault {
             Self::TooLong => f.write_str("the description would be longer than the limit"),
             Self::NoSuchEntry(at) => write!(f, "the sequence has no entry {at}"),
             Self::NotYaml(why) => write!(f, "the frontmatter is not YAML ({why})"),
+            Self::BadAdmit => f.write_str(
+                "`admit` is identities separated by one space, none twice, each 64 lowercase hexadecimal characters",
+            ),
         }
     }
 }
@@ -268,6 +280,13 @@ impl fmt::Display for Error {
             Self::NotThatCell { reached, told } => write!(
                 f,
                 "the description is not that of the cell reached: {reached} was reached and the description names {told}, so do not trust this answer"
+            ),
+            Self::NotAdmitted { by } => write!(
+                f,
+                "{by} refused this endpoint: write this identity in the `admit` of that cell's description, or ask another cell"
+            ),
+            Self::AdmissionInCode => f.write_str(
+                "the link settings admit an identity or carry a decision: who a cell admits is written in its description's `admit`, so start it with settings that admit nobody",
             ),
             Self::Link(e) => write!(f, "{e}"),
         }

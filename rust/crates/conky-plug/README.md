@@ -20,6 +20,7 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | Text that is not a plug | `text_that_is_not_a_plug` (each of the five cases, the part named and the sentence of what a plug is) | `units.rs` |
 | A plugged slot in the description | `a_plugged_slot_in_the_description` (the exact thirteen lines of the spec) | `rewire.rs` |
 | A plugged output in the description | `a_plugged_output_in_the_description` (the exact ten lines of the spec) | `rewire.rs` |
+| A plugged wall port in the description | `a_plugged_wall_port_in_the_description` | `rewire.rs` |
 | The board does not see the plug | `the_board_does_not_see_the_plug` (a slot's description and an output's) | `units.rs` |
 | A plug written where it does not belong | `a_plug_written_where_it_does_not_belong` (on an `in` entry, and two values that are not plugs on a slot and on an output; an `out` and a `slot` entry hold one); `a_plug_written_twice_is_not_a_description` (a key given twice is not YAML, so the cell layer refuses the document and no description holds it) | `units.rs` |
 | A slot with no default written | `a_slot_with_no_default_written` | `units.rs` |
@@ -27,9 +28,11 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | One slot plugged and one empty | `one_slot_plugged_and_one_empty` | `units.rs` |
 | Known over a link | `known_over_a_link` (a slot and an output) | suite |
 | Outputs before slots | `outputs_before_slots` | `units.rs` |
+| Wall ports after slots | `wall_ports_after_slots` | `units.rs` |
 | A cell with no slots | `a_cell_with_no_slots` | `units.rs` |
 | Re-plugged | `re_plugged` | `rewire.rs` |
 | An output re-plugged | `an_output_re_plugged` | `rewire.rs` |
+| A wall port re-plugged | `a_wall_port_re_plugged` | `rewire.rs` |
 | Unplugged | `unplugged` | `rewire.rs` |
 | Unplugging an empty slot | `unplugging_an_empty_slot` (the home is not asked: a folder in the way of the new file would fail a rewrite) | `rewire.rs` |
 | A port that is not a slot (plugging) | `a_port_that_is_not_a_slot` (`greet` and `clok` are refused, and the outputs and slots are listed) | `rewire.rs` |

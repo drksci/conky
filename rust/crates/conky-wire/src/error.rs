@@ -16,6 +16,8 @@ pub enum Reason {
     Size,
     /// There is no hop, or the last hop does not run from the opener to this input.
     Route,
+    /// A wall would not let the crossing through, or could not pass it on.
+    Wall,
 }
 
 impl Reason {
@@ -26,13 +28,20 @@ impl Reason {
             Self::Hops => "hops",
             Self::Size => "size",
             Self::Route => "route",
+            Self::Wall => "wall",
         }
     }
 
     pub(crate) fn from_text(text: &str) -> Option<Self> {
-        [Self::Malformed, Self::Hops, Self::Size, Self::Route]
-            .into_iter()
-            .find(|reason| reason.as_str() == text)
+        [
+            Self::Malformed,
+            Self::Hops,
+            Self::Size,
+            Self::Route,
+            Self::Wall,
+        ]
+        .into_iter()
+        .find(|reason| reason.as_str() == text)
     }
 
     /// What the reason means, and what the sender is to do.
@@ -50,6 +59,9 @@ impl Reason {
             Self::Route => {
                 "send on a wire whose plug names this input, so that the last hop runs from the opener to it"
             }
+            Self::Wall => {
+                "ask the holder to admit the sender at that socket, or check what lies beyond it: the wall's plug, and that the cell it leads to is running"
+            }
         }
     }
 }
@@ -65,7 +77,7 @@ impl fmt::Display for Reason {
 #[derive(Clone, PartialEq, Eq, Debug)]
 #[non_exhaustive]
 pub enum Error {
-    /// The port given is not an output the board declares.
+    /// The port given is not an output or a wall port the board declares.
     NotAnOutput {
         /// The port given.
         port: String,
@@ -79,7 +91,7 @@ pub enum Error {
     },
     /// A message has crossed 16 hops already.
     TooManyHops {
-        /// The output it was to be sent on.
+        /// The output or wall port it was to be sent on.
         output: String,
     },
     /// A frame was refused: by this end, when it read one, or by the other, when a finish asked.
@@ -133,7 +145,7 @@ impl fmt::Display for Error {
         match self {
             Self::NotAnOutput { port, outputs } => write!(
                 f,
-                "`{port}` is not an output the board declares: open a wire on one of the outputs ({}), or declare the port as an `out`",
+                "`{port}` is not an output or a wall port the board declares: open a wire on one of the outputs and wall ports ({}), or declare the port as an `out` or a `wall` port",
                 if outputs.is_empty() {
                     "none".to_owned()
                 } else {
@@ -204,7 +216,13 @@ mod tests {
 
     #[test]
     fn a_refusal_said_in_one_line_by_reason() {
-        for reason in [Reason::Malformed, Reason::Hops, Reason::Size, Reason::Route] {
+        for reason in [
+            Reason::Malformed,
+            Reason::Hops,
+            Reason::Size,
+            Reason::Route,
+            Reason::Wall,
+        ] {
             let line = Error::Refused {
                 reason,
                 detail: "x".into(),

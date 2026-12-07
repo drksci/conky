@@ -192,16 +192,46 @@ pub fn made<B: Body>(seed: u8, name: &str) -> Arc<Cell<B::E>> {
     Arc::new(conky_port::make(MemoryHome::new(), name, secret(seed), &board(), "").unwrap())
 }
 
-/// Starts a cell with its board, admitting the seeds, and drives its life as a task.
+/// Writes the cell's own `admit` field, which lets the seeds ask it to describe itself.
+pub fn admit_asking<E: Endpoint>(cell: &Cell<E>, seeds: &[u8]) {
+    let identities: Vec<Identity> = seeds.iter().map(|seed| id(*seed)).collect();
+    let line = format!(
+        "admit: {}\n",
+        conky_cell::frontmatter::write_value(&conky_cell::write_identities(&identities))
+    );
+    cell.rewrite(|now| Ok(now.with_field("admit", &line)?.to_text()))
+        .unwrap();
+}
+
+/// Writes `admit` on every `in` and `wall` entry of the cell, listing the seeds. No seeds
+/// leaves the entries as they are, admitting nobody.
+pub fn admit_ports<E: Endpoint>(cell: &Cell<E>, seeds: &[u8]) {
+    if seeds.is_empty() {
+        return;
+    }
+    let identities: Vec<Identity> = seeds.iter().map(|seed| id(*seed)).collect();
+    let board = Board::of(&cell.description()).unwrap();
+    for port in board
+        .ports()
+        .iter()
+        .filter(|p| matches!(p.kind(), Kind::In | Kind::Wall))
+    {
+        conky_port::admit(cell, port.name(), &identities).unwrap();
+    }
+}
+
+/// Starts a cell with its board, the entries of its inputs admitting the seeds, and drives its
+/// life as a task.
 pub async fn serving<B: Body>(
     body: &B,
     cell: &Cell<B::E>,
     admit: &[u8],
     answerers: Answerers<B::E>,
 ) -> tokio::task::JoinHandle<()> {
+    admit_ports(cell, admit);
     let life = conky_port::start(
         cell,
-        admitting(admit),
+        Settings::new(),
         async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
         answerers,
     )

@@ -181,26 +181,38 @@ pub fn replying<B: Body>(port: &str, log: &Log, reply: &'static [u8]) -> Answere
     Answerers::new().at(port, move |incoming| record(incoming, log.clone(), reply))
 }
 
-/// Starts a cell with its board, admitting the seeds, and drives its life as a task.
+/// Starts a cell with its board, the entries of its inputs admitting the seeds, and drives its
+/// life as a task.
 pub async fn serving<B: Body>(
     body: &B,
     cell: &Cell<B::E>,
     admit: &[u8],
     answerers: Answerers<B::E>,
 ) -> tokio::task::JoinHandle<()> {
-    serving_with(body, cell, admitting(admit), answerers).await
+    let identities: Vec<Identity> = admit.iter().map(|seed| id(*seed)).collect();
+    serving_admitting(body, cell, &identities, answerers).await
 }
 
-/// The same, with the link's settings given.
-pub async fn serving_with<B: Body>(
+/// The same, with the identities that may open the inputs given.
+pub async fn serving_admitting<B: Body>(
     body: &B,
     cell: &Cell<B::E>,
-    settings: LinkSettings,
+    admit: &[Identity],
     answerers: Answerers<B::E>,
 ) -> tokio::task::JoinHandle<()> {
+    if !admit.is_empty() {
+        let board = Board::of(&cell.description()).unwrap();
+        for port in board
+            .ports()
+            .iter()
+            .filter(|p| matches!(p.kind(), Kind::In | Kind::Wall))
+        {
+            conky_port::admit(cell, port.name(), admit).unwrap();
+        }
+    }
     let life = conky_port::start(
         cell,
-        settings,
+        LinkSettings::new(),
         async |secret: &Secret, settings: LinkSettings| body.open(secret, settings).await,
         answerers,
     )
@@ -423,5 +435,78 @@ pub fn holding<B: Body>(port: &str, own: Identity, to: &UnboundedSender<Event>) 
     let to = to.clone();
     Answerers::new().at(port, move |incoming| {
         hold_after_one(incoming, own, to.clone())
+    })
+}
+
+/// Takes each stream as a wire, reports `after` whole messages, and then refuses the stream with
+/// `reason`.
+async fn refuse_after<S: Stream>(
+    incoming: Incoming<S>,
+    own: Identity,
+    after: usize,
+    reason: conky_wire::Reason,
+    to: UnboundedSender<Event>,
+) {
+    let mut receiver = Receiver::new(incoming, own);
+    for _ in 0..after {
+        match receiver.receive().await {
+            Ok(Some(message)) => {
+                let _ = to.send(Event::Got(message));
+            }
+            _ => return,
+        }
+    }
+    let error = receiver.refuse_with(reason, "the test refuses").await;
+    let _ = to.send(Event::Failed(error));
+    // Whatever the opener sent is read to the end, so that the stream is not dropped unread.
+    let _ = receiver.receive().await;
+}
+
+/// An answerer for `port` that refuses each stream with `reason` after `after` whole messages.
+pub fn refusing<B: Body>(
+    port: &str,
+    own: Identity,
+    after: usize,
+    reason: conky_wire::Reason,
+    to: &UnboundedSender<Event>,
+) -> Answerers<B::E> {
+    let to = to.clone();
+    Answerers::new().at(port, move |incoming| {
+        refuse_after(incoming, own, after, reason, to.clone())
+    })
+}
+
+/// Takes each stream as a wire that holds `done` back, reads to the end, and then either writes
+/// `done` or refuses with `reason`.
+async fn end_then<S: Stream>(
+    incoming: Incoming<S>,
+    own: Identity,
+    refuse: Option<conky_wire::Reason>,
+    to: UnboundedSender<Event>,
+) {
+    let mut receiver = Receiver::new(incoming, own).holding_done();
+    while let Ok(Some(message)) = receiver.receive().await {
+        let _ = to.send(Event::Got(message));
+    }
+    let _ = to.send(Event::End);
+    match refuse {
+        None => receiver.done().await,
+        Some(reason) => {
+            let _ = receiver.refuse_with(reason, "the test refuses").await;
+        }
+    }
+}
+
+/// An answerer for `port` that holds `done` back until it has read to the end, and then writes
+/// it, or refuses with `refuse`.
+pub fn ending<B: Body>(
+    port: &str,
+    own: Identity,
+    refuse: Option<conky_wire::Reason>,
+    to: &UnboundedSender<Event>,
+) -> Answerers<B::E> {
+    let to = to.clone();
+    Answerers::new().at(port, move |incoming| {
+        end_then(incoming, own, refuse, to.clone())
     })
 }

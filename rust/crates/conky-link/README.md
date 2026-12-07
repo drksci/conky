@@ -29,6 +29,9 @@ Tests are named after their scenario. `suite` means the one suite in `tests/comm
 | A listed caller is admitted | `a_listed_caller_is_admitted`, `a_decided_caller_is_admitted` | suite |
 | An unlisted caller is refused | `an_unlisted_caller_is_refused` | suite |
 | Nobody is admitted by default | `nobody_is_admitted_by_default` | suite |
+| A listed identity is dialled | `a_listed_identity_is_dialled` | suite |
+| An unlisted identity is not dialled | `an_unlisted_identity_is_not_dialled` (the dial list is checked in `settings.rs`, shared by both bodies, before any address is tried) | suite |
+| Any identity by default | `any_identity_by_default` | suite |
 | A protocol the endpoint does not speak | `a_protocol_the_endpoint_does_not_speak` | suite |
 | A megabyte arrives unchanged | `a_megabyte_arrives_unchanged` | suite |
 | Both directions | `both_directions` | suite |

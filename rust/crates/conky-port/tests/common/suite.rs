@@ -109,6 +109,7 @@ pub async fn the_same_listing_on_the_memory_body<B: Body>(body: &B) {
 
 pub async fn a_cell_that_declares_no_ports<B: Body>(body: &B) {
     let cell = Arc::new(Cell::<B::E>::make(MemoryHome::new(), "ada", secret(1)).unwrap());
+    admit_asking(&*cell, &[2]);
     let life = serving(body, &cell, &[2], Answerers::new()).await;
     let asker = plain(body, 2, Settings::new()).await;
     let told = ports_of(&asker, dial(cell.identity(), &cell.addresses()), patience())
@@ -163,7 +164,7 @@ pub async fn an_answerer_for_a_port_the_board_does_not_declare<B: Body>(body: &B
         let cell = made::<B>(1, "ada");
         let err = conky_port::start(
             &cell,
-            admitting(&[]),
+            Settings::new(),
             async |secret: &conky_link::Secret, settings: Settings| {
                 body.open(secret, settings).await
             },
@@ -202,6 +203,19 @@ pub async fn an_input_with_no_answerer<B: Body>(body: &B) {
 pub async fn a_stream_is_opened_and_answered<B: Body>(body: &B) {
     // A bare endpoint of the link opens the port by naming the type itself.
     an_answerer_for_a_declared_input(body).await;
+}
+
+pub async fn a_bare_endpoint_opens_a_port<B: Body>(body: &B) {
+    let log = Log::default();
+    let (cell, life) = greeter(body, 1, &[2], &log).await;
+    // `asker` is an endpoint of the link and no cell: it names the type itself.
+    let asker = plain(body, 2, Settings::new()).await;
+    let mut opened = open_greet::<B>(&asker, &cell, "greet", TEXT).await.unwrap();
+    opened.stream.finish().await.unwrap();
+    assert_eq!(opened.stream.read_to_end().await.unwrap(), b"hi");
+    assert_eq!(seen(&log)[0].opener, id(2));
+    opened.connection.close().await;
+    stop::<B>(&cell, life).await;
 }
 
 pub async fn an_opener_that_does_not_wait<B: Body>(body: &B) {
@@ -298,6 +312,7 @@ async fn refused<B: Body>(body: &B, port: &str, type_label: &str) -> (Reason, Bo
         port: named,
         sent,
         board: given,
+        ..
     }) = open_greet::<B>(&asker, &cell, port, type_label).await
     else {
         panic!("{port} {type_label} was not refused");
@@ -318,6 +333,10 @@ pub async fn a_port_the_cell_does_not_have<B: Body>(body: &B) {
         port: "gret".into(),
         sent: TEXT.into(),
         board: given,
+        listed: Box::new(conky_port::Listed {
+            opener: id(2),
+            admitted: vec![id(2)],
+        }),
     }
     .to_string();
     assert!(said.contains("gret"));
@@ -483,7 +502,8 @@ pub async fn an_opener_that_is_not_admitted<B: Body>(body: &B) {
     let err = open_greet::<B>(&stranger, &cell, "greet", TEXT)
         .await
         .unwrap_err();
-    assert_eq!(err, Error::Link(LinkError::Refused { by: id(1) }));
+    assert_eq!(err, Error::NotAdmitted { by: id(1) });
+    assert!(err.to_string().contains("`admit` of the port"), "{err}");
     assert!(seen(&log).is_empty());
     stop::<B>(&cell, life).await;
 }
@@ -601,6 +621,7 @@ pub async fn opening_from_a_port_that_is_not_an_output<B: Body>(body: &B) {
                 outputs: vec!["news".into(), "picture".into(), "clock".into()]
             }
         );
+        assert!(err.to_string().contains("wall port"), "{err}");
     }
     stop::<B>(&sender, sender_life).await;
     stop::<B>(&greeter, greeter_life).await;
@@ -672,10 +693,22 @@ pub async fn two_streams_on_one_connection<B: Body>(body: &B) {
 /// An answerer is never started for a stream that is refused: nothing is counted here, and a
 /// listing is unchanged by a refusal.
 pub async fn an_endpoint_that_has_no_board<B: Body>(body: &B) {
-    let cell = Arc::new(Cell::<B::E>::make(MemoryHome::new(), "ada", secret(1)).unwrap());
+    let cell = Arc::new(
+        Cell::<B::E>::make_with(
+            MemoryHome::new(),
+            "ada",
+            secret(1),
+            &format!(
+                "admit: {}\n",
+                conky_cell::frontmatter::write_value(&id(2).to_text())
+            ),
+            "",
+        )
+        .unwrap(),
+    );
     let life = cell
         .start(
-            admitting(&[2]),
+            Settings::new(),
             async |secret: &conky_link::Secret, settings: Settings| {
                 body.open(secret, settings).await
             },
@@ -729,6 +762,193 @@ pub async fn an_error_after_a_refusal<B: Body>(body: &B) {
             .map(|p| p.name())
             .collect::<Vec<_>>(),
         ["greet", "ask"]
+    );
+    stop::<B>(&cell, life).await;
+}
+
+// Wall ports and the list on each entry.
+
+/// `greet` takes text in and `door` is a wall port, both of text.
+fn walled_board() -> Board {
+    Board::new([
+        port("door", Kind::Wall, TEXT),
+        port("greet", Kind::In, TEXT),
+    ])
+    .unwrap()
+}
+
+fn made_walled<B: Body>(seed: u8, name: &str) -> Arc<Cell<B::E>> {
+    Arc::new(conky_port::make(MemoryHome::new(), name, secret(seed), &walled_board(), "").unwrap())
+}
+
+pub async fn a_wall_port_is_answered_as_an_input_is<B: Body>(body: &B) {
+    let log = Log::default();
+    let cell = made_walled::<B>(1, "ada");
+    let life = serving(body, &cell, &[2], answering::<B>(&["door"], &log, b"hi")).await;
+    let asker = plain(body, 2, Settings::new()).await;
+    let mut opened = open_greet::<B>(&asker, &cell, "door", TEXT).await.unwrap();
+    opened.stream.write(b"a").await.unwrap();
+    opened.stream.finish().await.unwrap();
+    assert_eq!(opened.stream.read_to_end().await.unwrap(), b"hi");
+    assert_eq!(
+        seen(&log),
+        [Seen {
+            port: "door".into(),
+            opener: id(2),
+            read: Ok(b"a".to_vec())
+        }]
+    );
+    opened.connection.close().await;
+    stop::<B>(&cell, life).await;
+}
+
+pub async fn a_wall_port_with_no_answerer<B: Body>(body: &B) {
+    let cell = made_walled::<B>(1, "ada");
+    let life = serving(body, &cell, &[2], Answerers::new()).await;
+    let asker = plain(body, 2, Settings::new()).await;
+    let Err(Error::Refused { reason, .. }) = open_greet::<B>(&asker, &cell, "door", TEXT).await
+    else {
+        panic!("the stream was not refused");
+    };
+    assert_eq!(reason, Reason::Unanswered);
+    stop::<B>(&cell, life).await;
+}
+
+pub async fn from_a_wall_port_to_an_input<B: Body>(body: &B) {
+    let log = Log::default();
+    let greeter = greeter(body, 1, &[3], &log).await;
+    let sender = made_walled::<B>(3, "sam");
+    let life = serving(body, &sender, &[], Answerers::new()).await;
+    let mut opened = open_from(
+        &sender,
+        "door",
+        dial(greeter.0.identity(), &greeter.0.addresses()),
+        "greet",
+        patience(),
+    )
+    .await
+    .unwrap();
+    opened.stream.write(b"door").await.unwrap();
+    opened.stream.finish().await.unwrap();
+    assert_eq!(opened.stream.read_to_end().await.unwrap(), b"hi");
+    assert_eq!(
+        seen(&log),
+        [Seen {
+            port: "greet".into(),
+            opener: id(3),
+            read: Ok(b"door".to_vec())
+        }]
+    );
+    opened.connection.close().await;
+    stop::<B>(&sender, life).await;
+    stop::<B>(&greeter.0, greeter.1).await;
+}
+
+/// A cell with the test board whose `greet` admits seed 2 and whose `ask` admits seed 3, so that
+/// both are let in at the link and each is judged at the port.
+async fn two_lists<B: Body>(
+    body: &B,
+    log: &Log,
+    greet: &[u8],
+    ask: &[u8],
+) -> (Arc<Cell<B::E>>, tokio::task::JoinHandle<()>) {
+    let cell = made::<B>(1, "ada");
+    for (port, seeds) in [("greet", greet), ("ask", ask)] {
+        let identities: Vec<_> = seeds.iter().map(|seed| id(*seed)).collect();
+        conky_port::admit(&*cell, port, &identities).unwrap();
+    }
+    let life = serving(
+        body,
+        &cell,
+        &[],
+        answering::<B>(&["greet", "ask"], log, b"hi"),
+    )
+    .await;
+    (cell, life)
+}
+
+pub async fn an_opener_the_port_does_not_admit<B: Body>(body: &B) {
+    let log = Log::default();
+    let (cell, life) = two_lists(body, &log, &[2], &[3]).await;
+    let b = plain(body, 3, Settings::new()).await;
+    let err = open_greet::<B>(&b, &cell, "greet", TEXT).await.unwrap_err();
+    let Error::Refused { reason, .. } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, Reason::Admit);
+    let said = err.to_string();
+    assert!(said.contains(&format!("admits only {}", id(2))), "{said}");
+    assert!(said.contains(&id(3).to_text()), "{said}");
+    assert!(said.contains("`admit` of `greet`"), "{said}");
+    assert!(seen(&log).is_empty());
+    // The same opener is let through where it is listed.
+    let opened = open_greet::<B>(&b, &cell, "ask", TEXT).await.unwrap();
+    opened.connection.close().await;
+    stop::<B>(&cell, life).await;
+}
+
+pub async fn an_input_with_no_list<B: Body>(body: &B) {
+    let log = Log::default();
+    let (cell, life) = two_lists(body, &log, &[], &[3]).await;
+    let b = plain(body, 3, Settings::new()).await;
+    let err = open_greet::<B>(&b, &cell, "greet", TEXT).await.unwrap_err();
+    let Error::Refused { reason, .. } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, Reason::Admit);
+    assert!(err.to_string().contains("admits nobody"), "{err}");
+    assert!(seen(&log).is_empty());
+    stop::<B>(&cell, life).await;
+}
+
+pub async fn admitted_while_running<B: Body>(body: &B) {
+    let log = Log::default();
+    let (cell, life) = two_lists(body, &log, &[], &[3]).await;
+    let b = plain(body, 3, Settings::new()).await;
+    let Err(Error::Refused { reason, .. }) = open_greet::<B>(&b, &cell, "greet", TEXT).await else {
+        panic!("the stream was not refused");
+    };
+    assert_eq!(reason, Reason::Admit);
+    conky_port::admit(&*cell, "greet", &[id(3)]).unwrap();
+    let mut opened = open_greet::<B>(&b, &cell, "greet", TEXT).await.unwrap();
+    opened.stream.write(b"a").await.unwrap();
+    opened.stream.finish().await.unwrap();
+    assert_eq!(opened.stream.read_to_end().await.unwrap(), b"hi");
+    assert_eq!(seen(&log).len(), 1);
+    opened.connection.close().await;
+    stop::<B>(&cell, life).await;
+}
+
+pub async fn a_refusal_reported<B: Body>(body: &B) {
+    let log = Log::default();
+    let cell = made::<B>(1, "ada");
+    conky_port::admit(&*cell, "greet", &[id(2)]).unwrap();
+    conky_port::admit(&*cell, "ask", &[id(3)]).unwrap();
+    let reported = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let report: conky_port::Report = {
+        let reported = reported.clone();
+        Arc::new(move |refusal| reported.lock().unwrap().push(refusal.clone()))
+    };
+    let life = conky_port::start_with(
+        &*cell,
+        Settings::new(),
+        async |secret: &conky_link::Secret, settings: Settings| body.open(secret, settings).await,
+        answering::<B>(&["greet", "ask"], &log, b"hi"),
+        Some(report),
+        Arc::new(|_, list| list),
+    )
+    .await
+    .unwrap();
+    let life = tokio::spawn(life);
+    let b = plain(body, 3, Settings::new()).await;
+    assert!(open_greet::<B>(&b, &cell, "greet", TEXT).await.is_err());
+    assert_eq!(
+        *reported.lock().unwrap(),
+        [conky_port::Refusal {
+            port: "greet".into(),
+            opener: id(3),
+            reason: Reason::Admit
+        }]
     );
     stop::<B>(&cell, life).await;
 }

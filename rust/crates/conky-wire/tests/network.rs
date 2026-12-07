@@ -45,6 +45,13 @@ suite!(
     finished_and_not_answered,
     the_opener_closes_without_finishing,
     re_pointed_while_a_wire_is_open,
+    a_wire_from_a_wall_port,
+    a_wire_to_a_wall_port,
+    an_empty_wall_port,
+    refused_at_a_wall,
+    refused_after_a_message,
+    done_held_back_then_written,
+    done_held_back_then_refused,
 );
 
 #[tokio::test]

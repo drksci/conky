@@ -7,10 +7,10 @@ use core::{
 };
 
 use conky_cell::{Cell, Description, Dial, LIMIT, ask};
-use conky_link::{Connection, Endpoint, Stream, StreamReader, StreamWriter};
+use conky_link::{Connection, Endpoint, Identity, Stream, StreamReader, StreamWriter};
 
 use crate::{
-    Board, Error, Kind, LABEL, MAX_ANSWER_LINE, Reason, Result,
+    Board, Error, Kind, LABEL, Listed, MAX_ANSWER_LINE, Reason, Result,
     port::{check_name, check_type},
 };
 
@@ -54,12 +54,12 @@ pub async fn open<E: Endpoint>(
             .await
             .map_err(Error::from)
     };
-    open_on(dialling, port, type_label, deadline).await
+    open_on(dialling, endpoint.identity(), port, type_label, deadline).await
 }
 
 /// Opens the port `port` of the cell `dial` names from `from`, one of the running cell's own
-/// outputs or slots. The type sent is the type the cell's board declares for that port. A port
-/// the board does not declare as an output or a slot is refused before any dial.
+/// outputs, slots or wall ports. The type sent is the type the cell's board declares for that port. A port
+/// the board does not declare as an output, a slot or a wall port is refused before any dial.
 pub async fn open_from<E: Endpoint>(
     cell: &Cell<E>,
     from: &str,
@@ -71,27 +71,28 @@ pub async fn open_from<E: Endpoint>(
     let Some(from) = board
         .ports()
         .iter()
-        .find(|p| p.name() == from && matches!(p.kind(), Kind::Out | Kind::Slot))
+        .find(|p| p.name() == from && matches!(p.kind(), Kind::Out | Kind::Slot | Kind::Wall))
     else {
         return Err(Error::NotAnOpener {
             port: from.to_owned(),
             outputs: board
                 .ports()
                 .iter()
-                .filter(|p| matches!(p.kind(), Kind::Out | Kind::Slot))
+                .filter(|p| matches!(p.kind(), Kind::Out | Kind::Slot | Kind::Wall))
                 .map(|p| p.name().to_owned())
                 .collect(),
         });
     };
     check_name(port)?;
     let dialling = async { cell.dial(dial, LABEL).await.map_err(Error::from) };
-    open_on(dialling, port, from.type_label(), deadline).await
+    open_on(dialling, cell.identity(), port, from.type_label(), deadline).await
 }
 
 /// Dials, opens a stream, writes the first line and reads the answer, all raced against the
 /// deadline. The connection is closed unless the stream is given.
 async fn open_on<C: Connection>(
     dialling: impl Future<Output = Result<C>>,
+    own: Identity,
     port: &str,
     type_label: &str,
     deadline: impl Future<Output = ()>,
@@ -99,7 +100,7 @@ async fn open_on<C: Connection>(
     let mut reached = None;
     let outcome = race(deadline, async {
         let connection = reached.insert(dialling.await?);
-        exchange(connection, port, type_label).await
+        exchange(connection, own, port, type_label).await
     })
     .await;
     match (outcome, reached) {
@@ -115,6 +116,7 @@ async fn open_on<C: Connection>(
 
 async fn exchange<C: Connection>(
     connection: &C,
+    own: Identity,
     port: &str,
     type_label: &str,
 ) -> Result<C::Stream> {
@@ -145,8 +147,17 @@ async fn exchange<C: Connection>(
             port: port.to_owned(),
         });
     }
+    let admitted = Board::admitting(&description)
+        .ok()
+        .and_then(|lists| lists.into_iter().find(|(name, _)| name == port))
+        .map(|(_, list)| list)
+        .unwrap_or_default();
     Err(Error::Refused {
         reason,
+        listed: Box::new(Listed {
+            opener: own,
+            admitted,
+        }),
         port: port.to_owned(),
         sent: type_label.to_owned(),
         board: Board::of(&description)?,

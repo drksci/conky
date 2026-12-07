@@ -120,19 +120,22 @@ fn a_plug_written_where_it_does_not_belong() {
     let said = err.to_string();
     assert!(
         said.contains("`greet`")
-            && said.contains("only an output's or a slot's entry holds a plug, once")
+            && said
+                .contains("only an output's, a slot's or a wall port's entry holds a plug, once")
     );
     assert!(said.contains("an identity, `/` and a port's name"));
-    // An output's entry and a slot's entry hold one.
-    for kind in ["out", "slot"] {
+    // An output's entry, a slot's entry and a wall port's entry hold one.
+    for kind in ["out", "slot", "wall"] {
         assert!(Plugs::of(&described(&entry("p", kind, "x", &[&plug]))).is_ok());
     }
-    // A value that is not a plug, on a slot's entry and on an output's.
+    // A value that is not a plug, on a slot's entry, an output's and a wall port's.
     for (kind, bad) in [
         ("slot", "plug: nothing"),
         ("out", "plug: nothing"),
+        ("wall", "plug: nothing"),
         ("slot", &format!("plug: '{TICK}tick'")[..]),
         ("out", &format!("plug: '{TICK}tick'")[..]),
+        ("wall", &format!("plug: '{TICK}tick'")[..]),
     ] {
         let err = Plugs::of(&described(&entry("clock", kind, "x", &[bad]))).unwrap_err();
         let Error::Misplaced {
@@ -197,6 +200,16 @@ fn the_board_does_not_see_the_plug() {
     .unwrap();
     let bare = Board::of(&described(&entry("news", "out", "text/plain", &[]))).unwrap();
     assert_eq!(plugged, bare);
+    // And for a wall port's entry.
+    let plugged = Board::of(&described(&entry(
+        "door",
+        "wall",
+        "text/plain",
+        &[&wired, "default: none"],
+    )))
+    .unwrap();
+    let bare = Board::of(&described(&entry("door", "wall", "text/plain", &[]))).unwrap();
+    assert_eq!(plugged, bare);
 }
 
 #[test]
@@ -211,7 +224,7 @@ fn a_slot_with_no_default_written() {
 
 #[test]
 fn a_default_that_is_not_one() {
-    for kind in ["slot", "out"] {
+    for kind in ["slot", "out", "wall"] {
         let err =
             Plugs::of(&described(&entry("clock", kind, "x", &["default: local"]))).unwrap_err();
         assert_eq!(
@@ -224,7 +237,8 @@ fn a_default_that_is_not_one() {
         let said = err.to_string();
         assert!(
             said.contains("`clock`")
-                && said.contains("of an output or a slot is written once and is `none`")
+                && said
+                    .contains("of an output, a slot or a wall port is written once and is `none`")
         );
     }
     // An `in` entry holds no default, even `none`.
@@ -273,4 +287,39 @@ fn outputs_before_slots() {
         (&[news.clone()][..], &[clock.clone()][..])
     );
     assert!(plugs.get("greet").is_none());
+}
+
+#[test]
+fn wall_ports_after_slots() {
+    let plugged = format!("plug: '{TICK}/take'");
+    let entries = [
+        entry("door", "wall", "text/plain", &[&plugged]),
+        entry("clock", "slot", "conky/instant/1", &[]),
+        entry("news", "out", "text/plain", &[]),
+    ]
+    .concat();
+    let plugs = Plugs::of(&described(&entries)).unwrap();
+    let shorts: Vec<(&str, &str)> = plugs
+        .ports()
+        .iter()
+        .map(|slot| (slot.short_name(), slot.port().name()))
+        .collect();
+    assert_eq!(
+        shorts,
+        [("out0", "news"), ("slot0", "clock"), ("wall0", "door")]
+    );
+    let [news, clock, door] = plugs.ports() else {
+        panic!("{:?}", plugs.ports());
+    };
+    assert_eq!((news.plug(), clock.plug()), (None, None));
+    assert_eq!(door.plug(), Some(&Plug::new(tick(), "take").unwrap()));
+    assert!(
+        plugs
+            .ports()
+            .iter()
+            .all(|s| s.default() == SlotDefault::None)
+    );
+    assert_eq!(plugs.wall_ports(), &[door.clone()][..]);
+    assert_eq!(plugs.slots(), &[clock.clone()][..]);
+    assert_eq!(plugs.outputs(), &[news.clone()][..]);
 }

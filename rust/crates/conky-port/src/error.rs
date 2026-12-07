@@ -3,7 +3,8 @@
 
 use core::fmt;
 
-use conky_cell::Fault;
+use conky_cell::{Fault, write_identities};
+use conky_link::Identity;
 
 use crate::{Board, LABEL};
 
@@ -16,6 +17,8 @@ pub enum Reason {
     Unknown,
     /// The port is an `out` port or a slot.
     Kind,
+    /// The port's entry does not list the opener in its `admit`.
+    Admit,
     /// The type named is not the port's.
     Type,
     /// The port is an input with nothing to answer at it.
@@ -29,6 +32,7 @@ impl Reason {
             Self::Malformed => "malformed",
             Self::Unknown => "unknown",
             Self::Kind => "kind",
+            Self::Admit => "admit",
             Self::Type => "type",
             Self::Unanswered => "unanswered",
         }
@@ -39,12 +43,22 @@ impl Reason {
             Self::Malformed,
             Self::Unknown,
             Self::Kind,
+            Self::Admit,
             Self::Type,
             Self::Unanswered,
         ]
         .into_iter()
         .find(|reason| reason.as_str() == text)
     }
+}
+
+/// Who opened a port that refused, and whom its entry admits.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Listed {
+    /// Who opened.
+    pub opener: Identity,
+    /// Whom the port's entry admits.
+    pub admitted: Vec<Identity>,
 }
 
 /// What is wrong with a `ports` field.
@@ -57,6 +71,13 @@ pub enum PortsFault {
     Missing(&'static str),
     /// An entry holds a port that is not one, or repeats a name.
     Port(Box<Error>),
+    /// An entry holds an `admit` that is not one, or is not an input's or a wall port's.
+    Admit {
+        /// The port.
+        port: String,
+        /// What is wrong.
+        why: &'static str,
+    },
 }
 
 /// What went wrong, in this layer's own words. The cell's and the link's errors keep their
@@ -69,7 +90,7 @@ pub enum Error {
         /// What is wrong with it.
         why: &'static str,
     },
-    /// A port's kind is not `in`, `out` or `slot`.
+    /// A port's kind is not `in`, `out`, `slot` or `wall`.
     BadKind {
         /// What was given.
         given: String,
@@ -105,10 +126,19 @@ pub enum Error {
         /// The outputs and slots the board declares.
         outputs: Vec<String>,
     },
+    /// Who may open a port was set on something that is not an input or a wall port.
+    NotAdmitting {
+        /// The port given.
+        port: String,
+        /// The inputs and wall ports the board declares, with their short names.
+        ports: Vec<String>,
+    },
     /// The cell refused the stream.
     Refused {
         /// Why.
         reason: Reason,
+        /// Who opened, and whom the port's entry admits.
+        listed: Box<Listed>,
         /// The port that was named.
         port: String,
         /// The type that was named.
@@ -120,6 +150,11 @@ pub enum Error {
     RefusedByAnother {
         /// The port that was named.
         port: String,
+    },
+    /// The link refused the opener: no `admit` of the cell lists its identity.
+    NotAdmitted {
+        /// The identity that refused.
+        by: Identity,
     },
     /// What answered does not speak `conky/port/1`.
     NotSpeakingPorts,
@@ -138,6 +173,7 @@ impl From<conky_link::Error> for Error {
     fn from(e: conky_link::Error) -> Self {
         match e {
             conky_link::Error::ProtocolRefused { label } if label == LABEL => Self::NoPorts,
+            conky_link::Error::Refused { by } => Self::NotAdmitted { by },
             other => Self::Link(other),
         }
     }
@@ -166,6 +202,10 @@ impl fmt::Display for PortsFault {
             Self::Form(fault) => write!(f, "{fault}"),
             Self::Missing(key) => write!(f, "an entry has no `{key}`"),
             Self::Port(e) => write!(f, "{e}"),
+            Self::Admit { port, why } => write!(
+                f,
+                "`{port}` has an `admit` that is not allowed ({why}): `admit` stands on an input or a wall port once, as identities separated by one space"
+            ),
         }
     }
 }
@@ -179,7 +219,7 @@ impl fmt::Display for Error {
             ),
             Self::BadKind { given } => write!(
                 f,
-                "`{given}` is not a port kind: a kind is `in`, `out` or `slot`, so use one of them"
+                "`{given}` is not a port kind: a kind is `in`, `out`, `slot` or `wall`, so use one of them"
             ),
             Self::BadType { why } => write!(
                 f,
@@ -199,16 +239,22 @@ impl fmt::Display for Error {
             ),
             Self::NotAnInput { port, inputs } => write!(
                 f,
-                "`{port}` is not an input the board declares: answer one of the inputs ({}), or declare the port as an `in` port",
+                "`{port}` is not an input or a wall port the board declares: answer one of the inputs and wall ports ({}), or declare the port as an `in` port",
                 names(inputs)
             ),
             Self::NotAnOpener { port, outputs } => write!(
                 f,
-                "`{port}` is not an output or a slot the board declares: open from one of the outputs and slots ({}), or declare the port as an `out` port or a `slot`",
+                "`{port}` is not an output, a slot or a wall port the board declares: open from one of the outputs, slots and wall ports ({}), or declare the port as an `out` port, a `slot` or a `wall` port",
                 names(outputs)
+            ),
+            Self::NotAdmitting { port, ports } => write!(
+                f,
+                "`{port}` is not an input or a wall port the board declares, so it has no `admit`: set who may open one of the inputs and wall ports ({}), or declare the port as an `in` port or a `wall` port",
+                names(ports)
             ),
             Self::Refused {
                 reason,
+                listed,
                 port,
                 sent,
                 board,
@@ -232,6 +278,18 @@ impl fmt::Display for Error {
                         "`{port}` takes nothing in: open one of the inputs ({})",
                         names(&inputs)
                     ),
+                    Reason::Admit => {
+                        let Listed { opener, admitted } = &**listed;
+                        let only = if admitted.is_empty() {
+                            "nobody".to_owned()
+                        } else {
+                            format!("only {}", write_identities(admitted).replace(' ', ", "))
+                        };
+                        write!(
+                            f,
+                            "`{port}` admits {only}: write {opener} in the `admit` of `{port}`, or open another input ({listing})"
+                        )
+                    }
                     Reason::Type => {
                         let takes = board.get(port).map_or("", |p| p.type_label());
                         write!(
@@ -248,6 +306,10 @@ impl fmt::Display for Error {
             Self::RefusedByAnother { port } => write!(
                 f,
                 "`{port}` was refused, and the board given is not that of the cell reached: do not trust it, and check the identity and the address"
+            ),
+            Self::NotAdmitted { by } => write!(
+                f,
+                "{by} refused this endpoint: write its identity in the `admit` of the port it opens, or open a port of another cell"
             ),
             Self::NotSpeakingPorts => write!(
                 f,

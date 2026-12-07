@@ -56,6 +56,7 @@ impl Description {
             }
         }
         frontmatter::validate(fields).map_err(refused)?;
+        check_admit(&frontmatter::fields(fields).map_err(refused)?).map_err(refused)?;
         if !body.is_empty() && !body.ends_with('\n') {
             return Err(refused(Fault::BodyNotEnded));
         }
@@ -146,6 +147,7 @@ impl Description {
         let identity = Identity::from_text(&identity).map_err(|_| bad(Fault::Identity))?;
         check_name(&name)?;
         frontmatter::validate(front).map_err(bad)?;
+        check_admit(&fields).map_err(bad)?;
         Ok(Self {
             front_end: "---\n".len() + front.len(),
             body_at: text.len() - body.len(),
@@ -179,6 +181,16 @@ impl Description {
             .find(|field| field.name == name)
     }
 
+    /// Who the field `admit` lists: those that may reach the cell at the link and ask it to
+    /// describe itself. Empty when there is no such field.
+    pub fn admitted(&self) -> Vec<Identity> {
+        // The field was checked when the description was made or read.
+        self.field("admit")
+            .and_then(|field| frontmatter::read_value(field.value).ok())
+            .and_then(|text| read_identities(&text))
+            .unwrap_or_default()
+    }
+
     /// Who the cell is.
     pub fn identity(&self) -> Identity {
         self.identity
@@ -194,6 +206,41 @@ impl fmt::Display for Description {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} ({})", self.name, self.identity)
     }
+}
+
+/// Reads identities separated by one space, none twice, as `admit` is written. `None` when the
+/// text is not such a list.
+pub fn read_identities(text: &str) -> Option<Vec<Identity>> {
+    let mut found: Vec<Identity> = Vec::new();
+    for word in text.split(' ') {
+        let identity = Identity::from_text(word).ok()?;
+        if found.contains(&identity) {
+            return None;
+        }
+        found.push(identity);
+    }
+    Some(found)
+}
+
+/// Writes identities as `admit` holds them: separated by one space.
+pub fn write_identities(identities: &[Identity]) -> String {
+    identities
+        .iter()
+        .map(Identity::to_text)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Checks the field `admit`, if there is one: one value, no lines under it, a list.
+fn check_admit(fields: &[Field<'_>]) -> core::result::Result<(), Fault> {
+    let Some(field) = fields.iter().find(|field| field.name == "admit") else {
+        return Ok(());
+    };
+    if !field.under.is_empty() {
+        return Err(Fault::BadAdmit);
+    }
+    let text = frontmatter::read_value(field.value)?;
+    read_identities(&text).map(|_| ()).ok_or(Fault::BadAdmit)
 }
 
 /// A name is 1 to 64 characters with no control character and no space at its start or end.

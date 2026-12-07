@@ -68,7 +68,8 @@ pub async fn where_it_runs_is_not_in_what_it_is<B: Body>(body: &B) {
         .unwrap();
     assert_eq!(told, stopped);
     let text = told.to_text();
-    assert_eq!(text.lines().count(), 5);
+    // The delimiters, `cell`, `identity`, `name` and the `admit` line the test wrote.
+    assert_eq!(text.lines().count(), 6);
     for address in addresses_text(&cell.addresses()) {
         assert!(!text.contains(&address), "{text} holds {address}");
     }
@@ -122,7 +123,7 @@ pub async fn started_twice<B: Body>(body: &B) {
     let (cell, life) = running(body, 1, "ada", &[2]).await;
     let err = cell
         .start(
-            admitting(&[2]),
+            Settings::new(),
             async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
         )
         .await
@@ -232,8 +233,8 @@ pub async fn an_asker_that_is_not_admitted<B: Body>(body: &B) {
     )
     .await
     .unwrap_err();
-    assert_eq!(err, Error::Link(LinkError::Refused { by: id(1) }));
-    assert!(err.to_string().contains("admit"));
+    assert_eq!(err, Error::NotAdmitted { by: id(1) });
+    assert!(err.to_string().contains("`admit`"), "{err}");
     cell.stop().await;
     life.await.unwrap();
 }
@@ -244,7 +245,7 @@ pub async fn nobody_is_admitted_by_default<B: Body>(body: &B) {
     let err = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
         .await
         .unwrap_err();
-    assert_eq!(err, Error::Link(LinkError::Refused { by: id(1) }));
+    assert_eq!(err, Error::NotAdmitted { by: id(1) });
     cell.stop().await;
     life.await.unwrap();
 }
@@ -330,6 +331,7 @@ async fn with_test_label<B: Body>(
     hold_open: bool,
 ) -> (Arc<Cell<B::E>>, tokio::task::JoinHandle<()>) {
     let cell = made::<B>(1, "ada");
+    admit_seeds(&*cell, &[2]);
     let labels = if hold_open {
         Labels::<B::E>::new().at(TEST_LABEL, hold)
     } else {
@@ -337,9 +339,10 @@ async fn with_test_label<B: Body>(
     };
     let life = cell
         .start_with(
-            admitting(&[2]),
+            Settings::new(),
             async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
             labels,
+            nothing_more(),
         )
         .await
         .unwrap();
@@ -400,9 +403,10 @@ pub async fn a_label_that_cannot_be_registered<B: Body>(body: &B) {
     ] {
         let err = cell
             .start_with(
-                admitting(&[]),
+                Settings::new(),
                 async |secret: &Secret, settings: Settings| body.open(secret, settings).await,
                 labels,
+                nothing_more(),
             )
             .await
             .unwrap_err();
@@ -460,11 +464,12 @@ pub async fn dialled_from_a_stopped_cell<B: Body>(body: &B) {
 
 pub async fn stopped_while_starting<B: Body>(body: &B) {
     let cell = made::<B>(1, "ada");
+    admit_seeds(&*cell, &[2]);
     let gate = tokio::sync::Notify::new();
     let opened = std::sync::Mutex::new(Vec::new());
     let (started, ()) = tokio::join!(
         cell.start(
-            admitting(&[2]),
+            Settings::new(),
             async |secret: &Secret, settings: Settings| {
                 gate.notified().await;
                 let endpoint = body.open(secret, settings).await?;
@@ -498,4 +503,40 @@ pub async fn stopped_while_starting<B: Body>(body: &B) {
         matches!(err, Error::Link(LinkError::NothingAnswered { .. })),
         "{err:?}"
     );
+}
+
+pub async fn admission_set_in_code<B: Body>(body: &B) {
+    for settings in [
+        Settings::new().admit(id(2)),
+        Settings::new().decide(|_| true),
+    ] {
+        let cell = made::<B>(1, "ada");
+        let err = cell
+            .start(settings, async |secret: &Secret, settings: Settings| {
+                body.open(secret, settings).await
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(err, Error::AdmissionInCode);
+        assert!(err.to_string().contains("`admit`"), "{err}");
+        assert!(!cell.is_running());
+        assert!(cell.addresses().is_empty());
+    }
+}
+
+pub async fn admitted_by_a_rewrite_while_running<B: Body>(body: &B) {
+    let (cell, life) = running(body, 1, "ada", &[]).await;
+    let asker = plain(body, 2, Settings::new()).await;
+    let err = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
+        .await
+        .unwrap_err();
+    assert_eq!(err, Error::NotAdmitted { by: id(1) });
+    admit_seeds(&*cell, &[2]);
+    let told = ask(&asker, dial(cell.identity(), &cell.addresses()), patience())
+        .await
+        .unwrap();
+    assert_eq!(told, cell.description());
+    assert_eq!(told.admitted(), [id(2)]);
+    cell.stop().await;
+    life.await.unwrap();
 }

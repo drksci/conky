@@ -245,9 +245,10 @@ pub async fn a_plugged_cell_that_does_not_answer_in_time<B: Body>(body: &B) {
     let src_life = serving(body, &src, &[], Answerers::new()).await;
     // Started, and its life is not driven: nobody accepts.
     let dst = taker::<B>(2, "dst");
+    admit_ports(&*dst, &[1]);
     let _undriven = conky_port::start(
         &dst,
-        admitting(&[1]),
+        conky_link::Settings::new(),
         async |secret: &conky_link::Secret, settings: conky_link::Settings| {
             body.open(secret, settings).await
         },
@@ -312,13 +313,23 @@ pub async fn known_over_a_link<B: Body>(body: &B) {
 
 pub async fn an_error_about_a_slot<B: Body>(body: &B) {
     let _ = body;
-    let cell = made::<B>(1, "ada", &ada_board());
+    let mut ports = vec![("door", Kind::Wall, TEXT)];
+    ports.extend([
+        ("greet", Kind::In, TEXT),
+        ("news", Kind::Out, TEXT),
+        ("clock", Kind::Slot, "conky/instant/1"),
+        ("store", Kind::Slot, TEXT),
+    ]);
+    let cell = made::<B>(1, "ada", &board(&ports));
     let err = plug(&cell, "clok", &plug_to(3, "tick")).unwrap_err();
     let line = err.to_string();
     assert!(!line.contains('\n'));
     assert!(line.contains("`clok`"));
     assert!(
-        line.contains("out0 news") && line.contains("slot0 clock") && line.contains("slot1 store")
+        line.contains("out0 news")
+            && line.contains("slot0 clock")
+            && line.contains("slot1 store")
+            && line.contains("wall0 door")
     );
     assert!(line.contains("plug one of the ports listed"));
     let looked = lookups();

@@ -58,6 +58,10 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | An endpoint that is not a cell | `an_endpoint_that_is_not_a_cell` | suite |
 | An asker that is not admitted | `an_asker_that_is_not_admitted` | suite |
 | Nobody is admitted by default | `nobody_is_admitted_by_default` | suite |
+| Admission set in code | `admission_set_in_code` (the test helper writes the page's `admit` lists) | suite |
+| Admitted by a rewrite while running | `admitted_by_a_rewrite_while_running` | suite |
+| An admit field in a description | `an_admit_field_in_a_description` | `description.rs` |
+| An admit field that is not one | `an_admit_field_that_is_not_one` | `description.rs` |
 | A description that names another identity | `a_description_that_names_another_identity` | suite |
 | An answer that is too long | `an_answer_that_is_too_long` (the asker reads at most the limit and one byte more; the byte tells a description of exactly 4096 bytes from a longer answer, held by `a_description_of_the_limit_is_accepted`) | suite |
 | An answer that is cut short | `an_answer_that_is_cut_short` (a cut is a setting of the memory body) | `memory.rs` |

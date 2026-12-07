@@ -28,7 +28,11 @@ pub async fn ask<E: Endpoint>(
             .await?;
         describe(reached.insert(connection)).await
     })
-    .await;
+    .await
+    .map_err(|e| match e {
+        Error::Link(conky_link::Error::Refused { by }) => Error::NotAdmitted { by },
+        other => other,
+    });
     // Closed whether the answer came or the deadline did, so a cell is not left holding it.
     if let Some(connection) = reached {
         connection.close().await;
