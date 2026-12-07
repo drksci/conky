@@ -71,7 +71,7 @@ The identities are cut short here; on the stream each is 64 characters, and the 
 
 ## Finishing, a cut and a replug
 
-`finish` finishes the opener's side and waits, until the caller's deadline, for the receiving end's answer. The receiving end writes `done` once it has given the end of the stream, so a finish that succeeds says every message was read. `refused: <reason>` is an error with the reason, and anything else is an error. The connection is closed when `finish` returns. No message is acknowledged on its own, and a send does not wait for the receiver.
+`finish` finishes the opener's side and waits, until the caller's deadline, for the receiving end's answer. The receiving end writes `done` once it has given the end of the stream, so a finish that succeeds says every message was read. A receiving end may hold `done` back (`Receiver::holding_done`) and write it later (`Receiver::done`), or refuse the stream instead with a reason (`refuse_with`), so that the opener's finish says what it decided after passing every message on; the wall does this. `refused: <reason>` is an error with the reason, and anything else is an error. The connection is closed when `finish` returns. No message is acknowledged on its own, and a send does not wait for the receiver.
 
 A cut is said at both ends. The receiving end gives the link's error and never the end, the opener's next send or finish gives the link's error, and a stream that ends inside a message is refused as `malformed`. A wire that failed is over: the caller opens the output again, and the plug is read again then. A replug takes effect at the next open, and an open wire carries messages to the cell it reached until it is finished.
 
@@ -91,7 +91,7 @@ The crate uses no file, clock, randomness or runtime of its own, and `scripts/ch
 
 | Layer | What it adds | What this layer does in its place |
 |---|---|---|
-| Wall | A cell holds cells; a hop that crosses a wall ends at a socket on the holder's board, where the holder allows or refuses it; a refused message stops at that wall | No nesting; every hop runs between two cells at the same level; admission is the link's, for the whole cell, set by the caller |
+| Wall | Built ([the wall](wall.md)) | A wire also runs from a wall port and to one; a receiving end may refuse its stream with the reason `wall` and may hold `done` back |
 | Room | A component's outputs wired by its document and opened by the host, and a type checked by its interface | An answerer is unconfined Rust code; a type is a label and a body is not checked against it; code holding a cell may open from an output by hand with the port's `open_from` |
 | Meter | Messages, bytes and time counted against a budget on a document | Two fixed limits only: a body of 1,048,576 bytes and 16 hops |
 

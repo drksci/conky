@@ -17,10 +17,16 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 |---|---|---|
 | A port is made | `a_port_is_made` | `units.rs` |
 | A port that is not one | `a_port_that_is_not_one` | `units.rs` |
+| A wall port is made | `a_wall_port_is_made` | `units.rs` |
 | Labels that differ | `labels_that_differ` | suite |
 | Bytes that are not the type | `bytes_that_are_not_the_type` | suite |
 | The standard order and the short names | `the_standard_order_and_the_short_names` | `units.rs` |
 | Two ports with one name | `two_ports_with_one_name` | `units.rs` |
+| Wall ports come last | `wall_ports_come_last` | `units.rs` |
+| An input in the description with its list | `an_input_in_the_description_with_its_list` | `units.rs` |
+| An admit that is not one | `an_admit_that_is_not_one` | `units.rs` |
+| Admitted and turned away | `admitted_and_turned_away` | `units.rs` |
+| Admitting a port that takes nothing in | `admitting_a_port_that_takes_nothing_in` | `units.rs` |
 | A cell is made with a board | `a_cell_is_made_with_a_board` (the exact text of the spec) | `units.rs` |
 | A type that needs quotes | `a_type_that_needs_quotes` | `units.rs` |
 | A ports field that is not a board | `a_ports_field_that_is_not_a_board` (a key given twice is not YAML, and is refused where the description is read) | `units.rs` |
@@ -35,6 +41,9 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | An answerer for a declared input | `an_answerer_for_a_declared_input` | suite |
 | An answerer for a port the board does not declare | `an_answerer_for_a_port_the_board_does_not_declare` | suite |
 | An input with no answerer | `an_input_with_no_answerer` | suite |
+| A wall port is answered as an input is | `a_wall_port_is_answered_as_an_input_is` | suite |
+| A wall port with no answerer | `a_wall_port_with_no_answerer` | suite |
+| An input with no list | `an_input_with_no_list` | suite |
 | A stream is opened and answered | `a_stream_is_opened_and_answered` (a bare endpoint names the type itself) | suite |
 | An opener that does not wait | `an_opener_that_does_not_wait` | suite |
 | The same exchange over both bodies | `the_same_exchange_over_both_bodies` (the bytes on the link, run on both) | suite |
@@ -44,6 +53,9 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | A port that takes nothing in | `a_port_that_takes_nothing_in` | suite |
 | A first line that is not one | `a_first_line_that_is_not_one` | suite |
 | The board comes back with the refusal | `the_board_comes_back_with_the_refusal` | suite |
+| An opener the port does not admit | `an_opener_the_port_does_not_admit` (the refusal names the identities the entry admits) | suite |
+| Admitted while running | `admitted_while_running` | suite |
+| A refusal reported | `a_refusal_reported` | suite |
 | A refusal that names another identity | `a_refusal_that_names_another_identity` | suite |
 | An answer that is neither | `an_answer_that_is_neither` (the answer is held open at 33 bytes, so an opener that read more would miss its deadline) | suite |
 | A label that is not a port | `a_label_that_is_not_a_port` | suite |
@@ -52,6 +64,7 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | An opener that is not admitted | `an_opener_that_is_not_admitted` | suite |
 | From an output to an input | `from_an_output_to_an_input` | suite |
 | From a slot to an input | `from_a_slot_to_an_input` (the slot's type is the type sent: a stream from a slot of another type is refused with `type`) | suite |
+| From a wall port to an input | `from_a_wall_port_to_an_input` | suite |
 | Opening from a port that is not an output | `opening_from_a_port_that_is_not_an_output` (no address is given, so a dial would fail differently; the error lists the outputs and slots) | suite |
 | An output of another type | `an_output_of_another_type` | suite |
 | Opening from a stopped cell | `opening_from_a_stopped_cell` | suite |

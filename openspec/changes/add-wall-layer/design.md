@@ -40,7 +40,7 @@ In one sentence: a holder lists who is inside, and every crossing goes through a
 
 - Confining a held cell's code (layer 6). Counting what crosses (layer 7). Rules that judge a crossing (layer 10). A held cell's own record (layer 12). The border between theatres (layer 15).
 - Holding a cell that runs on another machine.
-- Carrying back a failure further in that comes after `done` was written, or an end-to-end `done`.
+- Carrying back a failure that comes after the finish of the last wire on, or an end-to-end `done`: `done` from a wall port says the wall read every message and finished onward, to any depth.
 - Keeping refusals anywhere: they are handed to the caller's report.
 
 ## Prior art
@@ -131,14 +131,14 @@ The wall answers every wall port of a cell started through it. For each stream:
 2. Open a wire on the same wall port. If the result is the default (no plug, or a plug that cannot be opened, including a refusal by the next wall's list), take the stream as a wire, refuse it with `wall` before reading, report with the default's reason, and stop.
 3. Take the stream as a wire's receiving end.
 4. Receive each message and send it on: the wire keeps its hops and adds one from the wall port to the plug. A send that fails (a link error, 16 hops) refuses the opener's stream with `wall` or `hops`, and is reported.
-5. At the end, the receiving end writes `done` (the wire's rule), and the wall finishes the wire on; a finish that fails is reported.
+5. At the end, the receiving end, which holds `done` back (`Receiver::holding_done`), reads to the end of the stream. The wall finishes the wire on, and only when that finish succeeds writes `done` to its opener (`Receiver::done`). A finish on that fails makes the wall refuse its opener with `wall` and report. So an opener's finish succeeds only if every wall on the way finished onward.
 
 The opener's last hop, `<opener>/<output> <holder>/door`, is checked by the wire against the identity the link proved, unchanged. The next hop, `<holder>/door <room>/take`, is checked by the held cell's receiving end in the same way, with the holder as the proven opener. The hop is the 0052 jumper.
 
 ### Refusals and reports
 
 - A refused crossing goes no further: nothing is dialled on and no hop is added past the refusing socket. Refused by the list, the opener is told at its open, by the port layer, with `refused: admit` and the holder's description, and its wire gives the default. Refused because it cannot go on, the opener's stream gets `refused: wall` and its finish gives that reason. Either way the holder's caller is handed a `Refusal` naming the socket, the opener, the plug tried and why, in one line that says what to do.
-- Two walls deep, the inner wall's list refuses the outer wall at its open, before any message: the inner holder reports it, the outer wall refuses its own opener with `wall` and reports that its wire on was refused, and the first opener's finish gives `wall`. A wire on that fails after messages have flowed is reported at the walls, and is not carried back past a `done` already written: that would need a wall to hold `done` until its own finish on returns, and waits for a need.
+- Two walls deep, the inner wall's list refuses the outer wall at its open, before any message: the inner holder reports it, the outer wall refuses its own opener with `wall` and reports that its wire on was refused, and the first opener's finish gives `wall`. A wire on that fails after messages have flowed is reported at the wall and refuses its opener with `wall` at the finish, because the wall writes `done` only after its own finish on has succeeded, at every depth.
 
 ### The forecast of 0085, checked
 
@@ -203,7 +203,7 @@ Weighed and not taken: putting what answers a wall port in `conky-wire` (one cra
 ## Risks / Trade-offs
 
 - **Four solid layers are opened again.** Each delta is small and modifies no scenario. Fallback: every existing test keeps its name and passes unchanged; the landing runs the suites of all five crates and one full check.
-- **A refusal further in is not carried back to the first opener.** Its finish succeeds at the outer socket. Fallback: both walls report it; an opener that must know waits for a reply on a wire the other way; holding `done` through a wall is a later change to the wire's receiving end.
+- **`done` through a wall says only that the wall read every message and finished onward.** It does not say that the cell beyond acted on them, and a failure further in after the finish is not carried back. Fallback: an opener that must know waits for a reply on a wire the other way. The build holds `done` back so that a refusal further in reaches the first opener at its finish.
 - **Admission moved from the caller to the page breaks every test's setup below.** Fallback: scenario names and meanings stay; only how a test admits changes, listed in `tasks.md`.
 - **A wall with no deadline can be held by a stalled cell.** The crate has no clock. Fallback: the caller may give a deadline source; the link's own stall detection still reports; the meter (layer 7) bounds it.
 - **A held cell's code can open another endpoint.** Fallback: none before the room; the layer's page and the status say so.

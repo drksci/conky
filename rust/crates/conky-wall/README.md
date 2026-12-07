@@ -41,11 +41,13 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | The report of a crossing that cannot go on | `the_report_of_a_crossing_that_cannot_go_on` | suite |
 | Two walls deep | `two_walls_deep` | suite |
 | Refused at the inner wall | `refused_at_the_inner_wall` | suite |
+| A finish through two walls | `two_walls_deep` (the finish is asserted) | suite |
+| A finish refused further in | `refused_at_the_inner_wall` (`out`'s finish gives `wall`) | suite |
 | The inner holder cannot be skipped | `the_inner_holder_cannot_be_skipped` | suite |
 | The exit test | `the_exit_test` (memory body) | suite, `memory.rs` |
 | The exit test across the link | `the_exit_test_across_the_link` (network body, loopback) | `network.rs` |
-| The browser target | `cargo check -p conky-wall --target wasm32-unknown-unknown`, to be added to `scripts/check` (task 9.1) |  |
-| The component target | `cargo check -p conky-wall --target wasm32-wasip2`, to be added to `scripts/check` (task 9.1) |  |
+| The browser target | `cargo check -p conky-wall --target wasm32-unknown-unknown`, in `scripts/check` |  |
+| The component target | `cargo check -p conky-wall --target wasm32-wasip2`, in `scripts/check` |  |
 | No network library is brought in | `the `cargo tree -p conky-wall -e features,normal` check, to be added to `scripts/check`` (task 9.1) |  |
 | An error about a wall port | `an_error_about_a_wall_port` (also the error about an answerer for a wall port, in an_answerer_offered_for_a_wall_port) | suite |
 

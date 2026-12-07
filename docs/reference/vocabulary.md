@@ -125,37 +125,40 @@ Schematic: how the plain words stack. A `seal` makes an `event` trustworthy, an 
 | `connection` | A proven pairing of two endpoints for one protocol label. Each end is told the other's identity before any byte of a stream is delivered. |
 | `stream` | Bytes both ways on a connection, in order and unchanged, ended only by the writer finishing it. A failure is an error and never looks like an end. |
 | `protocol label` | The short text a dial names and an endpoint was told to accept, such as `conky/test/0`. |
-| `admit` | An endpoint lets in only the identities its caller listed or its caller's decision said yes to. With neither it admits nobody. |
+| `admit` | The identities a thing lets in, and nobody when none is listed. An endpoint admits the identities its cell's page lists (the union of the `admit` lists of its `in` and `wall` entries and what a wall adds); the caller's own list is not kept beside the page. On an `in` or `wall` entry the key `admit` is one line of identities separated by one space, and a port refuses an opener it does not list with the reason `admit`. |
+| `dial list` | The identities an endpoint may dial, the outward twin of `admit`. A dial to another identity fails before anything is sent. A held cell's endpoint has one, so it cannot wire straight out. |
 | `mesh` | The value that memory-body endpoints meet in. There is no global one. |
 | `memory body` | The link body that connects endpoints inside one process and needs no network, no file system and no clock. |
 | `network body` | The link body, built on iroh, that connects endpoints across processes and machines. With default settings it listens on loopback only. |
 | `cell` | One keyed, named thing with a life of its own: the Rust core's unit ([the cell](../primitives/cell.md)). It is made once, opened after, and started and stopped as the same cell. |
-| `description` | What a cell is: a document in the form of a page whose frontmatter starts `cell: 1` and holds its identity and its name, and may hold fields a layer above declares, with a Markdown body. It travels and holds no address. In a folder home it is the file `description.md`. |
+| `description` | What a cell is: a document in the form of a page whose frontmatter starts `cell: 1` and holds its identity and its name, and may hold fields a layer above declares, with a Markdown body. It may hold `holds`, `admit` and `ports`. It travels and holds no address. In a folder home it is the file `description.md`. |
 | `home` | Where a cell is kept between runs on this machine: its secret and its description, and nothing else. |
 | `memory home` | The home that is a value the caller holds. It needs nothing and builds on every target. |
 | `folder home` | The home that is a folder holding two files, `secret` and `description.md`. Not built for the browser. |
 | `life` | A started cell's work, handed to the caller to drive as a task or as the whole of a process. It ends when the cell is stopped. |
 | `port` | One socket of a cell: a name, a kind and a type ([the port](../primitives/port.md)). |
-| `board` | A cell's complete list of ports, in the standard order: inputs, then outputs, then slots. It is declared in the `ports` field of the description. |
-| `port kind` | What a port is for: `in` (the cell takes something in), `out` (the cell gives something out) or `slot` (something else must fill it). |
+| `board` | A cell's complete list of ports, in the standard order: inputs, then outputs, then slots, then wall ports. It is declared in the `ports` field of the description. |
+| `port kind` | What a port is for: `in` (the cell takes something in), `out` (the cell gives something out) or `slot` (something else must fill it) or `wall` (a socket in the cell's wall, opened as an input and opened from as an output). |
 | `type` | A port's label, such as `text/plain`. Two types are the same when their labels are equal. |
-| `short name` | A port's name on its board for showing it: the prefix of its kind and its index from 0, such as `in0`, `out0` and `slot0`. |
+| `short name` | A port's name on its board for showing it: the prefix of its kind and its index from 0, such as `in0`, `out0`, `slot0` and `wall0`. |
 | `answerer` | What is handed each stream opened to an input, with the port's name and the opener's proven identity. |
-| `conky/port/1` | The protocol label on which a port is opened: the first line of a stream names a port and a type, and the cell answers `ok` or refuses with a reason and its description. |
+| `conky/port/1` | The protocol label on which a port is opened: the first line of a stream names a port and a type, and the cell answers `ok` or refuses with a reason and its description. The reasons are `malformed`, `unknown`, `kind`, `type`, `admit` (the port's `admit` list does not hold the opener, and the refusal names the identities it does) and `unanswered`. |
 | `conky/cell/1` | The protocol label of the one question a cell answers: describe yourself. |
-| `plug` | A cell's identity and one of its ports, written `<identity>/<port>`, kept as the key `plug` on the entry of a slot or an output in the `ports` field ([the plug](../primitives/plug.md)). On a slot it names what fills the slot; on an output it names where the output is wired. An entry with no `plug` key is empty. |
+| `plug` | A cell's identity and one of its ports, written `<identity>/<port>`, kept as the key `plug` on the entry of a slot, an output or a wall port in the `ports` field ([the plug](../primitives/plug.md)). On a slot it names what fills the slot; on an output or a wall port it names where it is wired, and for a wall port where a crossing goes on. An entry with no `plug` key is empty. |
 | `unplug` | Empty a slot or an output by removing its `plug` line from the cell's description. A port that holds no plug is left alone. |
 | `replug` | Point a slot or an output that is plugged at another port by replacing its `plug` line; it takes effect at the cell's next open of the slot or of a wire on the output. |
-| `default` | The key of an output's or a slot's entry that says what the port gives when nothing answers it, written once; its one value is `none`, and an entry with no `default` key has it. An `in` entry holds none. |
+| `default` | The key of an output's, a wall port's or a slot's entry that says what the port gives when nothing answers it, written once; its one value is `none`, and an entry with no `default` key has it. An `in` entry holds none. |
 | `none` | The default of an output or a slot: nothing answers, and the open says why. |
 | `rewrite` | A change of a cell's description through the cell, stopped or running, one at a time and kept whole in its home. It keeps `cell: 1`, the identity and the name, has no history and is judged by no rule. |
 | `Dial` | The identity to reach, the addresses to try and the time a dial may take, as one value, used by the cell's and the port's calls that dial. |
 | `wire` | An output of one cell wired to an input of another: what the output's `plug` and the input on the other's board say, opened as one stream on `conky/port/1` and carrying messages ([the wire](../primitives/wire.md)). It writes no document. |
 | `message` | A body of up to 1,048,576 bytes and the list of hops it took, framed on a wire. A caller makes one with no hops; a message received keeps the ones it arrived with. |
-| `hop` | One crossing of a message: the port that faces out the message left by and the input it reached, two plugs. Each send adds one, a message crosses at most 16, and only the last is checked. |
+| `hop` | One crossing of a message: the port that faces out the message left by and the input or wall port it reached, two plugs. Each send adds one, and a wall adds one at each socket it passes a message on at, a message crosses at most 16, and only the last is checked. |
 | `message <hops> <length>` | The head line of a frame, with the hop count and the body's length in decimal: then one line per hop, first first, and exactly the body. |
-| `done` | The line the receiving end of a wire writes once it has given the end, so that a finish that succeeds says every message was read. |
-| `refused: <reason>` | The line the receiving end writes when it refuses a frame, with the first reason that holds: `malformed` (a line out of form or too long, or the stream ends inside a message), `hops` (over 16 declared), `size` (a body over 1,048,576 bytes declared) or `route` (no hop, or a last hop not from the opener to this input). |
+| `done` | The line the receiving end of a wire writes once it has given the end, so that a finish that succeeds says every message was read. A receiving end may hold it back and write it only after it has decided; a wall writes it only after its own finish onward has succeeded, so a finish through a wall says that every wall on the way read every message and finished onward. |
+| `refused: <reason>` | The line the receiving end writes when it refuses a stream. For a frame it gives the first reason that holds: `malformed` (a line out of form or too long, or the stream ends inside a message), `hops` (over 16 declared), `size` (a body over 1,048,576 bytes declared), `route` (no hop, or a last hop not from the opener to this input) or, from what answers, `wall` (a wall would not let the crossing through or could not pass it on). |
+| `wall` | A cell's boundary: what a cell holds is reached only through the holder's wall ports, each judging a crossing by its `admit` list and passing it on with one more hop; a crossing that cannot go on is refused with `wall` and reported ([the wall](../primitives/wall.md)). |
+| `holds` | The field of a holder's description that names the cells it holds: a block sequence of entries, each with an `identity`. A held cell admits and dials only its holder, the cells beside it and the cells it holds. No field holds nothing. |
 | `rule` | An expression the runtime evaluates before a write is kept. |
 | `event` | A commit: one write or one refusal. In a rule it is the write being judged, with `kind`, `by`, `reason` and `id`; in a watch it is the event reacted to. |
 | `seal` | The signature on an event. |

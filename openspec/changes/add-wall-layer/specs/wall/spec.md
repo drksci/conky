@@ -208,3 +208,17 @@ Every error this layer returns SHALL say what was wrong and what the caller is t
 - **WHEN** a cell is started through the wall with an answerer for `dor`, which its board does not declare as a wall port
 - **THEN** the error is one line that names `dor`, lists the inputs and wall ports of the board with their short names, and says that the wall answers its wall ports and an answerer is given only for an input
 
+
+### Requirement: A finish holds through every wall
+
+A wall SHALL write `done` to its opener only after its own finish on the wire onward has succeeded. If that finish fails, the wall SHALL refuse its opener with `wall` and report. An opener's finish through a wall port SHALL therefore succeed only if every wall on the way finished onward. It says that each wall read every message and finished, not that the cell beyond acted on them.
+
+#### Scenario: A finish through two walls
+
+- **WHEN** `out` sends `a` through `hall.door` and `wing.door` to `room.take` and finishes
+- **THEN** the finish succeeds, and `room` receives `a` with three hops
+
+#### Scenario: A finish refused further in
+
+- **WHEN** `wing.door` admits nobody, and `out` sends `a` through `hall.door` and finishes
+- **THEN** `out`'s finish gives the reason `wall`, and `hall` reports the refusal by `wing`

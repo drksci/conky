@@ -23,6 +23,7 @@
   - [The Rust core: the port](/primitives/port.md)
   - [The Rust core: the plug](/primitives/plug.md)
   - [The Rust core: the wire](/primitives/wire.md)
+  - [The Rust core: the wall](/primitives/wall.md)
 
 - **Examples**
   - [All examples](/examples/README.md)

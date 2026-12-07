@@ -32,3 +32,17 @@ What answers at an input or a wall port SHALL be able to refuse the stream it to
 
 - **WHEN** `dst`'s answerer receives one message and then refuses the stream with the reason `hops`
 - **THEN** the line `refused: hops` is written, nothing more is read, and `src`'s finish gives the reason `hops`
+
+### Requirement: A receiving end may hold back done
+
+A receiving end SHALL be able to hold back `done` at the end of a stream: it reads to the end, writes nothing, and then either writes `done` or refuses the stream with a reason. The opener's finish SHALL say what the receiving end decided after it had passed every message on. A receiving end that does not hold `done` back SHALL write it at the end, as before.
+
+#### Scenario: Done held back, then written
+
+- **WHEN** `dst`'s answerer holds `done` back, `src` sends `a` and finishes, and the answerer writes `done` after reading to the end
+- **THEN** `src`'s finish succeeds only after the answerer has seen the end of the stream
+
+#### Scenario: Done held back, then refused
+
+- **WHEN** `dst`'s answerer holds `done` back, reads `a` and the end, and then refuses the stream with the reason `wall`
+- **THEN** `src`'s finish gives the reason `wall`

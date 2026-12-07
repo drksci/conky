@@ -51,7 +51,7 @@ Each is a rewrite of the description that changes one line. `plug` replaces the 
 | No address, nothing listening, not admitted, refused for any reason, or no answer before the deadline | `Filled::Default` with the plug that was tried and the error it gave |
 | The port is not a slot (an output is not opened here), or the cell is not running | An error |
 
-A default is said in one line that names the slot, the plug and why it was not used, and what to do next. A replug takes effect at the next open; a stream opened before it goes on to its end. A plug names no address: the addresses for an identity come from the caller's `Settings`, which by default give none and allow 5 seconds. Admission is unchanged, so a plugged cell answers only an opener its own caller admitted.
+A default is said in one line that names the slot, the plug and why it was not used, and what to do next. A replug takes effect at the next open; a stream opened before it goes on to its end. A plug names no address: the addresses for an identity come from the caller's `Settings`, which by default give none and allow 5 seconds. A plug is also the key of a wall port, where it says where a crossing goes on ([the wall](wall.md)). Admission is the page's: a plugged cell answers only an opener its own `admit` lists hold.
 
 The exit test is the middleman: a cell put between a source and a consumer by two plugs, and taken out again by one replug and one unplug, with the consumer's description the same bytes throughout and the source's differing only in its `plug` line, on the memory body and across the link on loopback.
 
@@ -69,7 +69,7 @@ The crate uses no file, clock, randomness or runtime of its own, and `scripts/ch
 
 | Layer | What it adds | What this layer does in its place |
 |---|---|---|
-| Wall | A slot plugged to a cell inside another, reached through the holder's board; who may cross, written on the holder's document | No nesting; admission is the link's, for the whole cell, set by the caller |
+| Wall | Built ([the wall](wall.md)): a cell holds cells and a socket in its wall is a port, whose `plug` says where a crossing goes on and whose `admit` says who may cross | A slot is not a wall port; a held cell fills a slot only through its holder's sockets |
 | Room | A component's import filled by a plug; a type checked by its interface; a slot opened only by the document | An answerer is unconfined Rust code; a type is a label; a caller of the port crate can open from a slot by hand |
 | Meter | A budget on what a plugged stream spends | Nothing is counted |
 
