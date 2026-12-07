@@ -48,6 +48,13 @@ arch:
 |---|---|---|
 | `saphyr` | 0.4.1, default features off (MIT or Apache-2.0; brings `saphyr-parser`, `hashlink`, `ordered-float`, `thiserror` and `arraydeque`) | Frontmatter is read as YAML 1.2 in one module of the cell, behind a narrow set of calls, so that no other code reads a frontmatter line. Approved by the owner on 7 December 2026. It builds for the host, `wasm32-unknown-unknown` and `wasm32-wasip2`. See [decision 0083](0083-a-cell-declares-its-ports-in-its-description.md). |
 
+### Dependencies of the room layer
+
+| Crate | Version | Why it is taken |
+|---|---|---|
+| `wasmtime` | 51.0.1, default features off, with `runtime`, `cranelift`, `component-model` and `async`, optional, behind the feature `wasmtime`, host only | A program half runs as a WebAssembly component with typed bindings, unknown imports as traps, fuel and async host calls. Approved by the owner on 7 December 2026 ([decision 0087](0087-a-cells-program-half-runs-in-a-room-that-gives-it-only-its-board.md)). `wat` 1.264 is a development dependency, for test components. |
+| `sha2` | 0.11.3, default features off | The digest that names a program half. Already built in every layer's tree through `ed25519-dalek`, so it adds no package. Approved the same day. |
+
 ## The order of the layers
 
 The layer order is set in the first OpenSpec change and is not fixed here. Nothing of the Rust core is built.

@@ -24,17 +24,20 @@ rust_check() {
         cargo fmt --check
         cargo clippy --all-targets -- -D warnings
         cargo test -q
+        # The component room's engine is behind a feature, so its tests run once with it on.
+        cargo clippy -p conky-room --all-targets --features wasmtime -- -D warnings
+        cargo test -q -p conky-room --features wasmtime
         # With defaults nothing leaves the machine: iroh's port mapping must not be built in.
         if cargo tree -p conky-link -e features,normal | grep -qi portmap; then
             echo "rust: conky-link builds a port mapper; turn off the iroh feature that brings it in"
             exit 1
         fi
         # A layer above the link never makes a caller build the network body, and takes from
-        # tokio only its sync part.
-        for layer in conky-cell conky-port conky-plug conky-wire conky-wall; do
+        # tokio only its sync part; the room's default tree holds no engine either.
+        for layer in conky-cell conky-port conky-plug conky-wire conky-wall conky-room; do
             layer_tree=$(cargo tree -p "$layer" -e features,normal)
-            if echo "$layer_tree" | grep -qi iroh || echo "$layer_tree" | grep 'tokio feature' | grep -qv '"sync"'; then
-                echo "rust: $layer builds iroh or a tokio feature beyond sync; build conky-link with default-features = false and tokio with only sync"
+            if echo "$layer_tree" | grep -qi iroh || echo "$layer_tree" | grep -qi wasmtime || echo "$layer_tree" | grep 'tokio feature' | grep -qv '"sync"'; then
+                echo "rust: $layer builds iroh, wasmtime or a tokio feature beyond sync; build conky-link with default-features = false and tokio with only sync"
                 exit 1
             fi
         done
@@ -49,6 +52,7 @@ rust_check() {
                 cargo check -q -p conky-plug --target "$target"
                 cargo check -q -p conky-wire --target "$target"
                 cargo check -q -p conky-wall --target "$target"
+                cargo check -q -p conky-room --target "$target"
             else
                 cargo check -q -p conky-link --target "$target"
                 cargo check -q -p conky-cell --target "$target"
@@ -56,6 +60,7 @@ rust_check() {
                 cargo check -q -p conky-plug --target "$target"
                 cargo check -q -p conky-wire --target "$target"
                 cargo check -q -p conky-wall --target "$target"
+                cargo check -q -p conky-room --target "$target"
             fi
         done
     )

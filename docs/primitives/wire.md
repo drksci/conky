@@ -92,7 +92,7 @@ The crate uses no file, clock, randomness or runtime of its own, and `scripts/ch
 | Layer | What it adds | What this layer does in its place |
 |---|---|---|
 | Wall | Built ([the wall](wall.md)) | A wire also runs from a wall port and to one; a receiving end may refuse its stream with the reason `wall` and may hold `done` back |
-| Room | A component's outputs wired by its document and opened by the host, and a type checked by its interface | An answerer is unconfined Rust code; a type is a label and a body is not checked against it; code holding a cell may open from an output by hand with the port's `open_from` |
+| Room | Built ([the room](room.md)) | A receiving end may refuse its stream with the reason `room`, which says the program half of the receiving cell refused a message or was stopped, and the opener's finish says to read that cell's report. A type is still a label, and a body is not checked against it |
 | Meter | Messages, bytes and time counted against a budget on a document | Two fixed limits only: a body of 1,048,576 bytes and 16 hops |
 
 ## What is not built

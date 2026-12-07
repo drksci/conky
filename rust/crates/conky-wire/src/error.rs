@@ -18,6 +18,8 @@ pub enum Reason {
     Route,
     /// A wall would not let the crossing through, or could not pass it on.
     Wall,
+    /// The program half of the receiving cell refused a message or was stopped.
+    Room,
 }
 
 impl Reason {
@@ -29,6 +31,7 @@ impl Reason {
             Self::Size => "size",
             Self::Route => "route",
             Self::Wall => "wall",
+            Self::Room => "room",
         }
     }
 
@@ -39,6 +42,7 @@ impl Reason {
             Self::Size,
             Self::Route,
             Self::Wall,
+            Self::Room,
         ]
         .into_iter()
         .find(|reason| reason.as_str() == text)
@@ -61,6 +65,9 @@ impl Reason {
             }
             Self::Wall => {
                 "ask the holder to admit the sender at that socket, or check what lies beyond it: the wall's plug, and that the cell it leads to is running"
+            }
+            Self::Room => {
+                "the program half of the receiving cell refused the message or was stopped, so read the report of the cell that started it"
             }
         }
     }
@@ -222,6 +229,7 @@ mod tests {
             Reason::Size,
             Reason::Route,
             Reason::Wall,
+            Reason::Room,
         ] {
             let line = Error::Refused {
                 reason,

@@ -1,0 +1,7 @@
+package wasi:filesystem@0.2.0;
+
+/// Only what the fixture calls, with the real interface's name and function. The room traps the
+/// import by its name, so its type here is the simplest that will do.
+interface preopens {
+  get-directories: func() -> list<u8>;
+}

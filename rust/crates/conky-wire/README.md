@@ -54,6 +54,7 @@ Tests are named after their scenario. `suite` means a function in `tests/common/
 | A wire to a wall port | `a_wire_to_a_wall_port` | suite |
 | An empty wall port | `an_empty_wall_port` (also the error about a port that is neither, which lists the wall ports) | suite |
 | Refused at a wall | `refused_at_a_wall` | suite |
+| Refused by a room | `refused_by_a_room` (the reason `room`, after one whole message) | suite |
 | Refused after a message | `refused_after_a_message` (nothing more is read) | suite |
 | Done held back, then written or refused | `done_held_back_then_written`, `done_held_back_then_refused` (`Receiver::holding_done`, which the wall uses so that its opener is told `done` only when the wire on has been finished) | suite |
 | An error about an output | `an_error_about_an_output` (also the default said in one line, for an output) | suite |

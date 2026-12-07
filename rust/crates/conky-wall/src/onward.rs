@@ -38,6 +38,19 @@ impl Onward {
     }
 }
 
+impl Onward {
+    /// The plug layer's settings the wall goes on with.
+    pub fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    /// A new deadline from the source set with [`within`](Self::within): a future that never
+    /// ends when none was set. Used by a layer that goes on from a socket as the wall does.
+    pub fn deadline(&self) -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        (self.deadline)()
+    }
+}
+
 impl Default for Onward {
     fn default() -> Self {
         Self::new(Settings::default())
