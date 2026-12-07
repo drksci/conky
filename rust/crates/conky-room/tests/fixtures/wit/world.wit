@@ -1,0 +1,7 @@
+package conky:echo-c@0.1.0;
+
+/// The fixture's world: the room's world, and the one WASI import its source calls.
+world echo-c {
+  include conky:room/cell@0.1.0;
+  import wasi:filesystem/preopens@0.2.0;
+}

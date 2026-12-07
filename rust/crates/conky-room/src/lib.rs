@@ -14,14 +14,17 @@
 //! component room) is still started, with no answerers, so its inputs are refused `unanswered`,
 //! and the room is `none` with the reason. The room is handed to the starter's [`Report`].
 //!
-//! The interface is `wit/room.wit`. The component room itself, which would run a program half
-//! behind the feature `wasmtime`, is not built in this part: with the feature on, a program that
-//! could run is said to be `none` and not built yet.
+//! The interface is `wit/room.wit`. The component room runs a program half in WebAssembly behind
+//! the feature `wasmtime`: the engine is made, the component checked against the interface and
+//! instantiated against a linker that defines the board and makes every other import a trap, and
+//! each input of the cell answers by calling the component's `take`, one call at a time. A trap
+//! stops the cell, and an error refuses the stream with the reason `room`.
 //!
 //! Nothing here starts a thread, a runtime or a program, and nothing needs a file, a clock or
 //! randomness, so the crate builds for the host, the browser and a component, and brings in no
 //! engine and no network library by default.
 
+mod component;
 mod error;
 mod program;
 mod room;

@@ -33,6 +33,14 @@ pub enum Error {
         /// The digest of the bytes handed in.
         given: String,
     },
+    /// The bytes handed in, which have the digest the description names, are not a component
+    /// that answers the interface.
+    NotAProgram {
+        /// The digest of the bytes.
+        digest: String,
+        /// What the component lacks, or why it was not made.
+        why: String,
+    },
     /// The wall failed, and keeps its meaning.
     Wall(conky_wall::Error),
     /// The port layer failed, and keeps its meaning.
@@ -86,6 +94,11 @@ impl fmt::Display for Error {
             Self::WrongBytes { named, given } => write!(
                 f,
                 "the bytes handed in have the digest {given}, but the description names {named}: hand in the bytes the description names, or name the program again"
+            ),
+            Self::NotAProgram { digest, why } => write!(
+                f,
+                "the bytes of {digest} are not a program half, because {why}: build a component that answers `{}` and name it again",
+                crate::ANSWERS
             ),
             Self::Wall(e) => write!(f, "{e}"),
             Self::Port(e) => write!(f, "{e}"),

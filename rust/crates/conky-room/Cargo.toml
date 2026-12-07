@@ -30,3 +30,4 @@ wasmtime = { version = "=51.0.1", default-features = false, features = ["runtime
 [dev-dependencies]
 conky-link = { path = "../conky-link" }
 tokio = { version = "1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "macros", "time", "sync", "test-util"] }
+wat = "1.264.0"

@@ -21,8 +21,15 @@ use conky_wall::Onward;
 use conky_wire::{Error as WireError, Message, Receiver, Wired};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
+#[cfg(feature = "wasmtime")]
+mod component;
+#[cfg(feature = "wasmtime")]
+mod guest;
 mod suite;
 
+#[cfg(feature = "wasmtime")]
+#[allow(unused_imports)]
+pub use component::*;
 #[allow(unused_imports)]
 pub use suite::*;
 
@@ -30,6 +37,7 @@ pub const TEXT: &str = "text/plain";
 
 /// The seeds of the cells the scenarios use.
 pub const OUT: u8 = 1;
+pub const HALL: u8 = 4;
 pub const ECHO: u8 = 2;
 pub const DST: u8 = 3;
 

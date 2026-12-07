@@ -7,7 +7,7 @@ use conky_link::{Endpoint, Secret, Settings};
 use conky_port::{Answerers, Board, Kind as PortKind};
 use conky_wall::Onward;
 
-use crate::{Error, Kind, Program, Report, Result, Room, Rooms, Said};
+use crate::{Error, Kind, Program, Report, Result, Room, Rooms, Said, component};
 
 /// Starts `cell` through the room, and gives its life and the room used.
 ///
@@ -69,17 +69,21 @@ pub async fn start<E: Endpoint>(
                     });
                 }
             }
-            let line = match missing(&name, program, bytes.is_some(), rooms) {
-                Some(line) => line,
-                None => unreachable_without_the_component_room(),
-            };
-            (
-                answerers,
-                Room {
-                    kind: Kind::None,
-                    line,
-                },
-            )
+            match bytes {
+                None => (
+                    answerers,
+                    Room {
+                        kind: Kind::None,
+                        line: format!(
+                            "the program half of `{name}` does not run: the bytes of {} were not handed in, so hand the starter the bytes the description names",
+                            program.digest()
+                        ),
+                    },
+                ),
+                Some(bytes) => {
+                    component::run(cell, &onward, report.clone(), program, bytes, rooms).await?
+                }
+            }
         }
     };
     let life =
@@ -88,32 +92,4 @@ pub async fn start<E: Endpoint>(
         report(&Said::Room(room.clone()));
     }
     Ok((life, room))
-}
-
-/// Why the program half does not run here, in one line that says what to do, or `None` when
-/// nothing is missing.
-fn missing(name: &str, program: &Program, has_bytes: bool, rooms: &Rooms) -> Option<String> {
-    let digest = program.digest();
-    if !has_bytes {
-        return Some(format!(
-            "the program half of `{name}` does not run: the bytes of {digest} were not handed in, so hand the starter the bytes the description names"
-        ));
-    }
-    if !cfg!(feature = "wasmtime") {
-        return Some(format!(
-            "the program half of `{name}` does not run: this build has no engine for components, so build with the feature `wasmtime`"
-        ));
-    }
-    if !rooms.offers_component() {
-        return Some(format!(
-            "the program half of `{name}` does not run: the machine offers no room that runs a component, so list `- kind: component` under `rooms` in its local document"
-        ));
-    }
-    None
-}
-
-/// With the feature and everything handed in, the component room runs the program half; it is
-/// built by the next part of this layer, and until then the start says so.
-fn unreachable_without_the_component_room() -> String {
-    "the component room is not built yet: it comes with the next part of this layer".to_owned()
 }
