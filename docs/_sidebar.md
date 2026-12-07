@@ -24,6 +24,7 @@
   - [The Rust core: the plug](/primitives/plug.md)
   - [The Rust core: the wire](/primitives/wire.md)
   - [The Rust core: the wall](/primitives/wall.md)
+  - [The Rust core: the room](/primitives/room.md)
 
 - **Examples**
   - [All examples](/examples/README.md)

@@ -132,3 +132,4 @@ One numbered record per decision, each with its context, the decision and its co
 | 0084 | [What fills a slot is a name on its entry](0084-what-fills-a-slot-is-a-name-on-its-entry.md) | accepted | 2026-12-07 |
 | 0085 | [An output is wired by its plug and a message carries its hops](0085-an-output-is-wired-by-its-plug-and-a-message-carries-its-hops.md) | accepted | 2026-12-07 |
 | 0086 | [A cell holds cells and a socket in its wall is a port](0086-a-cell-holds-cells-and-a-socket-in-its-wall-is-a-port.md) | accepted | 2026-12-07 |
+| 0087 | [A cell's program half runs in a room that gives it only its board](0087-a-cells-program-half-runs-in-a-room-that-gives-it-only-its-board.md) | accepted | 2026-12-07 |
