@@ -13,6 +13,7 @@ source: maintainers
 <p class="hero-lead">A Git folder where everything is a page, and every page is alive.</p>
 <p class="hero-sub">Rules, signatures and reactions happen by reflex. A model is asked only for what needs a mind.</p>
 <div class="hero-actions"><a class="btn btn-primary" href="guide/start.md">Get started</a><a class="btn" href="primitives/README.md">Read the primitives</a><a class="btn" href="examples/README.md">See the examples</a></div>
+<p class="hero-sub"><a href="https://drksci.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://drksci.com/badge/by-drksci-dark.svg"><img src="https://drksci.com/badge/by-drksci.svg" alt="by drksci" height="20" style="vertical-align:middle"></picture></a>&nbsp; <a href="https://drksci.com/conky">Read the write-up on drksci.com</a></p>
 </div>
 </div>
 
