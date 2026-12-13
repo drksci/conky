@@ -10,6 +10,11 @@
 
 <p align="center">A Git folder where everything is a page, and every page is alive.</p>
 
+<p align="center">
+  <a href="https://drksci.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://drksci.com/badge/by-drksci-dark.svg"><img src="https://drksci.com/badge/by-drksci.svg" alt="by drksci" height="20"></picture></a>
+  &nbsp;<a href="https://drksci.com/conky"><b>Read the write-up on drksci.com</b></a>
+</p>
+
 ### Lemonade Stand
 
 A lemonade stand that minds its own business.
